@@ -9,13 +9,13 @@ const G = { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }; // yaw: 0 = nord, PI/2 = ove
 
 // ---------------- Stato e salvataggi ----------------
 const CHIAVE = 'da-servo-a-re';
-const nuovoStato = nome => ({ v: 1, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, secondi: 0, opz: { musica: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
+const nuovoStato = nome => ({ v: 1, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, secondi: 0, opz: { musica: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
 let st = nuovoStato();
 const valido = s => s && s.v === 1 && typeof s.punti === 'number' && Array.isArray(s.dettagli) && Array.isArray(s.segreti) && Array.isArray(s.stanze) && s.pos && typeof s.fatti === 'object';
 function normalizza(s) { const n = Object.assign(nuovoStato(), s); n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti'); num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; for (const k in n.fatti) num(n.fatti, k);
   for (const [k, ok] of [['dettagli', DETTAGLI.map(d => d.id)], ['segreti', Object.keys(SEGRETI)], ['stanze', Object.keys(STANZE)]]) n[k] = [...new Set(n[k])].filter(v => ok.includes(v));
   for (const k of ['scelte', 'amici']) if (!n[k] || typeof n[k] !== 'object' || Array.isArray(n[k])) n[k] = {}; for (const k in n.amici) num(n.amici, k); for (const k in n.scelte) n.scelte[k] = String(n.scelte[k]);
-  if (!n.esiti || typeof n.esiti !== 'object') n.esiti = {}; for (const k in n.esiti) { const e = n.esiti[k]; if (!e || typeof e !== 'object') delete n.esiti[k]; else num(e, 'persi', 'presi', 'ts'); } if (n.compito && !trovaCompito(n.compito.id)) n.compito = null; if (n.compito) { const c = n.compito, C = trovaCompito(c.id); num(c, 'passo', 'tempo', 'totale'); if (!C.passi[c.passo] || !(c.totale > 0)) n.compito = null; } if (n.compito && !(n.compito.tempo > 0) && !n.esiti[n.compito.id]) n.compito.tempo = n.compito.totale; if (!puoStare(n.pos.x, n.pos.z, 0.34, n.segreti)) n.pos = nuovoStato().pos; return n; }
+  if (!n.esiti || typeof n.esiti !== 'object') n.esiti = {}; for (const k in n.esiti) { const e = n.esiti[k]; if (!e || typeof e !== 'object') delete n.esiti[k]; else num(e, 'persi', 'presi', 'ts'); } if (n.compito && !trovaCompito(n.compito.id)) n.compito = null; if (n.compito) { const c = n.compito, C = trovaCompito(c.id); num(c, 'passo', 'tempo', 'totale'); const p = C.passi[c.passo]; if (!p || !(c.totale > 0)) n.compito = null; else { if (!Array.isArray(c.usati)) c.usati = []; if (p.t === 'cerca') c.usati = c.usati.filter(i => i !== p.giusto); } } if (!(trovaCompito(n.finale) || {}).finale) n.finale = null; if (n.compito && !(n.compito.tempo > 0) && !n.esiti[n.compito.id]) n.compito.tempo = n.compito.totale; if (!puoStare(n.pos.x, n.pos.z, 0.34, n.segreti)) n.pos = nuovoStato().pos; return n; }
 function leggi() {
   // due copie: se l'ultima e' rovinata si usa la precedente
   for (const k of [CHIAVE, CHIAVE + '-copia']) { try { const s = JSON.parse(localStorage.getItem(k)); if (valido(s)) return normalizza(s); } catch (e) { /* passa alla copia */ } }
@@ -26,8 +26,10 @@ const crudo = () => { try { return localStorage.getItem(CHIAVE); } catch (e) { r
 const buono = t => { try { return !!valido(JSON.parse(t)); } catch (e) { return false; } };
 // Il gioco e' aperto anche altrove (per esempio in Chrome e nell'app): non si scrive sopra ai progressi piu' nuovi.
 function controllaAltrove() {
-  const t = crudo(); if (modo === 'titolo' || !t || t === mia || !buono(t)) return false; if (altrove) return true; altrove = true;
-  if (ballo) chiudiBallo(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true); return true;
+  const t = crudo(); if (modo === 'titolo' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
+}
+function mostraAltrove() {
+  altrove = true; if (ballo) chiudiBallo(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true);
 }
 function mettiDaParte() { const t = crudo(); mia = t; if (buono(t) && JSON.parse(t).punti > 0) try { localStorage.setItem(CHIAVE + '-prima', t); } catch (e) { /* spazio finito */ } } // la partita vecchia resta recuperabile
 function salva() {
@@ -96,17 +98,23 @@ function avanti() {
   if (c.passo >= d.passi.length) return fineCompito(d);
   avvioPasso(); hud(); salva();
 }
+// Le domande senza personaggio e la fine del capitolo si aprono da sole, appena non c'e' altro sullo schermo.
+let tDaSola = 0;
+function finestreDaSole(dt) {
+  const p = passoOra(), domanda = p && siParla(p) && p.chi === 'nessuno'; if (!domanda && !st.finale) { tDaSola = 0; return; }
+  tDaSola += dt; if (tDaSola < (domanda ? 0.7 : 1.6)) return; tDaSola = 0; if (domanda) apriPasso(p); else fineCapitolo(trovaCompito(st.finale));
+}
 function avvioPasso() {
   const p = passoOra(); if (!p) return;
   if (p.t === 'accogli' && st.compito.passo > 0 && ospite && dista(ospite) < 6) { st.compito.segue = true; return avanti(); }
-  if (siParla(p)) { if (p.chi === 'nessuno') return setTimeout(() => { if (passoOra() === p && modo === 'gioco') apriPasso(p); }, 700); const chi = p.chi.startsWith('ospite') ? ospite : GENTE[p.chi]; if (chi && dista(chi) < 5 && alPosto(p)) setTimeout(() => { if (passoOra() === p && modo === 'gioco') apriPasso(p); }, 700); }
+  if (siParla(p)) { if (p.chi === 'nessuno') { tDaSola = 0; return; } const chi = p.chi.startsWith('ospite') ? ospite : GENTE[p.chi]; if (chi && dista(chi) < 5 && alPosto(p)) setTimeout(() => { if (passoOra() === p && modo === 'gioco') apriPasso(p); }, 700); }
 }
 function fineCompito(d) {
   const c = st.compito; st.compito = null; st.fatti[d.id] = (st.fatti[d.id] || 0) + 1; st.conta++; aggiornaMano();
   if (ospite) { congedaOspite(); }
   if (d.speciale) return incorona();
   const veloce = c.tempo > c.totale * 0.5, e = esito(d.id); e.fatto = true; e.presi = d.premio + (veloce ? 10 : 0); e.ts = Date.now(); punti(d.premio, d.titolo); if (veloce) setTimeout(() => punti(10, 'per la rapidità'), 700);
-  hud(); salva(); if (d.finale) setTimeout(() => modo === 'gioco' && fineCapitolo(d), 1600);
+  if (d.finale) { st.finale = d.id; tDaSola = 0; } hud(); salva();
 }
 function sbaglio(t, n) {
   const c = st.compito, d = c && trovaCompito(c.id); if (d && !d.speciale) { const e = esito(c.id); n = Math.min(n, Math.floor(d.premio / 2) - e.persi, st.punti); if (n > 0) e.persi += n; }
@@ -358,7 +366,6 @@ function porteEVista(dt) {
   }
   const vis = new Set(); if (!stanzaOra) return; const coda = [[stanzaOra.id, 0]]; vis.add(chiaveGruppo(stanzaOra.id));
   while (coda.length) { const [id, k] = coda.shift(); if (CON_VISTA.has(id)) vis.add(FINESTRE[id].e ? 'corti' : 'giardini'); if (k > 3) continue; for (const p of STANZE[id].porte) if (p.apertura > 0) { const o = altraStanza(p, id); if (!vis.has(chiaveGruppo(o)) || (STANZE[o].fuori && k === 0)) { vis.add(chiaveGruppo(o)); coda.push([o, k + 1]); } } if (STANZE[id].fuori && k === 0) for (const r of ESTERNE) if (chiaveGruppo(r.id) === chiaveGruppo(id)) for (const p of r.porte) if (p.apertura > 0) vis.add(chiaveGruppo(altraStanza(p, r.id))); }
-  if (['terrazza', 'gN', 'gS'].includes(stanzaOra.id)) vis.add('galleria'); // si vede attraverso la porta a vetri
   for (const k in GRUPPI) GRUPPI[k].visible = vis.has(k);
   for (const p of PORTE) if (p.gruppo) p.gruppo.visible = vis.has(chiaveGruppo(p.a)) || vis.has(chiaveGruppo(p.b));
 }
@@ -422,7 +429,7 @@ async function costruisci() {
 }
 // un'unica fotografia a 360 gradi della Galleria fa da riflesso per specchi e dorature
 function riflessi() {
-  const viste = Object.keys(GRUPPI).filter(k => GRUPPI[k].visible); for (const k in GRUPPI) GRUPPI[k].visible = k === 'galleria' || k === 'giardini'; const cubo = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.3, 1500, cubo); cc.position.set(-21.6, 5.2, 0); scena.add(cc); faro.visible = false; cc.update(rend, scena); scena.remove(cc);
+  const viste = Object.keys(GRUPPI).filter(k => GRUPPI[k].visible); for (const k in GRUPPI) GRUPPI[k].visible = k === 'galleria' || k === 'giardini'; const cubo = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.3, 1500, cubo); cc.position.set(-21.6, 5.2, 0); scena.add(cc); faro.visible = getti.visible = false; cc.update(rend, scena); scena.remove(cc);
   MAT.oro.envMap = cubo.texture; MAT.oro.needsUpdate = true; MAT.specchio.envMap = cubo.texture; MAT.specchio.needsUpdate = true; for (const k in GRUPPI) GRUPPI[k].visible = viste.includes(k);
 }
 const QUALITA = Math.min(window.devicePixelRatio || 1, 1.75); let qualita = QUALITA, risalite = 0;
@@ -434,7 +441,7 @@ function passoGioco(dt) {
   const v = muovi(dt); const r = stanzaIn(G.x, G.z) || stanzaOra;
   if (r !== stanzaOra) { stanzaOra = r; banner(r.nome); if (!st.stanze.includes(r.id)) { st.stanze.push(r.id); if (!r.segreta) punti(3, 'Nuovo luogo visitato'); } }
   if (v) { passoSuono += dt * v; } G.passo = (G.passo || 0) + dt * v * 9.5; G.ampiezza = (G.ampiezza || 0) + (v - (G.ampiezza || 0)) * Math.min(1, dt * 8);
-  orologio(dt); muoviOspite(dt); passoCorte(dt); if (modo === 'gioco') guida(dt); tSalva += dt; if (tSalva > 8) { tSalva = 0; salva(); }
+  orologio(dt); muoviOspite(dt); passoCorte(dt); if (modo === 'gioco') finestreDaSole(dt); if (modo === 'gioco') guida(dt); tSalva += dt; if (tSalva > 8) { tSalva = 0; salva(); }
   const a = modo === 'gioco' ? azioni()[0] : null; azioneOra = a || null; const b = $('azione'); b.hidden = !a; if (a && b.textContent !== a.testo) b.textContent = a.testo;
 }
 function fotogramma(dt) {
@@ -453,7 +460,7 @@ function ciclo(t) {
   requestAnimationFrame(ciclo); const ms = Math.min(100, t - ultimo); ultimo = t; if (document.hidden) return;
   fotogramma(ms / 1000); clima(); SUONI.aggiorna();
   // se il telefono fatica si abbassa la risoluzione, un gradino alla volta
-  if (ms > 80) return; media += (ms - media) * 0.04; if (++contaF > 150 && media > 30 && qualita > 0.8) { qualita = Math.max(0.75, qualita - 0.25); contaF = 0; media = 20; adatta(); }
+  media += (Math.min(ms, 50) - media) * 0.02; if (++contaF > 150 && media > 30 && qualita > 0.8) { qualita = Math.max(0.75, qualita - 0.25); contaF = 0; media = 20; adatta(); }
   else if (contaF > 600 && media < 19 && risalite < 3 && qualita < QUALITA) { risalite++; qualita = Math.min(QUALITA, qualita + 0.25); contaF = 0; adatta(); }
 }
 
@@ -475,7 +482,7 @@ function comandi() {
   // touchstart: cosi' i pulsanti rispondono anche mentre l'altro pollice tiene la levetta
   const tasto = (id, f) => { const v = e => { if (e.type === 'touchstart') e.preventDefault(); if (modo === 'gioco') f(); }; $(id).addEventListener('touchstart', v, { passive: false }); $(id).addEventListener('click', v); };
   tasto('azione', () => { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }); tasto('bMappa', apriMappa); tasto('bDiario', () => apriDiario()); tasto('grado', () => apriDiario()); tasto('bMenu', apriMenu);
-  $('velo').addEventListener('click', e => { if (e.isTrusted && performance.now() - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
+  $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
   document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && st.opz.musica) SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
@@ -497,7 +504,7 @@ addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden 
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
   impostaCuore(st.cuore); if (ballo) chiudiBallo(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica); hud(); if (nuova) aiuto(); else { const p = passoOra(); if (p && siParla(p) && p.chi === 'nessuno') avvioPasso(); } salva();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 async function avvia() {
@@ -506,7 +513,7 @@ async function avvia() {
   if (s) { st = s; $('bContinua').hidden = false; $('bContinua').textContent = `Continua: ${s.nome}, ${GRADI[gradoDi(s.punti)][0]}`; $('bNuova').classList.remove('forte'); $('bNuova').textContent = 'Nuova partita'; $('lNome').hidden = true; }
   const entra = nuova => { history.pushState(1, ''); if (nuova) { mettiDaParte(); st = nuovoStato($('nome').value.trim()); } else { mia = crudo(); st = leggi() || st; } inizia(nuova); };
   let conferma = !s; $('bContinua').onclick = () => entra(false); $('bInstalla').onclick = chiediInstalla;
-  let armatoA = 0; $('bNuova').onclick = () => { if (!conferma) { conferma = true; armatoA = performance.now(); $('lNome').hidden = false; $('bNuova').textContent = 'Cancella la vecchia partita e inizia'; return; } if (performance.now() - armatoA > 900) entra(true); };
+  let armatoA = 0; $('bNuova').onclick = e => { if (!conferma) { conferma = true; armatoA = e.timeStamp; $('lNome').hidden = false; $('bNuova').textContent = 'Cancella la vecchia partita e inizia'; return; } if (e.timeStamp - armatoA > 900) entra(true); };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e));
 }

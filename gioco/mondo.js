@@ -493,7 +493,7 @@ function costruisciPorta(p) {
   G.position.set(p.x, y, p.z); G.rotation.y = X ? Math.PI / 2 : 0;           // nel gruppo: larghezza lungo x
   const serv = [p.a, p.b].some(i => STANZE[i].fuori || ['intonaco', 'pietra'].includes(STANZE[i].muro));
   if (p.seg) {
-    const e = 'nsoe'.split('').find(q => porteSulLato(pub, q).includes(p)), I = infoParete(pub, e), zc = pub.fuori ? -(X ? I.l.nx : I.l.nz) * 0.135 : 0; // all'aperto la cornice arretra, o svela il segreto
+    const e = 'nsoe'.split('').find(q => porteSulLato(pub, q).includes(p)), I = infoParete(pub, e), zc = pub.fuori ? -(X ? I.l.nx : I.l.nz) * 0.15 : 0; // all'aperto la cornice arretra, o svela il segreto
     for (const k of [-1, 1]) L.add('tinta', 'box', 0x3d3024, [k * (p.w / 2 + 0.012), p.h / 2, zc], [0.028, p.h, 0.28]); L.add('tinta', 'box', 0x3d3024, [0, p.h + 0.012, zc], [p.w, 0.028, 0.28]);
     const u = suLato(I.l, p.x, p.z), v = q => (q - I.yb) / (I.yt - I.yb);
     const verso = I.l.nx + I.l.nz, anta = new THREE.Group(), A2 = new Lotto();
@@ -503,7 +503,7 @@ function costruisciPorta(p) {
     if (p.specchio) { for (const k of [0.03, w / 3, 2 * w / 3, w - 0.03]) A2.add('oro', 'box', OROC, [k, h / 2, 0.04], [k < 0.1 || k > w - 0.1 ? 0.1 : 0.035, h, 0.035]); for (let q = 0; q <= h; q += h / 4) A2.add('oro', 'box', OROC, [w / 2, q, 0.04], [w, 0.035, 0.035]); }
     anta.add(A2.gruppo());
     // orientamento: la faccia dipinta guarda la stanza pubblica
-    const guscio = new THREE.Group(), n = X ? I.l.nx : I.l.nz; guscio.rotation.y = n > 0 ? 0 : Math.PI; const dist = I.d + (pub.fuori ? 0.02 : -0.03);
+    const guscio = new THREE.Group(), n = X ? I.l.nx : I.l.nz; guscio.rotation.y = n > 0 ? 0 : Math.PI; const dist = I.d + (pub.fuori ? -0.025 : -0.03);
     anta.position.set(-w / 2, 0, dist); guscio.add(anta); G.add(guscio); p.ante.push({ o: anta, s: 1 }); void verso;
   } else {
     const gal = p.a === 'galleria' && p.b === 'terrazza', oroC = serv && !gal ? 0xe5dac2 : OROC, m = serv && !gal ? 'tinta' : 'oro';
@@ -511,11 +511,12 @@ function costruisciPorta(p) {
     if (!serv) for (const k of [-1, 1]) { L.add('oro', 'sfera', OROC, [0, p.h + 0.42, k * 0.22], [0.32, 0.26, 0.08]); for (const j of [-1, 1]) L.add('oro', 'sfera', OROC, [j * 0.5, p.h + 0.3, k * 0.22], [0.34, 0.1, 0.06]); }
     const w = p.w / 2, tex = gal ? 'finestra' : serv ? 'portaLegno' : 'porta';
     for (const k of [-1, 1]) { const B = new Lotto(); if (!gal) { B.quad(tex, [0, 0, 0.035], [w, 0, 0.035], [w, p.h, 0.035], [0, p.h, 0.035]); B.quad(tex, [w, 0, -0.035], [0, 0, -0.035], [0, p.h, -0.035], [w, p.h, -0.035]); B.add('tinta', 'box', serv ? LEGNO : 0xefe8d8, [w / 2, p.h / 2, 0], [w, p.h, 0.06]); } else B.quad(tex, [0, 0, 0], [w, 0, 0], [w, p.h, 0], [0, p.h, 0]); for (const j of [-1, 1]) B.add('oro', 'palla', OROC, [w - 0.1, 1.05, j * 0.07], [0.05, 0.05, 0.05]); const anta = B.gruppo(), g = new THREE.Group(); g.add(anta); if (k > 0) { g.position.x = p.w / 2; anta.rotation.y = Math.PI; } else g.position.x = -p.w / 2; G.add(g); p.ante.push({ o: g, s: k > 0 ? -1 : 1 }); }
+    if (gal) { const F = new Lotto(); F.quad('tinta', [w, 0, 0.03], [-w, 0, 0.03], [-w, p.h, 0.03], [w, p.h, 0.03], undefined, 0x2a2622); p.fondo = F.gruppo(); G.add(p.fondo); } // da fuori, a porta chiusa, vetri scuri
   }
   G.add(L.gruppo());
   return G;
 }
-function muoviPorta(p, a) { p.apertura = a; const t = a * a * (3 - 2 * a); for (const q of p.ante) q.o.rotation.y = q.s * t * 1.75 * (p.seg ? 1 : p.verso || 1); }
+function muoviPorta(p, a) { p.apertura = a; if (p.fondo) p.fondo.visible = a === 0; const t = a * a * (3 - 2 * a); for (const q of p.ante) q.o.rotation.y = q.s * t * 1.75 * (p.seg ? 1 : p.verso || 1); }
 
 // ---- Persone ----
 function persona(o) {

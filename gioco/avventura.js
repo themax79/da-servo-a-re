@@ -79,7 +79,7 @@ function mestolo(q) {
 
 // ---------------- Indagine ----------------
 function esamina(p, i) {
-  const q = p.posti[i]; st.compito.usati.push(i);
+  const q = p.posti[i]; if (i !== p.giusto) st.compito.usati.push(i); // quello giusto resta, se l'app si chiude mentre si legge
   if (i === p.giusto) { SUONI.effetto('segreto'); return pannello(`<h2>${esc(p.trovato[0])}</h2><p>${esc(p.trovato[1])}</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { chiudi(); if (passoOra() === p) { if (p.zaino) { st.compito.zaino = p.zaino; aggiornaMano(); } avanti(); } } }, true); }
   SUONI.effetto('prendi'); avviso(q.testo); hud(); salva();
 }
@@ -130,5 +130,5 @@ const TEMPI = { scena: 6, scelta: 6, ordine: 25, cuoco: 25, cerca: 75, segui: 13
 // ---------------- Fine di un capitolo ----------------
 function fineCapitolo(d) {
   const min = Math.max(1, Math.round(st.secondi / 60));
-  pannello(`<h2>Fine del ${esc(d.finale[0])}</h2>${d.finale[1].map(t => `<p>${esc(testoDi(t))}</p>`).join('')}<p class="sotto" style="margin:0">Tempo passato a muoverti nella reggia: ${min} minuti. Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}.</p><button class="forte" data-ok="1">Continua</button>`, b => b.dataset.ok && chiudi(), true);
+  pannello(`<h2>Fine del ${esc(d.finale[0])}</h2>${d.finale[1].map(t => `<p>${esc(testoDi(t))}</p>`).join('')}<p class="sotto" style="margin:0">Tempo passato a muoverti nella reggia: ${min} minuti. Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}.</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { st.finale = null; chiudi(); salva(); } }, true);
 }

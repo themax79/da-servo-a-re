@@ -22,7 +22,7 @@ window.bot = async (opz = {}) => {
   const clic = sel => { const b = $('pannello').querySelector(sel); if (!b) { err.push('manca ' + sel + ' in: ' + $('pannello').textContent.slice(0, 60)); return; } b.click(); };
   const t0 = performance.now(); let giri = 0;
   while (!st.re && giri++ < (opz.max || 40) && performance.now() - t0 < (opz.ms || 50000)) {
-    if (!$('velo').hidden) chiudi(); const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
+    if (st.finale) { passi(40); conta.finali = (conta.finali || 0) + 1; clic('[data-ok]'); } if (!$('velo').hidden) chiudi(); const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
     if (opz.solo && !opz.solo.includes(off[chi].id)) opz.solo = null;
     if (!vai(PERSONE[chi], 1.6, true) || !premi('Parla con')) break; clic('[data-ok]'); if (!st.compito) { err.push('compito non accettato ' + off[chi].id); break; }
     const id = st.compito.id, tot = st.compito.totale; let n = 0, ultimoTempo = 0, sbagliato = false;
@@ -31,7 +31,7 @@ window.bot = async (opz = {}) => {
       if (guardia()) continue; if (st.compito.rubato) { passi(40); continue; }
       if (p.luogo && p.t !== 'prendi' && !alPosto(p)) { vai({ x: p.luogo[0], z: p.luogo[1] + 3 }, 1); passi(5); continue; }
       if (p.t === 'scena' || p.t === 'scelta') {
-        if ($('velo').hidden) { if (p.chi === 'nessuno') { await attesa(800); continue; } const o = PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); } if ($('velo').hidden) { vai(o, 1.6, true); premi('Parla'); } }
+        if ($('velo').hidden) { if (p.chi === 'nessuno') { passi(20); if ($('velo').hidden) break; continue; } const o = PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); } if ($('velo').hidden) { vai(o, 1.6, true); premi('Parla'); } }
         let g = 0; while (!$('velo').hidden && g++ < 12) { const b = $('pannello').querySelector('[data-ok]') || $('pannello').querySelector(`[data-i="${opz.scelta || 0}"]`); if (!b) break; b.click(); } continue; }
       if (p.t === 'ordine') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione); clic('[data-ok]'); for (const v of p.cose) [...$('pannello').querySelectorAll('[data-v]')].find(b => b.dataset.v === v).click(); continue; }
       if (p.t === 'cuoco') { vai(PUNTI[p.punto], 2.2, true); premi('Cucina'); clic('[data-ok]'); for (const v of p.giusti) clic(`[data-v="${v}"]`); clic('[data-ok]'); for (let k = 0; k < 3; k++) mestolo(.5); continue; }
@@ -47,7 +47,7 @@ window.bot = async (opz = {}) => {
       else if (p.t === 'usa') { const q = p.punti.find(k => !st.compito.usati.includes(k)); vai(PUNTI[q], 1.9, true); premi(p.cosa ? 'Usa' : 'trono'); }
       else if (p.t === 'accogli') { vai(ospite, 2, true); premi('Accogli'); }
       else if (p.t === 'accompagna') { const r = STANZE[p.stanza]; vai({ x: r.x0 + 5, z: -34 }, 1, true); passi(50); premi('accomodare'); }
-      else if (p.t === 'domanda') { if (p.chi === 'nessuno') { await attesa(800); continue; } const o = p.chi.startsWith('ospite') ? ospite : PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); if (!$('velo').hidden) continue; } vai(o, 1.6, true); if ($('velo').hidden) premi(p.chi.startsWith('ospite') ? 'Accogli' : 'Parla'); }
+      else if (p.t === 'domanda') { if (p.chi === 'nessuno') { passi(20); if ($('velo').hidden) break; continue; } const o = p.chi.startsWith('ospite') ? ospite : PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); if (!$('velo').hidden) continue; } vai(o, 1.6, true); if ($('velo').hidden) premi(p.chi.startsWith('ospite') ? 'Accogli' : 'Parla'); }
     }
     if (st.compito) { err.push('compito bloccato ' + id + ' passo ' + st.compito.passo); break; }
     reg.push(`${id} ${Math.round(tot - ultimoTempo)}/${tot}s ${st.punti}p`); if (opz.capitolo && st.fatti[opz.capitolo]) break; await attesa(0);
