@@ -1,0 +1,2 @@
+// La prova non tocca la partita vera: le memorie del gioco qui sono finte e spariscono chiudendo la pagina.
+for (const nome of ['localStorage', 'sessionStorage']) { const m = new Map(); Object.defineProperty(window, nome, { configurable: true, value: { getItem: k => (m.has(String(k)) ? m.get(String(k)) : null), setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] || null, get length() { return m.size; } } }); }
