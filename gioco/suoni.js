@@ -14,11 +14,12 @@ const midi = n => { const m = n.match(/^([A-G][#b]?)(\d)$/); return SEMITONI[m[1
 for (const k in BRANI) { const b = BRANI[k]; b.q = b.terzine ? 6 : 8; b.acc = b.acc.split(' ').map(a => { const m = a.endsWith('m'), r = SEMITONI[m ? a.slice(0, -1) : a]; return [r, r + (m ? 3 : 4), r + 7]; }); b.mel = b.mel.split('|').map(x => x.split(' ')); }
 
 const SUONI = {
-  ctx: null, acceso: true, prossimo: 0, passo: 0, brano: null, giro: 0, indice: Math.floor(Math.random() * SCALETTA.length), clima: 'giorno', ansia: 0, balla: false,
+  ctx: null, acceso: true, effetti: true, zitto: false, // acceso = musica, effetti = suoni del gioco
+  prossimo: 0, passo: 0, brano: null, giro: 0, indice: Math.floor(Math.random() * SCALETTA.length), clima: 'giorno', ansia: 0, balla: false,
   avvia() {
     if (this.ctx) { this.ctx.resume(); return; }
     try { this.monta(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { return; }
-    this.imposta(this.acceso);
+    this.imposta(this.acceso, this.effetti);
   },
   monta(ctx) {
     const c = this.ctx = ctx, limite = c.createDynamicsCompressor(); this.uscita = c.createGain(); this.uscita.gain.value = 0.5; limite.threshold.value = -16; limite.ratio.value = 5; this.uscita.connect(limite); limite.connect(c.destination);
@@ -81,7 +82,7 @@ const SUONI = {
     if (this.passo >= b.q * b.acc.length) { this.passo = 0; this.giro++; if (this.giro > 1) { this.giro = fuga || b.dolce ? 1 : 0; if (!fuga && !b.dolce) { this.indice++; this.brano = null; this.prossimo += d * 2; } } }
   },
   effetto(tipo) {
-    if (!this.ctx || !this.acceso) return;
+    if (!this.ctx || !this.effetti) return;
     if (tipo === 'pagina') return this.fruscio();
     const t = this.ctx.currentTime, s = { bene: [74, 78, 81, 86], male: [58, 53, 49], prendi: [81, 86], segreto: [62, 65, 68, 71, 74, 77], grado: [62, 66, 69, 74, 78, 81, 86], porta: [38] }[tipo] || [];
     s.forEach((n, i) => this.nota(n, t + i * 0.09, tipo === 'porta' ? 0.25 : 0.8, tipo === 'porta' ? 0.05 : 0.11, tipo === 'male' ? 'square' : 'triangle'));
@@ -92,6 +93,7 @@ const SUONI = {
     const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); q.buffer = b; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(1500, t); f.frequency.linearRampToValueAtTime(4200, t + 0.3); g.gain.value = 0.22;
     q.connect(f); f.connect(g); g.connect(this.uscita); q.start(t);
   },
-  silenzio(v) { this.zitto = v; if (this.uscita) this.uscita.gain.value = v || !this.acceso ? 0 : 0.5; }, // durante i video
-  imposta(v) { this.acceso = v; if (this.uscita) this.uscita.gain.value = v ? 0.5 : 0; }
+  silenzio(v) { this.zitto = v; if (this.uscita) this.uscita.gain.value = v ? 0 : 0.5; }, // durante i video
+  // la musica passa tutta dall'orchestra, gli effetti vanno dritti all'uscita: si spengono separatamente
+  imposta(musica, effetti) { this.acceso = musica; this.effetti = effetti; if (!this.ctx) return; this.orchestra.gain.value = musica ? 1.7 : 0; if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume(); }
 };

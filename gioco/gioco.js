@@ -9,10 +9,10 @@ const G = { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }; // yaw: 0 = nord, PI/2 = ove
 
 // ---------------- Stato e salvataggi ----------------
 const CHIAVE = 'da-servo-a-re';
-const nuovoStato = nome => ({ v: 1, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, secondi: 0, opz: { musica: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
+const nuovoStato = nome => ({ v: 1, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, secondi: 0, opz: { musica: true, suoni: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
 let st = nuovoStato();
 const valido = s => s && s.v === 1 && typeof s.punti === 'number' && Array.isArray(s.dettagli) && Array.isArray(s.segreti) && Array.isArray(s.stanze) && s.pos && typeof s.fatti === 'object';
-function normalizza(s) { const n = Object.assign(nuovoStato(), s); n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti'); num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; for (const k in n.fatti) num(n.fatti, k);
+function normalizza(s) { const n = Object.assign(nuovoStato(), s); n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); if (typeof n.opz.suoni !== 'boolean') n.opz.suoni = !!n.opz.musica; n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti'); num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; for (const k in n.fatti) num(n.fatti, k);
   for (const [k, ok] of [['dettagli', DETTAGLI.map(d => d.id)], ['segreti', Object.keys(SEGRETI)], ['stanze', Object.keys(STANZE)]]) n[k] = [...new Set(n[k])].filter(v => ok.includes(v));
   for (const k of ['scelte', 'amici']) if (!n[k] || typeof n[k] !== 'object' || Array.isArray(n[k])) n[k] = {}; for (const k in n.amici) num(n.amici, k); for (const k in n.scelte) n.scelte[k] = String(n.scelte[k]);
   if (!n.esiti || typeof n.esiti !== 'object') n.esiti = {}; for (const k in n.esiti) { const e = n.esiti[k]; if (!e || typeof e !== 'object') delete n.esiti[k]; else num(e, 'persi', 'presi', 'ts'); } if (n.compito && !trovaCompito(n.compito.id)) n.compito = null; if (n.compito) { const c = n.compito, C = trovaCompito(c.id); num(c, 'passo', 'tempo', 'totale'); const p = C.passi[c.passo]; if (!p || !(c.totale > 0)) n.compito = null; else { if (!Array.isArray(c.usati)) c.usati = []; if (p.t === 'cerca') c.usati = c.usati.filter(i => i !== p.giusto); } } if (!(trovaCompito(n.finale) || {}).finale) n.finale = null; if (n.compito && !(n.compito.tempo > 0) && !n.esiti[n.compito.id]) n.compito.tempo = n.compito.totale; if (!puoStare(n.pos.x, n.pos.z, 0.34, n.segreti)) n.pos = nuovoStato().pos; return n; }
@@ -215,7 +215,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.3';
+const VERSIONE_GIOCO = '1.2.4';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -223,16 +223,16 @@ async function controllaVersione() {
   try { const r = await navigator.serviceWorker.getRegistration(); if (!r) return mostraVersione(''); await r.update(); mostraVersione(r.installing || r.waiting ? 'Sto scaricando quella più nuova.' : 'È la più recente.'); } catch (e) { mostraVersione('Serve internet per sapere se è la più recente.'); }
 }
 const ICONE = Object.fromEntries(Object.entries({
-  aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
+  aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', senzaMusica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM3 3l18 18', musica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
   sguardo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', aiuto: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.800v.1', copia: 'M9 9h11v11H9zM15 9V4H4v11h5',
   casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
-  <button data-m="musica">${st.opz.musica ? ICONE.suoni : ICONE.muto}Musica e suoni: ${st.opz.musica ? 'accesi' : 'spenti'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
+  <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m;
-    if (m === 'musica') { st.opz.musica = !st.opz.musica; SUONI.imposta(st.opz.musica); salva(); apriMenu(); }
+    if (m === 'musica' || m === 'suoni') { st.opz[m] = !st.opz[m]; SUONI.imposta(st.opz.musica, st.opz.suoni); if (m === 'suoni') SUONI.effetto('prendi'); salva(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
     if (m === 'esci') lasciaGioco(); if (m === 'aggiorna') { salva(); location.reload(); }
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
@@ -513,7 +513,7 @@ function comandi() {
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && st.opz.musica && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
   addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
@@ -532,7 +532,7 @@ addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden 
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
   impostaCuore(st.cuore); if (ballo) chiudiBallo(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 let conferma = true; // la prima partita non chiede conferma, le altre si'
