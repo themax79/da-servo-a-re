@@ -215,7 +215,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.5';
+const VERSIONE_GIOCO = '1.2.6';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -259,7 +259,7 @@ function apriCopia() {
     if (k === 'apri') $('fileCopia').click();
     if (k === 'prima') { const q = normalizza(JSON.parse(prima)); mettiDaParte(); st = q; inizia(false); }
   });
-  $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); chiedi(decodifica(await f.text())); } catch (x) { if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
+  $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); const q = decodifica(await f.text()); impostaCuore(st.cuore); chiedi(q); } catch (x) { impostaCuore(st.cuore); if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
 }
 function apriMappa() {
   pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
