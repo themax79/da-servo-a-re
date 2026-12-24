@@ -1,5 +1,5 @@
 // GRAFICA BELLA: materiali con rilievo e riflessi, ombre gia' calcolate, raggi di sole e luce di candela.
-// Per ora riguarda la Galleria degli Specchi e le persone. La scelta Leggera/Bella vale per il dispositivo, non per il giocatore.
+// Qui la Galleria degli Specchi; le altre stanze sono in sale.js. La scelta Leggera/Bella vale per il dispositivo, non per il giocatore.
 const GRAFICA = { bella: true, fatta: false };
 try { GRAFICA.bella = localStorage.getItem('da-servo-a-re-grafica') !== 'leggera'; } catch (e) { /* resta Bella */ }
 const BE = { mat: {}, uni: { notte: { value: 0 }, giorno: { value: null }, sera: { value: null } }, probe: [-21, 5.7, 4.2] };
@@ -12,12 +12,14 @@ function rilievo(sorgente, o) {
   const trama = d => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').putImageData(d, 0, 0); const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }; return { normalMap: trama(nn), roughnessMap: trama(om) };
 }
 // Il riflesso segue le pareti vere della stanza: la fotografia a 360 gradi viene proiettata su una scatola grande come la Galleria.
-const SCATOLA = `uniform float uNotte; varying vec3 vMondo; vec3 scatola(vec3 r) { vec3 a = (vec3(-16.2, 11.6, 29.8) - vMondo) / r, b = (vec3(-25.8, 3.0, -29.8) - vMondo) / r, m = max(a, b); return vMondo + r * min(min(m.x, m.y), m.z) - vec3(${BE.probe.map(x => x.toFixed(2)).join(',')}); }`;
-function materiaB(nome, o, riflesso = 1) {
+const SCATOLA = 'uniform vec3 uMin, uMax, uPosto; varying vec3 vMondo; vec3 scatola(vec3 r) { vec3 a = (uMax - vMondo) / r, b = (uMin - vMondo) / r, m = max(a, b); return vMondo + r * min(min(m.x, m.y), m.z) - uPosto; }';
+const SCATOLA_GALLERIA = { uMin: { value: V(-25.8, 3, -29.8) }, uMax: { value: V(-16.2, 11.6, 29.8) }, uPosto: { value: V(...BE.probe) } };
+function materiaScatola(o, riflesso, uni) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...o }); m.userData.riflesso = riflesso;
-  m.onBeforeCompile = s => { s.uniforms.uNotte = BE.uni.notte; s.vertexShader = 'varying vec3 vMondo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vMondo = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', SCATOLA + '\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = scatola(inverseTransformDirection( reflectVec, viewMatrix ));')); };
-  m.customProgramCacheKey = () => 'scatola'; MAT['b_' + nome] = BE.mat[nome] = m; return m;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = 'varying vec3 vMondo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vMondo = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', SCATOLA + '\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = scatola(inverseTransformDirection( reflectVec, viewMatrix ));')); };
+  m.customProgramCacheKey = () => 'scatola'; return m;
 }
+const materiaB = (nome, o, riflesso = 1) => (MAT['b_' + nome] = BE.mat[nome] = materiaScatola(o, riflesso, SCATOLA_GALLERIA));
 function primitiveFini() {
   const n = g => g.toNonIndexed(), tornio = (p, k) => n(new THREE.LatheGeometry(new THREE.SplineCurve(p.map(q => new THREE.Vector2(q[0], q[1]))).getPoints(k), 16));
   PR.sferaF = n(new THREE.SphereGeometry(1, 12, 9)); PR.pallaF = n(new THREE.SphereGeometry(1, 8, 6)); PR.cilF = n(new THREE.CylinderGeometry(1, 1, 1, 20)); PR.astaF = n(new THREE.CylinderGeometry(1, 1, 1, 7)); PR.conoF = n(new THREE.ConeGeometry(1, 1, 12)); PR.troncoF = n(new THREE.CylinderGeometry(0.72, 1, 1, 20)); PR.toroF = n(new THREE.TorusGeometry(1, 0.06, 6, 24).rotateX(Math.PI / 2)); PR.vesteF = tornio([[0.5, 0], [0.47, 0.05], [0.34, 0.12], [0.3, 0.2], [0.34, 0.3], [0.3, 0.46], [0.19, 0.62], [0.15, 0.8], [0.2, 0.9], [0.16, 1]], 18);
@@ -34,14 +36,6 @@ const PEZZI = {
   pilastro(L, l, u, y) {
     const w = 0.475, d = 0.31, y0 = y + 0.42, y1 = y + 6.05, F = (a, b, da, db, uv) => L.quad('rosso', pt(l, a, y0, da), pt(l, b, y0, db), pt(l, b, y1, db), pt(l, a, y1, da), uv); F(u - w, u + w, d, d, [0, 0, 1, 3]); F(u - w, u - w, 0.12, d, [0, 0, 0.2, 3]); F(u + w, u + w, d, 0.12, [0, 0, 0.2, 3]);
     for (const [h, a, s] of [[0.09, 0.18, 0.44], [0.24, 0.14, 0.38], [0.35, 0.08, 0.34]]) L.add(h < 0.2 ? 'rosso' : 'oro', 'box', h < 0.2 ? 0xffffff : OROC, pt(l, u, y + h, 0.16 + s / 4), l.dx ? [0.98 + s * 0.35, a, s] : [s, a, 0.98 + s * 0.35]); PEZZI.capitello(L, l, u, y + 6.4);
-  },
-  busto(L, x, y, z, ry, n) { // busto di marmo: lo stesso viso scolpito delle persone
-    ost(x, z, 0.6, 0.6); L.qui(x, y, z, ry, () => {
-      L.add('rosso', 'troncoF', 0xffffff, [0, 0.62, 0], [0.23, 1.12, 0.23]); L.add('oro', 'cilF', OROC, [0, 1.2, 0], [0.21, 0.07, 0.21]); L.add('oro', 'toroF', OROC, [0, 1.1, 0], [0.19, 1, 0.19]); L.add('oro', 'box', OROC, [0, 0.05, 0], [0.54, 0.1, 0.54]); L.add('statua', 'cilF', MARMO, [0, 1.27, 0], [0.11, 0.09, 0.11]);
-      for (const q of [0.42, 1]) { const F = new Figura(q), o = { abito: 0x3000 + n * 7919, capelli: n * 104729 + 5, viso: { naso: 1.05 + (n % 3) * 0.12, sorriso: 0.1, occhi: 1 } }; F.base.copy(L.base).multiply(new THREE.Matrix4().compose(V(0, -0.18 * 1.35, 0), new THREE.Quaternion(), V(1.35, 1.35, 1.35)));
-      testaF(F, o, MARMO); capelliF(F, { capelli: MARMO, corti: n % 2 === 1, grande: true }); F.tubo([[1.14, 0.06, 0.055], [1.2, 0.13, 0.09], [1.28, 0.2, 0.115], [1.35, 0.205, 0.11, -0.005], [1.4, 0.15, 0.085, -0.01], [1.44, 0.07, 0.06, -0.012]], 34, 12, MARMO, { pieghe: (a, y2) => 0.05 * Math.sin(a * 6 + y2 * 34) * liscia(1.42, 1.3, y2) });
-      const b = F.m.f, l = new Lotto(); l.m.statua = { p: b.p, n: b.n, u: b.u, c: b.c, ix: b.ix }; const g = l.gruppo('b_'); g.userData.busto = [x, z, q === 1]; L.busti.push(g); }
-    });
   },
   cristalli(L, x, y, z, s) { L.qui(x, y, z, 0, () => { for (const [r, h, n, k] of [[0.62, -0.1, 16, 1], [0.5, -0.24, 14, 1.1], [0.34, -0.38, 10, 1.2], [0.34, 0.33, 10, 0.8], [0.16, -0.52, 6, 1.2], [0, -0.64, 1, 2]]) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI + h; L.add('cristallo', 'ott', 0xffffff, [Math.cos(a) * r * s, h * s, Math.sin(a) * r * s], [0.02 * k * s, 0.055 * k * s, 0.02 * k * s]); } for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; for (let j = 1; j < 6; j++) { const t = j / 6, r = 0.62 * (1 - t) + 0.12 * t; L.add('cristallo', 'ott', 0xffffff, [Math.cos(a) * r * s, (0.02 + 0.6 * t - 0.5 * t * (1 - t)) * s, Math.sin(a) * r * s], [0.012 * s, 0.024 * s, 0.012 * s]); } } }); }
 };
@@ -70,19 +64,19 @@ function aloni(punti, misura) { const g = new THREE.BufferGeometry(); g.setAttri
 function costruisciBella() {
   if (GRAFICA.fatta) return; GRAFICA.fatta = true; if (!PR.sferaF) primitiveFini(); const r = STANZE.galleria, base = GRUPPI.galleria, B = new THREE.Group();
   const muro = telaFine(2, () => PARETI.marmo('#e6decf', ['#bfae92', '#9d8d78', '#d8c8ac'], '#b9c8b8', ['#5f8a73', '#7d9c88', '#e6ece2'])), legno = telaFine(2, () => RICETTE.parquet()), volta = telaFine(1.5, () => RICETTE.volta()), rosso = tela(512, 1024, (g, w, h) => { venature(g, 0, 0, w, h, '#7d3a31', ['#c9907c', '#4c1a16', '#a35a4c', '#e3c4b0'], 150); rumore(g, w, h, 2500, ['#4c1a16', '#d9a594'], 0.16, 7); }), statua = tela(512, 512, (g, w, h) => venature(g, 0, 0, w, h, '#f0ebe0', ['#cfc6b6', '#ddd5c6'], 34));
-  materiaB('muro', { map: muro, ...rilievo(muro.image, { w: 512, h: 1024, oro: 1, luce: 0.1, forza: 2.4, ruvido: 0.36, ruvidoOro: 0.34, vario: 0.1 }) }); BE.mat.muro.metalnessMap = BE.mat.muro.roughnessMap;
+  materiaB('muro', { map: muro, ...rilievo(muro.image, { w: 512, h: 1024, oro: 1, luce: 0.1, forza: 2.4, ruvido: 0.36, ruvidoOro: 0.34, vario: 0.1 }) }); BE.mat.muro.metalnessMap = BE.mat.muro.roughnessMap; BE.mat.muro.metalness = 0.8;
   materiaB('parquet', { map: legno, metalness: 0, color: 0xb9b2a4, ...rilievo(legno.image, { w: 1024, h: 1024, luce: 1, forza: 0.8, ruvido: 0.42, vario: 0.3 }) }, 1.15); materiaB('volta', { map: volta, emissive: 0x3a352d, emissiveMap: volta, ...rilievo(volta.image, { w: 768, h: 768, oro: 1, forza: 2.2, ruvido: 0.75, ruvidoOro: 0.36 }) }); BE.mat.volta.metalnessMap = BE.mat.volta.roughnessMap;
-  materiaB('rosso', { map: rosso, roughness: 0.42, metalness: 0 }); materiaB('oro', { vertexColors: true, roughness: 0.33, metalness: 1, color: 0xfff1dc }, 2); materiaB('statua', { map: statua, vertexColors: true, roughness: 0.42, metalness: 0 }); materiaB('tinta', { vertexColors: true, roughness: 0.55, metalness: 0 }); materiaB('cristallo', { color: 0xeaf2f6, roughness: 0.05, metalness: 0.75, flatShading: true }, 2.4);
+  materiaB('rosso', { map: rosso, roughness: 0.42, metalness: 0 }); materiaB('oro', COMUNI.oro(), 2); materiaB('statua', { map: statua, vertexColors: true, roughness: 0.42, metalness: 0 }); materiaB('tinta', { vertexColors: true, roughness: 0.55, metalness: 0 }); materiaB('cristallo', { color: 0xeaf2f6, roughness: 0.05, metalness: 0.75, flatShading: true }, 2.4);
   materiaB('foglie', { map: TRAMA.foglie, roughness: 0.62, metalness: 0, color: 0xc9d2b8 }, 0.7);
   MAT.b_specchio = new THREE.ShaderMaterial({ uniforms: { uNotte: BE.uni.notte, giorno: BE.uni.giorno, sera: BE.uni.sera }, vertexShader: 'varying vec3 vMondo, vN; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vMondo = p.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * p; }',
     // le campate si ripetono ogni 4,2 metri: ogni specchio usa la fotografia come se fosse nella sua, e il riflesso resta nitido ovunque
     fragmentShader: `uniform samplerCube giorno, sera; uniform float uNotte; varying vec3 vMondo, vN; void main() { vec3 m = vMondo; m.z -= floor((m.z - 4.2) / 4.2 + 0.5) * 4.2; vec3 n = normalize(vN), o = vec3(sin(m.y * 5.0 + m.z * 3.0), sin(m.z * 6.0 + m.y * 2.0), 0.0) * 0.0008, r = reflect(normalize(vMondo - cameraPosition), normalize(n + o)), a = (vec3(-16.2, 11.6, 29.8) - m) / r, b = (vec3(-25.8, 3.0, -29.8) - m) / r, k = max(a, b); vec3 q = m + r * min(min(k.x, k.y), k.z) - vec3(${BE.probe.map(x => x.toFixed(2)).join(',')}); vec3 c = mix(textureCube(giorno, q).rgb, textureCube(sera, q).rgb, uNotte); float t = 0.86 - 0.05 * sin(vMondo.y * 1.7 + vMondo.z * 2.3); gl_FragColor = vec4(c * vec3(0.93, 0.97, 0.95) * t + 0.006, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
-  const L = new Lotto(), quanti = OST.length; L.fine = true; L.busti = []; interno(L, r); ARREDI.galleria(L, r); L.m.muro = L.m[matMuro(r)]; delete L.m[matMuro(r)];
-  { const y = r.y; let n = 0; for (let k = -7; k < 7; k++) { const z = 2.1 + k * 4.2; if (Math.abs(z) > 29) continue; for (const e of 'eo') { const l = lato(r, e), u = suLato(l, 0, z); PEZZI.pilastro(L, l, u, y); if (!(k % 2)) PEZZI.busto(L, pt(l, u, 0, 0.75)[0], y, z, rotLato(l), ++n); } } for (const e of 'oe') { const l = lato(r, e); for (let u = 0.3; u < l.len; u += 0.6) L.add('oro', 'box', OROC, pt(l, u, y + r.h - 0.24, 0.36), [0.2, 0.13, 0.16]); } for (let i = -3; i <= 3; i++) for (const x of [-23, -19]) PEZZI.cristalli(L, x, y + 5.4, i * 8, 1.35); }
-  B.add(L.gruppo('b_'), ...L.busti); BE.busti = L.busti; OST.length = quanti;
+  if (!PR.cuscino) primitiveSale(); trameSala(); for (const k of ['legnoT', 'stoffa', 'marmoT']) materiaB(k, COMUNI[k](), RIFLESSO[k] || 1);
+  const L = new LottoFine(), quanti = OST.length; L.q = 0.65; interno(L, r); ARREDI.galleria(L, r); L.m.muro = L.m[matMuro(r)]; delete L.m[matMuro(r)];
+  { const y = r.y; let n = 0; for (let k = -7; k < 7; k++) { const z = 2.1 + k * 4.2; if (Math.abs(z) > 29) continue; for (const e of 'eo') { const l = lato(r, e), u = suLato(l, 0, z); PEZZI.pilastro(L, l, u, y); } } for (const e of 'oe') { const l = lato(r, e); for (let u = 0.3; u < l.len; u += 0.6) L.add('oro', 'box', OROC, pt(l, u, y + r.h - 0.24, 0.36), [0.2, 0.13, 0.16]); } }
+  B.add(L.gruppo('b_')); BE.busti = montaTeste(L, 'b_'); B.add(...BE.busti); OST.length = quanti;
   BE.ombre = [veloOmbre(), macchieOmbra()]; BE.raggi = raggiSole(); BE.alone = tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.12, 'rgba(255,240,210,.55)'); q.addColorStop(0.4, 'rgba(255,220,160,.13)'); q.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, { fermo: true });
-  const fiamme = [], lumi = [], y = r.y; for (let i = -3; i <= 3; i++) for (const x of [-23, -19]) { lumi.push([x, y + 5.6, i * 8]); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; fiamme.push([x + Math.cos(a) * 0.84, y + 5.4 + 0.44, i * 8 + Math.sin(a) * 0.84]); } } for (let k = -7; k < 7; k++) { const z = 2.1 + k * 4.2; if (Math.abs(z) > 29 || !(k % 2)) continue; for (const e of 'eo') { const l = lato(r, e), q = pt(l, suLato(l, 0, z), 0, 1.05); lumi.push([q[0], y + 1.85, z]); fiamme.push([q[0], y + 1.87, z]); } }
-  BE.fiamme = aloni(fiamme, 0.5); BE.lumi = aloni(lumi, 3.2); B.add(...BE.ombre, BE.raggi, BE.fiamme, BE.lumi); base.add(B); BE.gruppo = B; fotografaGalleria();
+  BE.mVelo = BE.ombre[0].material; BE.fiamme = aloni(L.fiamme, 0.5); BE.lumi = aloni(L.lumi, 3.2); B.add(...BE.ombre, BE.raggi, BE.fiamme, BE.lumi); base.add(B); BE.gruppo = B; fotografaGalleria();
 }
 // due fotografie a 360 gradi, di giorno e con le candele: servono a specchi, ori e parquet
 function fotografaGalleria() {
@@ -96,13 +90,13 @@ function fotografaGalleria() {
 }
 function mostraGalleria(si) { const g = GRUPPI.galleria; g.children.forEach(o => (o.visible = o === BE.gruppo ? si : !si)); }
 function luciGalleria(n, tremola) {
-  const f = 0.93 + 0.07 * Math.sin(tremola * 9) * Math.sin(tremola * 5.3 + 1); BE.raggi.material.opacity = 0.34 * (1 - n); BE.raggi.visible = n < 0.98; BE.fiamme.material.opacity = (0.55 + 0.4 * n) * f; BE.lumi.material.opacity = (0.1 + 0.34 * n) * f;
+  const f = 0.93 + 0.07 * Math.sin(tremola * 9) * Math.sin(tremola * 5.3 + 1); BE.raggi.material.opacity = 0.34 * (1 - n); BE.fiamme.material.opacity = (0.55 + 0.4 * n) * f; BE.lumi.material.opacity = (0.1 + 0.34 * n) * f;
 }
 function passoBella() { // ogni immagine: sera e giorno, tremolio delle candele
-  if (!GRAFICA.bella || !BE.gruppo) return; BE.uni.notte.value = buio; const quale = buio > 0.5 ? 1 : 0; if (quale !== BE.quale) { BE.quale = quale; for (const m of [...Object.values(BE.mat), MAT.figuraB, MAT.figuraBs]) if (m) { const c = m.envMap === null || m.envMap === undefined; m.envMap = BE.env[quale]; if (c) m.needsUpdate = true; } }
-  const k = 0.62; for (const n in BE.mat) BE.mat[n].envMapIntensity = k * BE.mat[n].userData.riflesso; if (MAT.figuraB) MAT.figuraB.envMapIntensity = MAT.figuraBs.envMapIntensity = 0.3 + 0.25 * (1 - buio); if (GRUPPI.galleria.visible) { luciGalleria(buio, tempoTot); for (const g of BE.busti) { const [x, z, fine] = g.userData.busto; g.visible = fine === Math.hypot(G.x - x, G.z - z) < 5; } }
+  if (!BE.gruppo) return; passoSale(); if (!GRAFICA.bella) return; BE.uni.notte.value = buio; const quale = buio > 0.5 ? 1 : 0; if (quale !== BE.quale) { BE.quale = quale; for (const m of [...Object.values(BE.mat), MAT.figuraB, MAT.figuraBs]) if (m) { const c = m.envMap === null || m.envMap === undefined; m.envMap = BE.env[quale]; if (c) m.needsUpdate = true; } }
+  const k = 0.62; for (const n in BE.mat) BE.mat[n].envMapIntensity = k * BE.mat[n].userData.riflesso; if (MAT.figuraB) MAT.figuraB.envMapIntensity = MAT.figuraBs.envMapIntensity = 0.3 + 0.25 * (1 - buio); luciGalleria(buio, tempoTot); if (GRUPPI.galleria.visible) { for (const g of BE.busti) { const [x, z, fine] = g.userData.busto; g.visible = fine === Math.hypot(G.x - x, G.z - z) < SALE.BUSTO; } }
 }
 function impostaGrafica(bella) {
   GRAFICA.bella = bella; try { localStorage.setItem('da-servo-a-re-grafica', bella ? 'bella' : 'leggera'); } catch (e) { /* spazio finito */ }
-  if (bella) costruisciBella(); if (BE.gruppo) mostraGalleria(bella); if (rend) { rend.toneMapping = THREE.NoToneMapping; }
+  if (bella) costruisciBella(); if (BE.gruppo) { mostraGalleria(bella); porteBelle(bella); } if (rend) { rend.toneMapping = THREE.NoToneMapping; }
 }

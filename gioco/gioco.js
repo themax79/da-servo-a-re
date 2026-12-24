@@ -239,7 +239,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.13';
+const VERSIONE_GIOCO = '1.2.14';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -467,7 +467,7 @@ function stellaTex(col, video) { return tela(64, 64, g => { const q = g.createRa
 
 const respiro = () => new Promise(r => setTimeout(r, 0));
 async function costruisci() {
-  const st0 = $('stato'), barra = $('barra').firstElementChild, tot = NOMI_TRAME.length + Object.keys(STANZE).length + 7; let n = 0; const passo = async t => { n++; barra.style.width = Math.round(n / tot * 100) + '%'; if (t) st0.textContent = t; if (n % 2 === 0) await respiro(); };
+  const st0 = $('stato'), barra = $('barra').firstElementChild, tot = NOMI_TRAME.length + Object.keys(STANZE).length + 7 + (GRAFICA.bella ? saleDaFare().length : 0); let n = 0; const passo = async t => { n++; barra.style.width = Math.round(n / tot * 100) + '%'; if (t) st0.textContent = t; if (n % 2 === 0) await respiro(); };
   rend = new THREE.WebGLRenderer({ canvas: $('scena'), antialias: true, stencil: true, powerPreference: 'high-performance' }); scena = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, 0.08, 700); camera.rotation.order = 'YXZ'; scena.add(camera); scena.fog = new THREE.Fog(0xe4e6dc, 90, 460); adatta();
   for (const k of NOMI_TRAME) { TRAMA[k] = RICETTE[k](); await passo('Dipingo soffitti e pareti'); }
   preparaPrimitive(); preparaMateriali(); MAT.ombra = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }); MAT.stella = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a'), depthWrite: false }); MAT.stellaVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff'), depthWrite: false, opacity: 0.45 }); MAT.stellaVideo = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a', true), depthWrite: false }); MAT.stellaVideoVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff', true), depthWrite: false, opacity: 0.6 });
@@ -484,7 +484,7 @@ async function costruisci() {
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
   { const g = new THREE.Group(); scena.remove(GRUPPI.galleria); g.add(GRUPPI.galleria); GRUPPI.galleria = g; scena.add(g); }
-  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); impostaGrafica(GRAFICA.bella); $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); if (BE.gruppo) fotografaGalleria(); }, 50));
+  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); impostaGrafica(GRAFICA.bella); if (GRAFICA.bella) for (const id of saleDaFare()) { costruisciSala(id); await passo('Lucido marmi e dorature'); } $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); if (BE.gruppo) { fotografaGalleria(); rifotografa(); } }, 50));
   await passo(); barra.style.width = '100%';
 }
 // un'unica fotografia a 360 gradi della Galleria fa da riflesso per specchi e dorature

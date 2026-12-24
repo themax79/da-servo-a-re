@@ -141,7 +141,7 @@ function interno(L, r) {
   const { yt } = quote(r);
   for (const e of 'nsoe') {
     const I = parete(L, r, e), l = I.l;
-    if (!r.segreta && r.muro !== 'intonaco' && r.muro !== 'pietra') {
+    if (!L.sala && !r.segreta && r.muro !== 'intonaco' && r.muro !== 'pietra') {
       const c = pt(l, l.len / 2, yt - 0.12, 0.3), X = !!l.dx;
       L.add('oro', 'box', OROC, c, X ? [l.len, 0.12, 0.3] : [0.3, 0.12, l.len]);
       c[1] = yt - 0.32; L.add('tinta', 'box', MARMO, pt(l, l.len / 2, yt - 0.3, 0.24), X ? [l.len, 0.24, 0.18] : [0.18, 0.24, l.len]);
@@ -306,7 +306,7 @@ const ARREDI = {
         if (!L.fine) { L.add('tinta', 'box', 0x8c4a40, pt(l, u, y + 3.3, 0.22), [0.18, 5.8, 0.95]); L.add('oro', 'box', OROC, pt(l, u, y + 6.35, 0.25), [0.26, 0.5, 1.1]); L.add('oro', 'box', OROC, pt(l, u, y + 0.25, 0.25), [0.26, 0.4, 1.1]); }
         L.add('oro', 'sfera', OROC, pt(l, u, y + 6.4, 0.36), [0.14, 0.2, 0.2]);
         const [X, , Z] = pt(l, u, 0, 1.05);
-        if (k % 2) A.torciera(L, X, y, Z); else if (!L.fine) A.busto(L, pt(l, u, 0, 0.75)[0], y, Z, rotLato(l));
+        if (k % 2) A.torciera(L, X, y, Z); else A.busto(L, pt(l, u, 0, 0.75)[0], y, Z, rotLato(l));
       }
     }
     for (let i = -3; i <= 3; i++) for (const x of [-23, -19]) A.lampadario(L, x, y + 5.4, i * 8, 1.35, 3.6);
@@ -367,7 +367,7 @@ const ARREDI = {
   },
   scalaRegina(L, r) { A.lampadario(L, 23, 9, -0 + 23, 1.6, 4); for (const x of [18.8, 27.2]) { for (let i = 0; i < 14; i++) { const z = 17.6 + i * 0.8; L.add('oro', 'vaso', OROC, [x, altezza(r, x, z), z], [0.26, 0.8, 0.26]); } ost(x, 23, 0.6, 12); } A.statua(L, 19.4, 3, 30.9, 0.4, MARMO, 1, 0.8); A.statua(L, 26.6, 3, 30.9, -0.4, MARMO, 1, 0.8); },
   camera(L, r) {
-    const y = r.y; A.letto(L, -14.4, y, 0, Math.PI / 2, 0xb3202f, OROC, 2.4, 2.5); L.add('tinta', 'box', 0xb98a2c, [-15.8, y + 3.4, 0], [0.12, 5.2, 4.4]); L.add('oro', 'sfera', OROC, [-15.7, y + 5.2, 0], [0.12, 0.6, 1.1]);
+    const y = r.y; A.letto(L, -14.4, y, 0, Math.PI / 2, 0xb3202f, OROC, 2.4, 2.5); L.add('tinta', 'box', 0xb98a2c, [-15.8, y + 3.4, 0], [0.12, 5.2, 4.4]); if (L.sala) { for (let i = 0; i < 21; i++) { const a = i / 20 * Math.PI; L.add('oro', 'palla', OROC, [-15.7, y + 4.9 + Math.sin(a) * 0.62, Math.cos(a) * 0.95], [0.04, i % 2 ? 0.05 : 0.075, i % 2 ? 0.3 : 0.42], [-a, 0, 0]); } L.add('oro', 'sfera', OROC, [-15.68, y + 4.95, 0], [0.1, 0.4, 0.5]); for (const [a, b] of [[0, 0.12], [0.16, -0.1], [-0.16, -0.1]]) L.add('oro', 'ott', 0xf3d684, [-15.57, y + 4.95 + b, a], [0.03, 0.12, 0.07]); } else L.add('oro', 'sfera', OROC, [-15.7, y + 5.2, 0], [0.12, 0.6, 1.1]);
     for (let z = -5.6; z <= 5.7; z += 0.28) L.add('oro', 'vaso', OROC, [-12, y + 0.08, z], [0.18, 0.78, 0.18]); L.add('oro', 'box', OROC, [-12, y + 0.9, 0], [0.26, 0.09, 11.6]); L.add('oro', 'box', OROC, [-12, y + 0.04, 0], [0.26, 0.08, 11.6]); ost(-12, 0, 0.3, 11.7);
     A.camino(L, r, 'n', -6.6, 0); A.camino(L, r, 's', -6.6, 0); A.lampadario(L, -8, y + 4.6, 0, 1.6, 2.4); A.tavolo(L, -8.4, y, 0, 1.4, 1, Math.PI / 2, 0x4c7560); A.sedia(L, -9.6, y, 0, Math.PI / 2, 0xb3202f); for (const z of [-4.6, 4.6]) A.quadro(L, r, 'o', 0, z, y + 1.8, 1.4, 1.9, z < 0 ? 0 : 3); for (const z of [-1.9, 1.9]) A.torciera(L, -4.9, y, z);
   },
@@ -513,7 +513,7 @@ function costruisciPorta(p) {
     for (const k of [-1, 1]) { const B = new Lotto(); if (!gal) { B.quad(tex, [0, 0, 0.035], [w, 0, 0.035], [w, p.h, 0.035], [0, p.h, 0.035]); B.quad(tex, [w, 0, -0.035], [0, 0, -0.035], [0, p.h, -0.035], [w, p.h, -0.035]); B.add('tinta', 'box', serv ? LEGNO : 0xefe8d8, [w / 2, p.h / 2, 0], [w, p.h, 0.06]); } else B.quad(tex, [0, 0, 0], [w, 0, 0], [w, p.h, 0], [0, p.h, 0]); for (const j of [-1, 1]) B.add('oro', 'palla', OROC, [w - 0.1, 1.05, j * 0.07], [0.05, 0.05, 0.05]); const anta = B.gruppo(), g = new THREE.Group(); g.add(anta); if (k > 0) { g.position.x = p.w / 2; anta.rotation.y = Math.PI; } else g.position.x = -p.w / 2; G.add(g); p.ante.push({ o: g, s: k > 0 ? -1 : 1 }); }
     if (gal) { const F = new Lotto(); F.quad('tinta', [w, 0, 0.03], [-w, 0, 0.03], [-w, p.h, 0.03], [w, p.h, 0.03], undefined, 0x2a2622); p.fondo = F.gruppo(); G.add(p.fondo); } // da fuori, a porta chiusa, vetri scuri
   }
-  G.add(L.gruppo());
+  const telaio = L.gruppo(); G.add(telaio); if (!p.seg && ![p.a, p.b].some(i => STANZE[i].fuori || ['intonaco', 'pietra'].includes(STANZE[i].muro))) p.telaio = telaio;
   return G;
 }
 function muoviPorta(p, a) { p.apertura = a; if (p.fondo) p.fondo.visible = a === 0; const t = a * a * (3 - 2 * a); for (const q of p.ante) q.o.rotation.y = q.s * t * 1.75 * (p.seg ? 1 : p.verso || 1); }
