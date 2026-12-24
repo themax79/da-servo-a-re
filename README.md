@@ -33,6 +33,10 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/figure.js` | le persone: corpo articolato, visi, occhi, mani, abiti e camminata |
 | `gioco/bella.js` | grafica bella: materiali con rilievo e riflessi, ombre, sole e candele nella Galleria degli Specchi |
 | `gioco/sale.js` | grafica bella nelle altre stanze: mobili, cornici, tende e stoffe modellati da vicino, semplici da lontano |
+| `gioco/fuori.js` | grafica bella all'aperto: alberi, siepi, facciate in rilievo, acqua, ombre del sole, cielo e vedute; cavalli, carrozze e cucine |
+| `gioco/reggia.js` | facciate della Corte di Marmo e della Corte d'Onore, dalle foto della reggia vera |
+| `gioco/sculture.js` | busti all'antica, Ercole e Marte accanto all'orologio, trofei e vasi |
+| `gioco/giardino.js` | facciata verso i giardini: bugnato, colonne, statue e balaustra |
 | `gioco/volti.js` | viso, età e corporatura di ogni personaggio |
 | `gioco/io.js` | il giocatore: un abito per ogni grado, il corpo in VR e il riflesso negli specchi |
 | `gioco/vr.js` | il gioco in VR con i visori (WebXR): camminata, laser, indicazioni, ballo |

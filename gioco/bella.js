@@ -92,11 +92,22 @@ function mostraGalleria(si) { const g = GRUPPI.galleria; g.children.forEach(o =>
 function luciGalleria(n, tremola) {
   const f = 0.93 + 0.07 * Math.sin(tremola * 9) * Math.sin(tremola * 5.3 + 1); BE.raggi.material.opacity = 0.34 * (1 - n); BE.fiamme.material.opacity = (0.55 + 0.4 * n) * f; BE.lumi.material.opacity = (0.1 + 0.34 * n) * f;
 }
+// ---- il ballo in VR: quello che e' lontano o fuori dalle finestre diventa semplice, chi e' vicino o guardato resta fine ----
+function soloParte(g, tieni) { const P = g.attributes.position.array, I = g.index ? g.index.array : Array.from({ length: P.length / 3 }, (_, i) => i), ix = []; for (let i = 0; i < I.length; i += 3) if (tieni((P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]) / 3, (P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3]) / 3)) ix.push(I[i], I[i + 1], I[i + 2]); const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(ix); return q; }
+function balloLeggero(si) {
+  BE.ballo = si; const giardino = FUORI.gruppi && FUORI.gruppi.giardini; if (giardino && GRAFICA.bella) { giardino.bella.visible = !si; giardino.base.visible = si; }
+  if (!BE.leggeri) { // le dorature lontane usano quelle della grafica leggera, nello stesso posto
+    BE.leggeri = []; const mesh = (g, m) => { let r; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material === m) r = r || o; }); return r; }, fine = mesh(BE.gruppo, MAT.b_oro), base = GRUPPI.galleria.children.map(o => o !== BE.gruppo && mesh(o, MAT.oro)).find(Boolean), qui = z => Math.abs(z - PISTA.z) < 10.5;
+    if (fine && base) { const lontane = new THREE.Mesh(soloParte(base.geometry, z => !qui(z)), MAT.b_oro); lontane.visible = false; lontane.position.copy(base.position); BE.gruppo.add(lontane); BE.leggeri.push({ fine, piena: fine.geometry, poca: soloParte(fine.geometry, qui), lontane }); }
+    if (giardino) giardino.base.traverse(o => { if (o.isMesh && !o.isInstancedMesh && [MAT.tinta, MAT.oro].includes(o.material)) BE.leggeri.push({ fine: o, piena: o.geometry, poca: soloParte(o.geometry, (z, x) => x > -41 && Math.abs(z) < 26) }); }); // di sera, dalle finestre, si vede solo la terrazza
+  }
+  for (const q of BE.leggeri) { q.fine.geometry = si ? q.poca : q.piena; if (q.lontane) q.lontane.visible = si; }
+}
 function passoBella() { // ogni immagine: sera e giorno, tremolio delle candele
-  if (!BE.gruppo) return; passoSale(); if (!GRAFICA.bella) return; BE.uni.notte.value = buio; const quale = buio > 0.5 ? 1 : 0; if (quale !== BE.quale) { BE.quale = quale; for (const m of [...Object.values(BE.mat), MAT.figuraB, MAT.figuraBs]) if (m) { const c = m.envMap === null || m.envMap === undefined; m.envMap = BE.env[quale]; if (c) m.needsUpdate = true; } }
+  if (!BE.gruppo) return; { const si = !!(ballo && VR.attiva && GRAFICA.bella); if (si !== !!BE.ballo) balloLeggero(si); } passoSale(); if (!GRAFICA.bella) return; BE.uni.notte.value = buio; passoFuori(); const quale = buio > 0.5 ? 1 : 0; if (quale !== BE.quale) { BE.quale = quale; for (const m of [...Object.values(BE.mat), MAT.figuraB, MAT.figuraBs]) if (m) { const c = m.envMap === null || m.envMap === undefined; m.envMap = BE.env[quale]; if (c) m.needsUpdate = true; } }
   const k = 0.62; for (const n in BE.mat) BE.mat[n].envMapIntensity = k * BE.mat[n].userData.riflesso; if (MAT.figuraB) MAT.figuraB.envMapIntensity = MAT.figuraBs.envMapIntensity = 0.3 + 0.25 * (1 - buio); luciGalleria(buio, tempoTot); if (GRUPPI.galleria.visible) { for (const g of BE.busti) { const [x, z, fine] = g.userData.busto; g.visible = fine === Math.hypot(G.x - x, G.z - z) < SALE.BUSTO; } }
 }
 function impostaGrafica(bella) {
   GRAFICA.bella = bella; try { localStorage.setItem('da-servo-a-re-grafica', bella ? 'bella' : 'leggera'); } catch (e) { /* spazio finito */ }
-  if (bella) costruisciBella(); if (BE.gruppo) { mostraGalleria(bella); porteBelle(bella); } if (rend) { rend.toneMapping = THREE.NoToneMapping; }
+  if (bella) { costruisciFuori(); costruisciBella(); } mostraFuori(bella); if (BE.gruppo) { mostraGalleria(bella); porteBelle(bella); } if (rend) { rend.toneMapping = THREE.NoToneMapping; }
 }

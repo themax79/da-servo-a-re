@@ -64,7 +64,7 @@ function costruisciPale() {
 }
 function costruisciBorgo() {
   const L = new Lotto(); borgo(L); const g = L.gruppo(); GRUPPI.borgo = g; pale = costruisciPale(); g.add(pale);
-  for (const [x, z, ry, abito, donna] of [[97.4, 60.2, 1.2, 0x8a6a4a, false], [99, 60.8, 0, 0x6a7a8a, true], [100.6, 60.1, -1.2, 0x7a5a3a, false]]) { const p = persona({ abito, donna, corti: true, capelli: donna ? 0xb58a52 : 0x5a3a20, cuffia: donna, scala: donna ? 0.62 : 0.68, sotto: 0xe6dcc0, dettagli: 0xb0a898 }); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); }
+  for (const [x, z, ry, abito, donna] of [[97.4, 60.2, 1.2, 0x8a6a4a, false], [99, 60.8, 0, 0x6a7a8a, true], [100.6, 60.1, -1.2, 0x7a5a3a, false]]) { const p = persona({ abito, donna, corti: true, capelli: donna ? 0xb58a52 : 0x5a3a20, cuffia: donna, capo: donna ? 'trecce' : undefined, scala: donna ? 0.62 : 0.68, sotto: 0xe6dcc0, dettagli: 0xb0a898 }); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); }
   scena.add(g);
 }
 

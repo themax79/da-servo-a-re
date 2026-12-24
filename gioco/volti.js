@@ -20,6 +20,7 @@ const VOLTI = {
   isabelle: { viso: { eta: 0, pieno: 0.3, naso: 0.64, nasoL: 0.76, punta: -0.5, largo: 0.97, mascella: 0.82, labbra: 1.05, sorriso: 0.8, arco: 1.1, occhi: 1.5 } },
   valcourt: { viso: { eta: 0.05, scavato: 0.25, naso: 1.02, nasoL: 0.9, gobba: 0.2, mascella: 1.1, mento: 1.3, ciglio: 1, sorriso: 0.9, occhi: 1.36 } },
   marchese: { viso: { eta: 0.4, scavato: 1, naso: 1.25, nasoL: 0.88, gobba: 1, largo: 0.95, mascella: 0.93, mento: 1.3, ciglio: 1.2, arco: 1.7, occhi: 1.2, labbra: 0.6, sorriso: -0.5, cipiglio: 1 }, testa: [0.95, 1.04, 1], stazza: 0.96 },
+  montespan: { viso: { eta: 0.32, pieno: 0.55, naso: 0.8, nasoL: 0.8, gobba: 0.15, largo: 0.98, mascella: 0.84, mento: 0.9, labbra: 1.08, sorriso: 0.75, ciglio: 0.95, arco: 1.5, occhi: 1.48 }, stazza: 1.05 },
   colette: { viso: { eta: 0.75, scavato: 0.5, naso: 0.95, nasoL: 0.85, mascella: 0.88, labbra: 0.62, sorriso: -0.2, arco: 0.8, occhi: 1.28, cipiglio: 0.7 }, stazza: 0.97 },
   basile: { viso: { eta: 0, pieno: 0.6, rosso: 0.5, naso: 0.9, nasoL: 1.3, punta: -0.6, largo: 1.04, mascella: 1, mento: 0.5, ciglio: 0.8, sorriso: 1.2, occhi: 1.45, ispido: 0.06, lentiggini: 1 }, stazza: 1.06 },
   toinette: { viso: { eta: 0.5, pieno: 0.5, rosso: 0.6, naso: 0.9, nasoL: 1, largo: 1.02, mascella: 0.89, ciglio: 1.2, occhi: 1.3 }, stazza: 1.1 },

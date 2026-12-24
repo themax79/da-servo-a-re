@@ -40,7 +40,8 @@ stanza('scalaRegina', 'Scala della Regina', 18, 28, 16, 32, { y: 0, h: 10, muro:
 
 // ---- Esterni ----
 const EST = { fuori: true, h: 15 };
-stanza('corte', 'Corte di Marmo', -4, 44, -16, 16, { ...EST, pav: 'ciottoli', bordi: { n: 'mattoni', s: 'mattoni', o: 'mattoni', e: 'niente' } });
+// la parte di marmo sta piu' in alto: cinque gradini fra x 12 e x 13.6
+stanza('corte', 'Corte di Marmo', -4, 44, -16, 16, { ...EST, rampa: { asse: 'x', da: 13.6, al: 12, y0: 0, y1: 0.6, gradini: 5 }, pav: 'ciottoli', bordi: { n: 'mattoni', s: 'mattoni', o: 'mattoni', e: 'niente' } });
 stanza('onore', "Corte d'Onore", 44, 74, -26, 26, { ...EST, pav: 'ciottoli', bordi: { n: 'mattoni', s: 'mattoni', o: 'mattoni', e: 'cancello' } });
 stanza('piazza', "Piazza d'Armi", 74, 92, -26, 26, { ...EST, pav: 'ghiaia', bordi: { n: 'siepe', s: 'siepe', o: 'cancello', e: 'mattoni' } });
 stanza('terrazza', 'Terrazza sui giardini', -40, -26, -12, 12, { ...EST, pav: 'ghiaia', bordi: { n: 'balaustra', s: 'balaustra', o: 'niente', e: 'pietra' }, rampa: { asse: 'x', da: -30, al: -38, y0: 3, y1: 0 } });
