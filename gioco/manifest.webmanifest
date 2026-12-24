@@ -1,0 +1,20 @@
+{
+  "name": "Da servo a Re: Versailles 1685",
+  "short_name": "Da servo a Re",
+  "description": "Esplora la reggia di Versailles, servi la corte e diventa Re.",
+  "id": "/da-servo-a-re/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "lang": "it",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#14235a",
+  "theme_color": "#14235a",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-maschera-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

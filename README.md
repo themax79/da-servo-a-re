@@ -1,0 +1,51 @@
+# Da servo a Re: Versailles 1685
+
+Gioco 3D in italiano per telefono Android. Sei un inserviente alla reggia di
+Versailles: svolgi i compiti del Re e della corte, scopri i passaggi segreti
+e sali di grado fino alla corona.
+
+**Gioca:** https://themax79.github.io/da-servo-a-re/
+
+## Installarlo sul telefono
+
+1. Apri il link qui sopra con Chrome su Android.
+2. Tocca il menu con i tre puntini, poi **Aggiungi a schermata Home** e **Installa**.
+3. Avvialo dall'icona: dopo la prima apertura funziona anche senza rete.
+
+La partita si salva da sola sul telefono. Se cancelli i dati di Chrome si perde:
+dal menu del gioco puoi copiare un codice per recuperarla o spostarla altrove.
+
+## Provarlo sul computer
+
+Serve [Node.js](https://nodejs.org):
+
+```
+node strumenti/server.js
+```
+
+Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti intorno.
+
+## Com'è fatto
+
+| File | Contenuto |
+| --- | --- |
+| `gioco/mappa.js` | stanze, porte e percorsi |
+| `gioco/trame.js` | marmi, legni e tessuti disegnati dal codice |
+| `gioco/mondo.js` | palazzo, arredi, giardini e personaggi in 3D |
+| `gioco/dati.js` | personaggi, compiti, dettagli e video |
+| `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
+| `gioco/diario.js` | diario da sfogliare |
+| `gioco/suoni.js` | musica ed effetti |
+| `gioco/gioco.js` | regole, comandi e salvataggi |
+| `gioco/sw.js` | uso senza rete |
+
+A ogni modifica dei file in `gioco/` va aumentato il numero di `VERSIONE` in
+`gioco/sw.js`, altrimenti i telefoni continuano a usare la versione vecchia.
+
+## Licenze di terzi
+
+- [three.js](https://threejs.org), licenza MIT
+- IM Fell Double Pica e Alegreya Sans, SIL Open Font License 1.1
+
+I testi completi sono in `gioco/lib/licenze`. I video si vedono nel lettore
+di YouTube e appartengono ai rispettivi autori.

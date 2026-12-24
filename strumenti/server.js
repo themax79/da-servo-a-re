@@ -1,0 +1,5 @@
+// Server locale di prova: serve solo la cartella gioco
+const http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'gioco');
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+let spento = false; // /__spegni simula il telefono senza rete
+http.createServer((q, s) => { if (q.url === '/__accendi') { spento = false; return s.end('acceso'); } if (spento) return q.socket.destroy(); if (q.url === '/__spegni') { spento = true; return s.end('spento'); } const f = path.join(R, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(R) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'text/plain', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); }).listen(8123, '127.0.0.1', () => console.log('pronto su 8123'));
