@@ -9,7 +9,7 @@ function tela(w, h, disegna, opz = {}) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = opz.fermo ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 const ORO = '#c9973a', ORO_L = '#f3d684', ORO_S = '#7d5518';

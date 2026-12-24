@@ -1,6 +1,6 @@
 // SALE: la grafica Bella in tutte le stanze al chiuso. Da vicino mobili, cornici e stoffe sono modellati; da lontano resta la versione semplice.
 // Ogni stanza ha le sue copie dei materiali, perche' ognuna riflette la propria fotografia a 360 gradi.
-const SALE = { fatte: {}, rilievi: {}, veli: [], damaschi: {}, porte: false, coda: null, VICINO: 9, BUSTO: 3.4 };
+const SALE = { fatte: {}, rilievi: {}, veli: [], damaschi: {}, porte: false, coda: null, decori: [], disegni: {}, VICINO: 9, BUSTO: 3.4 };
 const COLORI_FINI = new Map([
   ...[LEGNO, 0x8a5a2e, 0x9c6b38, 0x7d5128, 0x6b3a1e, 0x3b2414, 0x7a4a26, 0xb98a52, 0x5d4630, 0xc9a26a].map(c => [c, 'legnoT']),
   ...[MARMO, 0xddd2ba, 0xfbf6ea, 0xe9e0cc, 0x8c4a40, 0x94473b, 0x5d3a33, 0xa8674f, 0x7b2f23, 0x4c7560, 0xe5dac2, 0xb98a8a].map(c => [c, 'marmoT']),
@@ -231,14 +231,14 @@ function trameSala() {
 }
 const COMUNI = { oro: () => ({ vertexColors: true, roughness: 0.3, metalness: 1 }), statua: () => ({ map: BE.mat.statua.map, vertexColors: true, roughness: 0.42, metalness: 0 }), rosso: () => ({ map: BE.mat.rosso.map, roughness: 0.38, metalness: 0 }), tinta: () => ({ vertexColors: true, roughness: 0.55, metalness: 0, side: THREE.DoubleSide }), cristallo: () => ({ color: 0xeaf2f6, roughness: 0.05, metalness: 0.75, flatShading: true }), foglie: () => ({ map: TRAMA.foglie, roughness: 0.62, metalness: 0, color: 0xc9d2b8 }),
   legnoT: () => ({ ...SALE.legno, vertexColors: true, metalness: 0 }), stoffa: () => ({ ...SALE.stoffa, vertexColors: true, metalness: 0, side: THREE.DoubleSide }), marmoT: () => ({ map: SALE.marmo, vertexColors: true, roughness: 0.26, metalness: 0 }), quadri: () => ({ map: SALE.quadri, roughness: 0.42, metalness: 0, emissive: 0x161410, emissiveMap: SALE.quadri }), tappeto: () => ({ map: TRAMA.tappeto, normalMap: SALE.stoffa.normalMap, roughness: 0.95, metalness: 0 }), gigli: () => ({ map: TRAMA.gigli, roughness: 0.8, metalness: 0 }),
-  parquet: () => { const p = BE.mat.parquet; return { map: p.map, normalMap: p.normalMap, roughnessMap: p.roughnessMap, metalness: 0, color: 0xb9b2a4 }; }, marmo: () => ({ map: SALE.damaschi.marmo || TRAMA.marmo, roughness: 0.2, metalness: 0, color: 0xd8d2c8 }), portaBella: () => ({ map: TRAMA.porta, ...rilievo(TRAMA.porta.image, { w: 256, h: 512, oro: 1, luce: 0.6, forza: 1.8, ruvido: 0.42, ruvidoOro: 0.34 }) }) };
+  parquet: () => { const p = BE.mat.parquet; return { map: p.map, normalMap: p.normalMap, roughnessMap: p.roughnessMap, metalness: 0, color: 0xb9b2a4 }; }, marmo: () => ({ map: SALE.damaschi.marmo || TRAMA.marmo, roughness: 0.2, metalness: 0, color: 0xd8d2c8 }), portaBella: () => ({ color: 0xefe8d8, roughness: 0.4, metalness: 0 }) };
 const ORO_VERO = [1.22, 1.5, 3]; // porta il giallo dipinto verso il colore dell'oro vero
 const RIFLESSO = { oro: 2, cristallo: 2.4, parquet: 1.15, foglie: 0.7, stoffa: 0.4, tappeto: 0.5, marmo: 1.3 };
 function materiaSala(sala, k) {
   const nome = 's_' + sala.id + '_' + k; if (MAT[nome]) return; let o = null;
   if (k === 'specchio') { MAT[nome] = sala.vetro = vetroSala(sala); return; }
   if (COMUNI[k]) o = COMUNI[k](); else if (TRAMA[k] && !k.startsWith('sof_') && !['volta', 'veduta', 'finestra', 'acqua', 'quadri', 'travi', 'foglieTinte'].includes(k)) { const r = rilievoSala(k); o = { map: SALE.damaschi[k] || TRAMA[k], normalMap: r.normalMap, roughnessMap: r.roughnessMap, metalness: r.oro ? 0.72 : 0, ...(r.oro ? { metalnessMap: r.roughnessMap } : {}) }; }
-  if (!o) return; if (k === 'portaBella') { o.metalnessMap = o.roughnessMap; o.metalness = 0.75; } const m = materiaScatola(o, RIFLESSO[k] || 1, sala.uni); m.envMap = sala.env; MAT[nome] = m; sala.mat.push(m);
+  if (!o) return; const m = materiaScatola(o, RIFLESSO[k] || 1, sala.uni); m.envMap = sala.env; MAT[nome] = m; sala.mat.push(m);
 }
 function vetroSala(s) { // lo specchio sopra il camino mostra la sua stanza
   return new THREE.ShaderMaterial({ uniforms: { ...s.uni, foto: s.uFoto, uNotte: BE.uni.notte }, side: THREE.DoubleSide, vertexShader: 'varying vec3 vMondo, vN; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vMondo = p.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * p; }',
@@ -297,14 +297,27 @@ function telaioBello(p) { // stipiti scorniciati e, sopra, una conchiglia fra du
   for (const k of [-1, 1]) L.add('oro', 'box', scuroHex(OROC, 0.8), [k * (w + 0.012), h / 2, 0], [0.024, h, 0.6]); L.add('oro', 'box', scuroHex(OROC, 0.8), [0, h + 0.012, 0], [p.w, 0.024, 0.6]);
   p.telaioB = L.gruppo('s_porte_'); p.gruppo.add(p.telaioB);
 }
+// il giglio di Francia in rilievo: petali con il bordo smussato, fascia e piedino
+function giglioVero() {
+  if (PR.giglio) return PR.giglio; const forme = [], f = (...c) => { const s = new THREE.Shape(); s.moveTo(...c[0]); for (const q of c.slice(1)) q.length === 2 ? s.lineTo(...q) : s.bezierCurveTo(...q); forme.push(s); };
+  f([0, 1], [0.36, 0.56, 0.32, 0.2, 0.12, -0.12], [-0.12, -0.12], [-0.32, 0.2, -0.36, 0.56, 0, 1]); f([-0.46, -0.28], [0.46, -0.28], [0.46, -0.15], [-0.46, -0.15]); f([-0.11, -0.31], [0.11, -0.31], [0.1, -0.5, 0.06, -0.75, 0, -0.92], [-0.06, -0.75, -0.1, -0.5, -0.11, -0.31]);
+  for (const k of [-1, 1]) { f([0.17 * k, -0.12], [0.2 * k, 0.32, 0.42 * k, 0.64, 0.68 * k, 0.6], [0.94 * k, 0.55, 1 * k, 0.2, 0.76 * k, 0.07], [0.65 * k, 0.02, 0.55 * k, 0.09, 0.58 * k, 0.19], [0.73 * k, 0.2, 0.72 * k, 0.38, 0.61 * k, 0.36], [0.46 * k, 0.33, 0.36 * k, 0.1, 0.35 * k, -0.12]); f([0.17 * k, -0.31], [0.19 * k, -0.52, 0.4 * k, -0.64, 0.48 * k, -0.47], [0.45 * k, -0.42, 0.36 * k, -0.45, 0.35 * k, -0.31]); }
+  const g = new THREE.ExtrudeGeometry(forme, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.035, bevelOffset: -0.02, bevelSegments: 2, curveSegments: 5 }); return (PR.giglio = g.index ? g.toNonIndexed() : g);
+}
+function decoroPorta(o) { // sulle due facce di ogni battente: tre riquadri dorati e tre gigli
+  o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, w = b.max.x, h = b.max.y, chiave = w.toFixed(2) + 'x' + h.toFixed(2), D = SALE.disegni; giglioVero();
+  if (!D[chiave]) { const L = new LottoFine(), P = [[0, 0], [0.008, 0.016], [0.022, 0.02], [0.03, 0.01], [0.042, 0.012], [0.05, 0]]; for (const a of [0, Math.PI]) L.qui(a ? w : 0, 0, 0, a, () => { for (const [y, k] of [[0.044, 0.326], [0.406, 0.169], [0.612, 0.341]]) { const y1 = h * (1 - y), y0 = y1 - h * k, dove = (u, v, d) => [u, v, 0.036 + d]; corniceF(L, w * 0.15, w * 0.85, y0, y1, P, OROC, dove); corniceF(L, w * 0.15 + 0.07, w * 0.85 - 0.07, y0 + 0.07, y1 - 0.07, [[0, 0], [0.005, 0.007], [0.011, 0]], OROC, dove); const s = Math.min(0.12, h * k * 0.24); L.add('oro', 'giglio', OROC, [w / 2, (y0 + y1) / 2, 0.034], [s, s, s]); } }); D[chiave] = L.gruppo('s_porte_').children[0].geometry; }
+  const m = new THREE.Mesh(D[chiave], MAT.s_porte_oro); o.parent.add(m); return m;
+}
 function porteBelle(si) { // anche da lontano le pareti hanno lo stesso disegno, cosi' avvicinandosi non cambia
   for (const k in SALE.damaschi) MAT[k].map = si ? SALE.damaschi[k] : TRAMA[k];
-  if (!SALE.porte && si && BE.env) { SALE.porte = true; const s = SALE.battenti = { id: 'porte', mat: [], env: BE.env[0], uni: { uMin: { value: V(-900, -900, -900) }, uMax: { value: V(900, 900, 900) }, uPosto: { value: V(0, 3, 0) } } }; for (const k of ['oro', 'portaBella', 'tinta', 'marmoT']) materiaSala(s, k); for (const p of PORTE) if (p.gruppo && p.telaio) telaioBello(p); for (const p of PORTE) if (p.gruppo && !p.seg) p.gruppo.traverse(o => { if (!o.isMesh) return; const b = o.material === MAT.oro ? MAT.s_porte_oro : o.material === MAT.porta ? MAT.s_porte_portaBella : null; if (b) { o.userData.semplice = o.material; o.userData.bella = b; } }); }
+  if (!SALE.porte && si && BE.env) { SALE.porte = true; const s = SALE.battenti = { id: 'porte', mat: [], env: BE.env[0], uni: { uMin: { value: V(-900, -900, -900) }, uMax: { value: V(900, 900, 900) }, uPosto: { value: V(0, 3, 0) } } }; for (const k of ['oro', 'portaBella', 'tinta', 'marmoT']) materiaSala(s, k); for (const p of PORTE) if (p.gruppo && p.telaio) telaioBello(p); for (const p of PORTE) if (p.gruppo && !p.seg) p.gruppo.traverse(o => { if (!o.isMesh) return; const b = o.material === MAT.oro ? MAT.s_porte_oro : o.material === MAT.porta ? MAT.s_porte_portaBella : null; if (b) { o.userData.semplice = o.material; o.userData.bella = b; if (b === MAT.s_porte_portaBella) SALE.decori.push(decoroPorta(o)); } }); }
   for (const p of PORTE) if (p.telaioB) { p.telaioB.visible = si; p.telaio.visible = !si; }
   for (const p of PORTE) if (p.gruppo) p.gruppo.traverse(o => { if (o.userData.bella) o.material = si ? o.userData.bella : o.userData.semplice; });
 }
 function mostraSala(s, si) { s.bella.visible = si; s.base.visible = !si; }
 function passoSale() { // ogni immagine: vicino la stanza e' modellata, lontano resta semplice
+  for (const d of SALE.decori) { const q = d.userData.posto || (d.userData.posto = d.getWorldPosition(new THREE.Vector3())); d.visible = GRAFICA.bella && Math.hypot(q.x - G.x, q.z - G.z) < 14; }
   const forza = 0.62 * (1 - 0.35 * buio); if (SALE.battenti) for (const m of SALE.battenti.mat) m.envMapIntensity = forza * m.userData.riflesso;
   for (const id in GRUPPI) { const r = STANZE[id]; if (!r || r.fuori || id === 'galleria' || !GRUPPI[id].visible) continue; let s = SALE.fatte[id]; const d = Math.hypot(Math.max(r.x0 - G.x, 0, G.x - r.x1), Math.max(r.z0 - G.z, 0, G.z - r.z1)), si = GRAFICA.bella && d < SALE.VICINO; if (!s) { if (!si || SALE.appena === tempoTot) continue; SALE.appena = tempoTot; s = costruisciSala(id); if (!s) continue; } if (s.bella.visible !== si) mostraSala(s, si); if (!si) continue; for (const m of s.mat) m.envMapIntensity = forza * m.userData.riflesso; for (const b of s.busti) { const [x, z, fine] = b.userData.busto; b.visible = fine === Math.hypot(G.x - x, G.z - z) < SALE.BUSTO; } }
   for (const [m, p] of SALE.veli) m.visible = p.apertura === 0;

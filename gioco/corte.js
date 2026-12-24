@@ -63,27 +63,40 @@ function sistemaGente() {
 const alPosto = p => { const q = PERSONE[p.a || p.chi]; return !p.luogo || (q && q.x === p.luogo[0] && q.z === p.luogo[1]); };
 
 // ---------------- Camminare senza attraversare i mobili ----------------
-function libera(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.3); for (let i = 1; i < n; i++) if (!puoStare(ax + (bx - ax) * i / n, az + (bz - az) * i / n, 0.3)) return false; return true; }
-function strada(o, q) {
-  if (libera(o.x, o.z, q.x, q.z)) return [q]; const r = stanzaIn((o.x + q.x) / 2, (o.z + q.z) / 2); if (!r) return [q];
+function libera(ax, az, bx, bz, r = 0.3) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.3); for (let i = 1; i < n; i++) if (!puoStare(ax + (bx - ax) * i / n, az + (bz - az) * i / n, r)) return false; return true; }
+function strada(o, q, r0 = o.raggio || 0.3) {
+  if (libera(o.x, o.z, q.x, q.z, r0)) return [q]; const r = stanzaIn((o.x + q.x) / 2, (o.z + q.z) / 2); if (!r) return [q];
   const p = r.fuori ? 1 : 0.5, W = Math.floor((r.x1 - r.x0) / p) + 1, H = Math.floor((r.z1 - r.z0) / p) + 1, X = i => r.x0 + i * p, Z = j => r.z0 + j * p, prima = new Int32Array(W * H).fill(-2), coda = [];
-  for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) if (Math.hypot(X(i) - o.x, Z(j) - o.z) < p * 1.5 && puoStare(X(i), Z(j), 0.3)) { prima[j * W + i] = -1; coda.push(j * W + i); }
+  for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) if (Math.hypot(X(i) - o.x, Z(j) - o.z) < p * 1.5 && puoStare(X(i), Z(j), r0)) { prima[j * W + i] = -1; coda.push(j * W + i); }
   for (let h = 0; h < coda.length; h++) {
     const n = coda[h], i = n % W, j = (n - i) / W;
     if (Math.hypot(X(i) - q.x, Z(j) - q.z) < p * 1.5) {
       const via = []; for (let k = n; k >= 0; k = prima[k]) via.unshift({ x: X(k % W), z: Z(Math.floor(k / W)) }); via.push(q);
-      const corta = []; let a = o; for (let k = 0; k < via.length; k++) if (k === via.length - 1 || !libera(a.x, a.z, via[k + 1].x, via[k + 1].z)) { corta.push(via[k]); a = via[k]; } return corta;
+      const corta = []; let a = o; for (let k = 0; k < via.length; k++) if (k === via.length - 1 || !libera(a.x, a.z, via[k + 1].x, via[k + 1].z, r0)) { corta.push(via[k]); a = via[k]; } return corta;
     }
-    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + u, b = j + v, m = b * W + a; if (a >= 0 && b >= 0 && a < W && b < H && prima[m] === -2 && puoStare(X(a), Z(b), 0.3)) { prima[m] = n; coda.push(m); } }
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + u, b = j + v, m = b * W + a; if (a >= 0 && b >= 0 && a < W && b < H && prima[m] === -2 && puoStare(X(a), Z(b), r0)) { prima[m] = n; coda.push(m); } }
   }
-  return [q];
+  return r0 > 0.3 ? strada(o, q, 0.3) : [q];
 }
 function mandaA(o, x, z) { const r = percorso(o.x, o.z, x, z, new Set()); o.tappe = r ? r.punti.slice() : []; o.via = []; return r ? r.dist : Infinity; }
 function passoVerso(o, vel, dt) {
   if (!o.via.length) { if (!o.tappe.length) return false; o.via = strada(o, o.tappe.shift()); }
-  const q = o.via[0], d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= vel * dt) { o.x = q.x; o.z = q.z; o.via.shift(); } else { o.x += (q.x - o.x) / d * vel * dt; o.z += (q.z - o.z) / d * vel * dt; o.ry = Math.atan2(q.x - o.x, q.z - o.z); } return true;
+  let q = o.via[0], d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= vel * dt) { o.x = q.x; o.z = q.z; o.via.shift(); return true; }
+  let ux = (q.x - o.x) / d, uz = (q.z - o.z) / d; const s = vel < 3 ? scansa(o, ux, uz) : null; // chi corre dietro a un ladro non si ferma a fare complimenti
+  if (s) {
+    if (s.fermo && o !== attore) { o.attesa = (o.attesa || 0) + dt; o.ry = Math.atan2(ux, uz); if (o.attesa > 3) { o.attesa = 0; o.via = []; o.tappe = []; return false; } return true; } // strada chiusa: torna indietro
+    if (!s.fermo) { [ux, uz] = s; o.devia = true; }
+  } else if (o.devia) { o.devia = false; o.via.splice(0, 1, ...strada(o, q)); q = o.via[0]; d = Math.hypot(q.x - o.x, q.z - o.z) || 1; ux = (q.x - o.x) / d; uz = (q.z - o.z) / d; }
+  o.attesa = 0; o.x += ux * vel * dt; o.z += uz * vel * dt; o.ry = Math.atan2(ux, uz); return true;
 }
-const girovaghi = () => [...ronda, ...(ladro ? [ladro] : []), ...(attore && attore.via ? [attore] : [])]; // aprono le porte anche loro
+// se davanti c'e' qualcuno ci si fa da parte, ognuno alla propria destra; se non c'e' posto si aspetta
+function* altraGente(o) { yield G; for (const g of [passanti, ronda, Object.values(GENTE), [ospite, attore, ladro]]) for (const a of g) if (a && a !== o) yield a; }
+function scansa(o, ux, uz) {
+  let v = null, D = 1.7; for (const a of altraGente(o)) { const x = a.x - o.x, z = a.z - o.z; if (Math.abs(x) > D || Math.abs(z) > D) continue; const d = Math.hypot(x, z); if (d < D && x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) < 0.95) { D = d; v = { x, z }; } }
+  if (!v) return null; const dx = -uz, dz = ux, lat = v.x * dx + v.z * dz, avanti = D < 0.95 ? 0 : 0.55;
+  for (const k of lat > 0.12 ? [-1, 1] : [1, -1]) { const x = ux * avanti + dx * k, z = uz * avanti + dz * k, n = Math.hypot(x, z); if (puoStare(o.x + x / n * 0.35, o.z + z / n * 0.35, 0.3)) return [x / n, z / n]; } return { fermo: true };
+}
+const girovaghi = () => [...ronda, ...passanti, ...(ladro ? [ladro] : []), ...(attore && attore.via ? [attore] : [])]; // aprono le porte anche loro
 function smonta(g) { smontaFigura(g); g.traverse(o => o.geometry && o.geometry.dispose()); scena.remove(g); }
 
 // ---------------- Guardie ----------------

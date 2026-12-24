@@ -68,11 +68,11 @@ async function entraInVR() {
   try {
     s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
     if (modo === 'titolo') { mia = crudo(); st = leggi() || st; entra(false); } else chiudi(); ferma(); await Promise.all(['500 20px Alegreya', '800 20px Alegreya', '400 20px Fell'].map(f => document.fonts.load(f))).catch(() => {});
-    const q = VR.corredo = VR.corredo || corredoVR(); let scala = 1; try { scala = Math.max(0.65, Math.min(1, Number(localStorage.getItem(CHIAVE + '-vr')) || 1)); } catch (e) { /* si usa la nitidezza piena */ }
+    const q = VR.corredo = VR.corredo || corredoVR(); let scala = 1; try { scala = Math.max(0.65, Math.min(1, Number(localStorage.getItem(CHIAVE + '-nitidezza')) || 1)); } catch (e) { /* si usa la nitidezza piena */ }
     VR.attiva = { s, scala, allinea: true, t: 0, v: 0, tasti: {}, scatti: {}, corsa: 0, fps: 0, n: 0, tn: 0, medie: [], frasi: new Map(), firma: {}, testa: V(0, 1.6, 0) }; IO.alta = 0; vestiIo(true); document.body.classList.add('vr');
     G.y = undefined; if (mano) aggiornaMano(); scena.remove(camera); q.carro.add(camera); scena.add(q.carro, q.finestra, q.nome, q.libro.g, ...q.mani.map(m => m.punto)); camera.add(q.bordo);
     for (const id of ['pannello', 'ballo']) q.occhio.observe($(id), { childList: true, subtree: true, characterData: true, attributes: true }); q.occhio.observe($('velo'), { attributes: true });
-    rend.xr.enabled = true; rend.xr.setReferenceSpaceType('local-floor'); rend.xr.setFramebufferScaleFactor(scala); await rend.xr.setSession(s);
+    rend.xr.enabled = true; rend.xr.setReferenceSpaceType('local-floor'); rend.xr.setFramebufferScaleFactor(scala); await rend.xr.setSession(s); rend.xr.setFoveation(0.35); // ai lati un po' meno nitido, ma senza scalini che tremano
     s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden') { salva(); if (SUONI.ctx) SUONI.ctx.suspend(); } else if (SUONI.ctx) SUONI.ctx.resume(); });
     const rs = rend.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { if (VR.attiva) VR.attiva.allinea = true; });
     try { if (s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) await s.updateTargetFrameRate(72); } catch (e) { /* resta la frequenza del visore */ }
@@ -85,7 +85,7 @@ async function entraInVR() {
 function esceVR() {
   const a = VR.attiva, q = VR.corredo; if (!a) return; VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
   // se il visore ha faticato, la prossima volta si parte con un'immagine un po' meno nitida
-  const m = a.medie.sort((x, y) => x - y); if (m.length > 8) { const k = m[m.length >> 1], n = k < 62 ? a.scala - 0.12 : a.scala; try { localStorage.setItem(CHIAVE + '-vr', Math.max(0.65, n).toFixed(2)); } catch (e) { /* spazio finito */ } }
+  const m = a.medie.sort((x, y) => x - y); if (m.length > 8) { const k = m[m.length >> 1], n = k < 62 ? a.scala - 0.12 : k > 69 ? a.scala + 0.12 : a.scala; try { localStorage.setItem(CHIAVE + '-nitidezza', Math.max(0.65, Math.min(1, n)).toFixed(2)); } catch (e) { /* spazio finito */ } }
   q.carro.remove(camera); camera.remove(q.bordo); q.libro.g.visible = q.finestra.visible = false; q.libro.el = null; scena.remove(q.carro, q.finestra, q.nome, q.libro.g, ...q.mani.map(k => k.punto)); scena.add(camera); camera.scale.set(1, 1, 1); camera.zoom = 1; camera.rotation.order = 'YXZ';
   G.pitch = 0; G.y = undefined; ultimo = performance.now(); aggiornaMano(); if (SUONI.ctx) SUONI.ctx.resume(); adatta(); if (libro) { impagina(libro.i); libro.volume.classList.add('aperto'); } VR.coda.splice(0).forEach(f => requestAnimationFrame(f)); if (modo === 'gioco') hud(); salva();
   if (VR.video) { const v = VR.video; VR.video = null; apriVideo(...v); const b = document.createElement('button'); b.className = 'forte'; b.textContent = 'Torna in VR'; b.onclick = entraInVR; $('pannello').querySelector('.chiudi').before(b); }

@@ -239,7 +239,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.15';
+const VERSIONE_GIOCO = '1.2.16';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -325,7 +325,19 @@ const dista = o => Math.hypot(o.x - G.x, o.z - G.z);
 const leva = { id: null, x: 0, y: 0 }, tasti = {}; let sguardo = null, passoSuono = 0;
 function sposta(dx, dz) {
   // passi brevi, un asse alla volta: si scivola lungo i muri
-  const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12); for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k)) G.z += dz / k; }
+  const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12);
+  for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z) && permesso(dx / k, 0)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k) && permesso(0, dz / k)) G.z += dz / k; }
+}
+// non si attraversa la gente: chi sta in mezzo si scosta di lato, o arretra se di lato non c'e' posto
+function permesso(dx, dz) {
+  if (!dx && !dz) return true; const x = G.x + dx, z = G.z + dz, tutti = [...passanti, ...ronda].filter(p => p.g.visible);
+  for (const p of tutti) {
+    const d = Math.hypot(p.x - x, p.z - z); if (d >= 0.5 || d >= Math.hypot(p.x - G.x, p.z - G.z)) continue;
+    const s = Math.hypot(dx, dz), ux = dx / s, uz = dz / s, k = (p.x - G.x) * -uz + (p.z - G.z) * ux < 0 ? -1 : 1; let fatto = false;
+    for (const [a, b] of [[-uz * k, ux * k], [uz * k, -ux * k], [ux, uz]]) { const X = p.x + a * s * 1.3, Z = p.z + b * s * 1.3; if (Math.hypot(X - x, Z - z) >= d && puoStare(X, Z, 0.3) && !tutti.some(q => q !== p && Math.hypot(q.x - X, q.z - Z) < 0.45 && Math.hypot(q.x - X, q.z - Z) < Math.hypot(q.x - p.x, q.z - p.z))) { p.x = X; p.z = Z; p.devia = true; fatto = true; break; } }
+    if (!fatto || Math.hypot(p.x - x, p.z - z) < 0.42) return false;
+  }
+  return true;
 }
 function muovi(dt) {
   let mx = leva.x, my = leva.y; // my positivo = avanti
@@ -412,8 +424,8 @@ function muoviGente(dt) {
   for (const id in GENTE) { const n = GENTE[id], d = dista(n); n.ry = d < 4.5 ? Math.atan2(G.x - n.x, G.z - n.z) : n.dati.ry; posa(n, dt, false); if (n.punto.visible) n.punto.position.y = 2.35 + Math.sin(tempoTot * 3) * 0.06; }
   for (const p of passanti) {
     if (ballo && stanzaIn(p.x, p.z) === STANZE.galleria) { p.g.visible = false; continue; }
-    const q = p.verso ? p.b : p.a, d = Math.hypot(q[0] - p.x, q[1] - p.z), v = 1.05 * dt; if (d < 0.2) p.verso = !p.verso;
-    const vicino = dista(p) < (VR.con === p ? 6 : 1.7); if (!vicino && d > 0) { p.x += (q[0] - p.x) / d * v; p.z += (q[1] - p.z) / d * v; p.ry = Math.atan2(q[0] - p.x, q[1] - p.z); } else p.ry = Math.atan2(G.x - p.x, G.z - p.z); posa(p, dt, !vicino);
+    const vicino = dista(p) < (VR.con === p ? 6 : 1.7); let va = false; if (vicino) p.ry = Math.atan2(G.x - p.x, G.z - p.z); else if ((p.pausa -= dt) <= 0) { va = passoVerso(p, 1.05, dt); if (!va) { p.verso = !p.verso; mandaA(p, ...(p.verso ? p.b : p.a)); p.pausa = 0.8; } }
+    posa(p, dt, va);
   }
 }
 const CON_VISTA = new Set(Object.keys(FINESTRE));
@@ -491,7 +503,7 @@ async function costruisci() {
   for (const p of PORTE) scena.add(costruisciPorta(p)); await passo('Monto le porte');
   const punto = new Lotto(); punto.add('luce', 'cono', 0xffc93c, [0, 0.24, 0], [0.075, 0.36, 0.075], [S, 0, 0]); punto.add('luce', 'palla', 0xffc93c, [0, -0.05, 0], [0.06, 0.06, 0.06]); const modello = punto.gruppo();
   for (const id in PERSONE) { const d = PERSONE[id], g = persona(d.asp); g.rotation.y = d.ry; const q = modello.clone(); q.position.y = 2.35; g.add(q); scena.add(g); GENTE[id] = { g, dati: d, x: d.x, z: d.z, ry: d.ry, punto: q }; } await passo('Vesto i cortigiani');
-  for (const p of PASSANTI) { const g = persona(p.asp); scena.add(g); passanti.push({ g, a: p.a, b: p.b, x: p.a[0] + (p.b[0] - p.a[0]) * 0.4, z: p.a[1] + (p.b[1] - p.a[1]) * 0.4, ry: 0, verso: true }); }
+  for (const p of PASSANTI) { const g = persona(p.asp); scena.add(g); const m = [p.a[0] + (p.b[0] - p.a[0]) * 0.4, p.a[1] + (p.b[1] - p.a[1]) * 0.4], [x, z] = puoStare(...m, 0.45) ? m : p.a; passanti.push({ g, a: p.a, b: p.b, x, z, ry: 0, verso: false, tappe: [], via: [], pausa: 0, raggio: p.asp.donna ? 0.5 : 0.38 }); }
   for (const d of DETTAGLI) { const s = new THREE.Sprite(d.video ? MAT.stellaVideo : MAT.stella); s.position.set(d.x, d.y, d.z); s.scale.setScalar(0.5); scena.add(s); stelle[d.id] = s; } creaGetti(); creaGuardie();
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
