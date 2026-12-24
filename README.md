@@ -35,7 +35,10 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/dati.js` | personaggi, compiti, dettagli e video |
 | `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
 | `gioco/avventura.js` | scene, scelte, cucina, indagini e pedinamenti |
+| `gioco/attivita.js` | impasto, carte, bilancia, registri, consegne di corsa |
+| `gioco/borgo.js` | villaggio, mulino, locanda e cunicolo del grano |
 | `gioco/capitolo1.js` | storia, capitolo 1: La porta di servizio |
+| `gioco/capitolo2.js` | storia, capitolo 2: Il profumo del pane |
 | `gioco/diario.js` | diario da sfogliare |
 | `gioco/suoni.js` | musica ed effetti |
 | `gioco/gioco.js` | regole, comandi e salvataggi |

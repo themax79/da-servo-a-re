@@ -67,7 +67,7 @@ function offerte() {
 }
 function posPasso(p) {
   if (p.luogo) return { x: p.luogo[0], z: p.luogo[1] }; if (p.t === 'origlia') return PUNTI[p.punto]; if (p.t === 'ballo') return PISTA; if (p.t === 'ladro') return null;
-  if (p.t === 'ordine' || p.t === 'cuoco') return PUNTI[p.punto]; if (p.t === 'cerca' || p.t === 'segui' || p.t === 'insegui') return metaAvventura(p);
+  if (ATTIVITA[p.t]) return PUNTI[p.punto]; if (['cerca', 'segui', 'insegui', 'corri'].includes(p.t)) return metaAvventura(p);
   if (p.t === 'prendi') return FONTI[p.fonte];
   if (p.t === 'consegna') return PERSONE[p.a];
   if (p.t === 'usa') { const f = st.compito ? st.compito.usati : []; const r = p.punti.filter(q => !f.includes(q)); return PUNTI[r[0] || p.punti[0]]; }
@@ -77,11 +77,12 @@ function posPasso(p) {
 }
 // Il tempo nasce dalla strada pubblica: conoscere un passaggio segreto e' un vantaggio vero.
 function tempoPer(c) {
+  const strada = (...a) => percorso(...a, new Set()) || percorso(...a, new Set(['pG'])); // il cunicolo del grano fa parte della storia
   let x = G.x, z = G.z, d = 0, t = 50;
   for (const p of c.passi) {
-    const tappe = p.t === 'usa' ? p.punti.map(q => PUNTI[q]) : [posPasso(p)]; t += TEMPI[p.t] || (p.t === 'domanda' ? 10 : p.t === 'ladro' ? 100 : 9);
-    for (const q of tappe) { if (!q) continue; const w = p.svela ? { x: -17.5, z: -25.2 } : q, r = percorso(x, z, w.x, w.z, new Set()); if (r) d += r.dist; x = w.x; z = w.z; }
-    if (p.t === 'segui') { const r = percorso(x, z, ...p.fine, new Set()); if (r) t += r.dist / 1.6; [x, z] = p.fine; } if (p.t === 'insegui') for (const [a, b] of p.soste) { const r = percorso(x, z, a, b, new Set()); if (r) d += r.dist; x = a; z = b; }
+    const tappe = p.t === 'usa' ? p.punti.map(q => PUNTI[q]) : [posPasso(p)]; t += (p.piu || 0) + (p.mosse || 0) + (TEMPI[p.t] || (p.t === 'domanda' ? 10 : p.t === 'ladro' ? 100 : 9));
+    for (const q of tappe) { if (!q) continue; const w = p.svela ? { x: -17.5, z: -25.2 } : q, r = strada(x, z, w.x, w.z); if (r) d += r.dist; x = w.x; z = w.z; }
+    if (p.t === 'segui') { const r = percorso(x, z, ...p.fine, new Set()); if (r) t += r.dist / 1.6; [x, z] = p.fine; } if (p.t === 'insegui' || p.t === 'corri') for (const [a, b] of p.soste) { const r = percorso(x, z, a, b, new Set()); if (r) d += r.dist; x = a; z = b; }
   }
   return Math.round(t + d / VEL * (2.8 - c.g * 0.08)); // piu' sali di grado, meno tempo hai
 }
@@ -162,7 +163,7 @@ function apriDomanda(p) {
 function incorona() {
   st.re = true; SUONI.effetto('grado'); hud(); salva();
   const min = Math.max(1, Math.round(st.secondi / 60)), amore = st.fatti.cuore3 && CUORI[st.cuore] ? ` Accanto a te c'è ${CUORI[st.cuore].breve}, come promesso.` : '';
-  pannello(`<svg viewBox="0 0 120 70" style="width:150px;margin:auto" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42z" fill="#f0c65c"/><path d="M10 60h100v8H10z" fill="#c4303c"/><g fill="#fdfbf4"><circle cx="4" cy="16" r="4"/><circle cx="60" cy="5" r="5"/><circle cx="116" cy="16" r="4"/></g></svg><h2 style="text-align:center">Viva ${esc(st.nome)}, Re di Francia!</h2><p>Sei entrato dalla porta di servizio con un vassoio in mano. Oggi la corte si inchina quando passi.${amore} Ci sono voluti ${min} minuti di gioco e ${st.conta} compiti.</p><p>Puoi continuare a esplorare la reggia. Dettagli ancora da scoprire: ${DETTAGLI.length - st.dettagli.length}. Passaggi segreti ancora da scoprire: ${6 - st.segreti.length}.</p><div class="opz"><button class="forte" data-ok="1">Continua da Re</button></div>`, chiudi);
+  pannello(`<svg viewBox="0 0 120 70" style="width:150px;margin:auto" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42z" fill="#f0c65c"/><path d="M10 60h100v8H10z" fill="#c4303c"/><g fill="#fdfbf4"><circle cx="4" cy="16" r="4"/><circle cx="60" cy="5" r="5"/><circle cx="116" cy="16" r="4"/></g></svg><h2 style="text-align:center">Viva ${esc(st.nome)}, Re di Francia!</h2><p>Sei entrato dalla porta di servizio con un vassoio in mano. Oggi la corte si inchina quando passi.${amore} Ci sono voluti ${min} minuti di gioco e ${st.conta} compiti.</p><p>Puoi continuare a esplorare la reggia. Dettagli ancora da scoprire: ${DETTAGLI.length - st.dettagli.length}. Passaggi segreti ancora da scoprire: ${Object.keys(SEGRETI).length - st.segreti.length}.</p><div class="opz"><button class="forte" data-ok="1">Continua da Re</button></div>`, chiudi);
 }
 
 // ---------------- Ospiti ----------------
@@ -225,7 +226,7 @@ function apriMenu() {
   });
 }
 function aiuto() {
-  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
+  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
   const cod = codifica(st), prima = localStorage.getItem(CHIAVE + '-prima');
@@ -238,10 +239,10 @@ function apriCopia() {
   });
 }
 function apriMappa() {
-  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="1800" height="900" style="width:1800px;height:900px;display:block"></canvas></div>${CHIUDI}`);
+  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
   const g = $('cm').getContext('2d'), k = 7, X = x => (x + 132) * k, Z = z => (z + 64) * k;
-  const col = r => (r.id === 'giardino' || r.id === 'gN' || r.id === 'gS' ? '#2f6b45' : r.fuori ? '#8c8266' : r.segreta ? '#7a2f63' : ['scuderia', 'cucina', 'forno', 'dispensa', 'servitu', 'lavanderia'].includes(r.id) ? '#8a5a34' : r.ospiti ? '#2f6f8f' : '#33509f');
-  g.fillStyle = '#0d1840'; g.fillRect(0, 0, 1800, 900);
+  const col = r => (r.id === 'giardino' || r.id === 'gN' || r.id === 'gS' ? '#2f6b45' : r.fuori ? '#8c8266' : r.segreta ? '#7a2f63' : ['scuderia', 'cucina', 'forno', 'dispensa', 'servitu', 'lavanderia', 'mulino', 'locanda'].includes(r.id) ? '#8a5a34' : r.ospiti ? '#2f6f8f' : '#33509f');
+  g.fillStyle = '#0d1840'; g.fillRect(0, 0, 2130, 1030);
   for (const id in STANZE) { const r = STANZE[id]; if (r.segreta && !st.segreti.includes(id)) continue; g.fillStyle = col(r); g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); if (!r.fuori) { g.strokeStyle = '#fdfbf4'; g.lineWidth = 2; g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); } }
   for (const p of PORTE) { if (p.aperto || (p.seg && !st.segreti.includes(p.seg))) continue; g.fillStyle = p.seg ? '#ff9ad8' : '#f0c65c'; const w = p.w * k; p.asse === 'x' ? g.fillRect(X(p.x) - 3, Z(p.z) - w / 2, 6, w) : g.fillRect(X(p.x) - w / 2, Z(p.z) - 3, w, 6); }
   g.fillStyle = '#6fc0dc'; for (const [x, r] of [[-60, 8], [-117, 9]]) { g.beginPath(); g.arc(X(x), Z(0), r * k, 0, 7); g.fill(); }
@@ -279,7 +280,7 @@ function muovi(dt) {
   const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12); for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k)) G.z += dz / k; }
   return Math.min(1, n);
 }
-function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementChild.style.transform = ''; sguardo = null; for (const k in tasti) tasti[k] = false; }
+function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementChild.style.transform = ''; $('leva').className = ''; sguardo = null; for (const k in tasti) tasti[k] = false; }
 
 // ---------------- Azioni possibili qui e ora ----------------
 function azioni() {
@@ -287,7 +288,7 @@ function azioni() {
   const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, v: d - dir * 1.5 - peso }); };
   if (p) {
     if (p.t === 'prendi') { const f = FONTI[p.fonte]; agg(f, 3, 'Prendi', () => prendi(p.fonte), 3); }
-    if (p.t === 'usa') for (const q of p.punti) if (!st.compito.usati.includes(q)) agg(PUNTI[q], 2.9, p.cosa ? `Usa ${PUNTI[q].nome}` : 'Sali al trono', () => usa(q, p), 3);
+    if (p.t === 'usa') for (const q of p.punti) if (!st.compito.usati.includes(q)) agg(PUNTI[q], 2.9, p.azione || (p.cosa ? `Usa ${PUNTI[q].nome}` : 'Sali al trono'), () => usa(q, p), 3);
     if (p.t === 'accompagna' && stanzaOra && stanzaOra.ospiti && ospite && dista(ospite) < 6) out.push({ testo: 'Fai accomodare qui', f: () => accomoda(stanzaOra.id), v: -4 });
     if (ospite && (p.t === 'accogli' || (p.t === 'domanda' && p.chi.startsWith('ospite')))) agg(ospite, 3.4, 'Accogli l\'ospite', () => { if (p.t === 'domanda') apriDomanda(p); else { st.compito.segue = true; avviso(`${ospite.dati.nome} ti segue`); avanti(); } }, 3);
   }
@@ -312,29 +313,32 @@ function meta() {
 }
 function hud() {
   const g = gradoDi(st.punti), su = GRADI[Math.min(8, g + 1)][1], giu = GRADI[g][1];
-  $('gNome').textContent = GRADI[g][0]; const pronto = prontoRe(), manca = quotaCorona() - compitiFatti(); $('gPunti').textContent = st.re || pronto ? `${st.punti} punti` : st.punti >= GRADI[8][1] ? `${st.punti} punti, ${manca === 1 ? 'manca 1 compito' : `mancano ${manca} compiti`}` : `${st.punti} punti su ${su}`; $('gBarra').style.width = (st.re ? 100 : Math.min(100, (st.punti - giu) / (su - giu) * 100)) + '%';
+  $('gNome').textContent = GRADI[g][0]; const pronto = prontoRe(), manca = quotaCorona() - compitiFatti(); $('gPunti').textContent = st.re || pronto ? `${st.punti} punti` : st.punti >= GRADI[8][1] ? `${st.punti}, ${manca === 1 ? 'manca 1 compito' : `mancano ${manca} compiti`}` : `${st.punti} di ${su}`; $('gBarra').style.width = (st.re ? 100 : Math.min(100, (st.punti - giu) / (su - giu) * 100)) + '%';
   const p = passoOra(), off = offerte(), k = Object.keys(off);
   if (p) { const n = p.t === 'usa' && p.punti.length > 1 ? ` (${st.compito.usati.length} di ${p.punti.length})` : ''; $('mTesto').textContent = (p.testoBreve ? p.testoBreve : p.luogo && p.t === 'domanda' ? 'Resta alla fontana di Latona' : p.testo && p.t !== 'domanda' && p.t !== 'scelta' ? p.testo : p.t === 'segui' ? `Segui ${chiParla(p.chi)} senza farti vedere` : p.chi === 'nessuno' ? 'Decidi che cosa fare' : p.chi && PERSONE[p.chi] ? `Parla con ${PERSONE[p.chi].nome.split(',')[0]}` : p.t === 'domanda' ? "Accogli l'ospite al cancello d'onore" : '') + n; }
   else if (pronto) $('mTesto').textContent = off.re === INCORONAZIONE ? 'Il Re ti aspetta per la corona' : 'Il Re vuole metterti alla prova';
   else $('mTesto').textContent = k.length === 1 ? `${PERSONE[k[0]].nome.split(',')[0]} ti sta cercando` : `${k.length} persone ti stanno cercando`;
+  if ($('mTesto').textContent !== testoVisto) { testoVisto = $('mTesto').textContent; allarga(); }
   $('tempo').hidden = !p || trovaCompito(st.compito.id).speciale;
   for (const id in GENTE) GENTE[id].punto.visible = !p && !!off[id];
 }
 // 0 = c'e' tempo; sale fino a 1 quando sta per scadere. La musica segue questo valore.
 const affanno = () => { const c = st.compito; if (!c || trovaCompito(c.id).speciale) return 0; const s = Math.max(30, c.totale * 0.25); return c.tempo < s ? Math.min(1, 1 - c.tempo / s + 0.01) : 0; };
 function clima() { const a = modo === 'titolo' ? 0 : affanno(), l = modo !== 'titolo' && ladroVivo(); SUONI.ansia = Math.max(a, l ? 0.3 : 0); SUONI.clima = a || l ? 'fretta' : buio > 0.5 ? 'notte' : 'giorno'; }
-let tHud = 0;
+let tHud = 0, testoVisto = '', tLarga = 0; // la striscia del compito si riduce da sola a freccia, metri e tempo
+function allarga() { tLarga = 6; $('missione').classList.remove('stretta'); }
 function guida(dt) {
-  tHud -= dt; if (tHud > 0) return; tHud = 0.15; allarme();
+  tHud -= dt; if (tHud > 0) return; tHud = 0.15; allarme(); if (tLarga > 0) tLarga -= 0.15;
   let m = meta();
   if (!m && !st.compito) { let b = Infinity; for (const k in !st.conta ? { bontemps: 1 } : prontoRe() ? { re: 1 } : offerte()) { const r = percorso(G.x, G.z, PERSONE[k].x, PERSONE[k].z, new Set(st.segreti)); if (r && r.dist < b) { b = r.dist; m = Object.assign({ persona: PERSONE[k].nome }, PERSONE[k]); } } }
-  faro.visible = false; $('freccia').style.visibility = m ? 'visible' : 'hidden'; if (!m) return;
+  faro.visible = false; $('freccia').style.visibility = m ? 'visible' : 'hidden';
+  if (st.compito) { const q = corsaPane && corsaPane.t !== null ? corsaPane : null, t = st.compito.tempo; $('tempo').textContent = q ? `${Math.max(0, Math.ceil(q.t))} s` : tempoTesto(t); $('tempo').className = q || affanno() > 0 ? 'tardi' : ''; }
+  if (tLarga <= 0 && m) $('missione').classList.add('stretta'); if (!m) { $('mChi').textContent = $('mDist').textContent = ''; $('missione').classList.remove('stretta'); return; }
   const r = percorso(G.x, G.z, m.x, m.z, new Set(st.segreti)); if (!r) return;
   let q = r.punti[0]; if (r.punti.length > 1 && dista(q) < 1.6) q = r.punti[1];
   const a = Math.atan2(-(q.x - G.x), -(q.z - G.z)); $('freccia').style.transform = `rotate(${-(a - G.yaw)}rad)`;
-  $('mDist').textContent = `${m.persona ? (st.conta ? 'Il più vicino: ' : 'Comincia da: ') + m.persona.split(',')[0] + ', ' : ''}${m.vago ? 'cerca in questa zona' : Math.round(r.dist) + ' metri'}`;
+  $('mChi').textContent = m.persona ? m.persona.split(',')[0] + ', ' : ''; $('mDist').textContent = m.vago ? 'cerca qui' : Math.round(r.dist) + ' m';
   if (!m.vago && !(st.compito && passoOra().luogo && dista(m) < 5) && !(m.nome && PERSONE[Object.keys(PERSONE).find(k => PERSONE[k].x === m.x)] && dista(m) < 4)) { const w = stanzaIn(q.x, q.z); if (w) { faro.visible = true; faro.position.set(q.x, altezza(w, q.x, q.z), q.z); } }
-  if (st.compito) { const t = st.compito.tempo; $('tempo').textContent = tempoTesto(t); $('tempo').className = affanno() > 0 ? 'tardi' : ''; }
 }
 function orologio(dt) {
   st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale) return; c.tempo -= dt;
@@ -388,7 +392,7 @@ function creaGetti() {
   getti = new THREE.Points(b, new THREE.PointsMaterial({ color: 0xf4fbff, size: 0.17, transparent: true, opacity: 0.75, depthWrite: false })); getti.frustumCulled = false; getti.userData.p = P; scena.add(getti);
 }
 function aggiornaStelle() { for (const d of DETTAGLI) { const s = stelle[d.id], visto = st.dettagli.includes(d.id); s.material = d.video ? (visto ? MAT.stellaVideoVista : MAT.stellaVideo) : visto ? MAT.stellaVista : MAT.stella; } }
-const CATEGORIE = [[/pane|brioche/, 'pane'], [/fagiano|zuppa|torta/, 'vassoio'], [/vino|aceto|olio/, 'bottiglia'], [/candele/, 'candele'], [/fieno|avena|paglia/, 'fieno'], [/secchio/, 'secchio'], [/legna|carbone/, 'legna'], [/arance|limoni|fichi/, 'frutta'], [/gelsomini|tuberose|tulipani/, 'fiori'], [/lettera|mappa|ventaglio|biglietto/, 'lettera'], [/mantello|parrucca|abito|livrea|lenzuola|coperte|tovaglie|grembiule/, 'stoffa'], [/timo|salvia|prezzemolo/, 'fiori'], [/sapone|sacchetto|cenere|amido/, 'secchio'], [/violino|flauto|tiorba/, 'violino']];
+const CATEGORIE = [[/pane|brioche/, 'pane'], [/fagiano|zuppa|torta/, 'vassoio'], [/vino|aceto|olio/, 'bottiglia'], [/candele/, 'candele'], [/fieno|avena|paglia/, 'fieno'], [/secchio/, 'secchio'], [/legna|carbone/, 'legna'], [/farina|crusca|gesso/, 'sacco'], [/arance|limoni|fichi/, 'frutta'], [/gelsomini|tuberose|tulipani/, 'fiori'], [/lettera|mappa|ventaglio|biglietto/, 'lettera'], [/mantello|parrucca|abito|livrea|lenzuola|coperte|tovaglie|grembiule/, 'stoffa'], [/timo|salvia|prezzemolo/, 'fiori'], [/sapone|sacchetto|cenere|amido|lievito|sidro|birra/, 'secchio'], [/formaggio|uova|miele/, 'frutta'], [/violino|flauto|tiorba/, 'violino']];
 function aggiornaMano() {
   if (mano) { camera.remove(mano); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
   const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
@@ -400,6 +404,7 @@ function aggiornaMano() {
     legna() { const k = /verde/.test(z) ? 0x7a8a4a : /carbone/.test(z) ? 0x25221f : 0x8a5a2e; for (const [x, y] of [[-0.06, 0], [0.06, 0], [0, 0.09]]) t('asta', k, [0, y, x], [0.05, 0.42, 0.05], [0, 0, 1.57]); }, frutta() { t('vaso', 0xc9a26a, [0, -0.06, 0], [0.36, 0.14, 0.32]); const k = /arance/.test(z) ? 0xf0861c : /limoni/.test(z) ? 0xf0d23c : 0x5a3a5c; for (let i = 0; i < 7; i++) t('palla', k, [Math.cos(i) * 0.08 * (i < 6), 0.09 + (i > 5) * 0.05, Math.sin(i) * 0.07 * (i < 6)], [0.045, 0.045, 0.045]); },
     fiori() { const k = /tulipani/.test(z) ? 0xd43d51 : /tuberose/.test(z) ? 0xf7d9dc : 0xffffff; for (let i = 0; i < 9; i++) { const x = Math.cos(i * 2.4) * 0.08, y = Math.sin(i * 2.4) * 0.05; t('asta', 0x4a7a38, [x / 2, 0, y / 2], [0.006, 0.26, 0.006], [y * 3, 0, -x * 3]); t('palla', k, [x, 0.15, y], [0.034, 0.03, 0.034]); } }, lettera() { t('box', 0xf6eed8, [0, 0.04, 0], [0.24, 0.16, 0.008], [-0.6, 0, 0.1]); t('cil', /rosso/.test(z) ? 0xb3202f : /blu/.test(z) ? 0x23408f : 0x1c1a1a, [0, 0.045, 0.012], [0.025, 0.01, 0.025], [0.97, 0, 0]); },
     stoffa() { t('box', /lana/.test(z) ? 0x7a5a3a : /parrucca/.test(z) ? 0x4a2c18 : 0x23408f, [0, 0, 0], [0.36, 0.09, 0.2]); t('box', /ermellino/.test(z) ? 0xf8f5ec : 0x5a4028, [0, 0.055, 0.02], [0.37, 0.035, 0.17]); }, violino() { t('sfera', 0x8a4a1e, [-0.07, 0.03, 0], [0.1, 0.03, 0.075]); t('sfera', 0x8a4a1e, [0.05, 0.03, 0], [0.08, 0.03, 0.06]); t('box', 0x2a1a10, [0.2, 0.045, 0], [0.2, 0.018, 0.022]); }
+    , sacco() { t('sfera', 0xd8c49a, [0, 0.02, 0], [0.17, 0.16, 0.13]); t('cono', 0xc9b284, [0, 0.19, 0], [0.07, 0.1, 0.06], [S, 0, 0]); t('disco', /gesso|crusca/.test(z) ? 0xe6e2d6 : 0xffffff, [0, 0.19, 0], [0.07, 1, 0.06]); }
   })[c]();
   for (const x of [-0.2, 0.2]) { t('sfera', 0xfaf6ee, [x, -0.03, 0.04], [0.045, 0.035, 0.06]); t('asta', 0x2c4a7c, [x * 1.25, -0.12, 0.17], [0.045, 0.3, 0.045], [1.0, 0, x > 0 ? -0.2 : 0.2]); }
   mano = L.gruppo(); mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); camera.add(mano);
@@ -416,7 +421,7 @@ async function costruisci() {
   cielo = new THREE.Mesh(new THREE.SphereGeometry(600, 28, 16), new THREE.MeshBasicMaterial({ map: TRAMA.cielo, side: THREE.BackSide, fog: false, depthWrite: false })); cielo.renderOrder = -1; scena.add(cielo);
   ESTERNE = Object.values(STANZE).filter(r => r.fuori);
   for (const id in STANZE) { const r = STANZE[id]; if (!r.fuori) { const L = new Lotto(); interno(L, r); if (ARREDI[id]) ARREDI[id](L, r); GRUPPI[id] = L.gruppo(); scena.add(GRUPPI[id]); } await passo('Arredo i saloni'); }
-  { const C = new Lotto(), D = new Lotto(); esterni(C, D); GRUPPI.corti = C.gruppo(); GRUPPI.giardini = D.gruppo(); scena.add(GRUPPI.corti, GRUPPI.giardini); } await passo('Pianto i giardini');
+  { const C = new Lotto(), D = new Lotto(); esterni(C, D); GRUPPI.corti = C.gruppo(); GRUPPI.giardini = D.gruppo(); scena.add(GRUPPI.corti, GRUPPI.giardini); costruisciBorgo(); } await passo('Pianto i giardini');
   for (const p of PORTE) scena.add(costruisciPorta(p)); await passo('Monto le porte');
   const punto = new Lotto(); punto.add('luce', 'cono', 0xffc93c, [0, 0.24, 0], [0.075, 0.36, 0.075], [S, 0, 0]); punto.add('luce', 'palla', 0xffc93c, [0, -0.05, 0], [0.06, 0.06, 0.06]); const modello = punto.gruppo();
   for (const id in PERSONE) { const d = PERSONE[id], g = persona(d.asp); g.rotation.y = d.ry; const q = modello.clone(); q.position.y = 2.35; g.add(q); scena.add(g); GENTE[id] = { g, dati: d, x: d.x, z: d.z, ry: d.ry, punto: q }; } await passo('Vesto i cortigiani');
@@ -453,6 +458,7 @@ function fotogramma(dt) {
   camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : 0) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
   for (const d of DETTAGLI) { const s = stelle[d.id], r = stanzaIn(d.x, d.z), di = dista(d); s.visible = modo !== 'titolo' && modo !== 'ballo' && di < 45 && gruppoVisibile(r); s.scale.setScalar(Math.max(0.36, di * 0.032) * (1 + Math.sin(tempoTot * 3 + d.x) * 0.1)); }
+  if (pale && GRUPPI.borgo.visible) pale.rotation.x -= dt * 0.55;
   if (faro.visible) { faro.visible = modo !== 'titolo'; faro.material.opacity = 0.38 + Math.sin(tempoTot * 4) * 0.12; }
   rend.render(scena, camera);
 }
@@ -467,15 +473,16 @@ function ciclo(t) {
 // ---------------- Comandi ----------------
 function comandi() {
   const c = $('scena'), hudEl = $('leva'), pomo = hudEl.firstElementChild;
-  const suLeva = e => { const b = hudEl.getBoundingClientRect(); return Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) < b.width * 0.8; };
+  const suLeva = e => { const b = hudEl.getBoundingClientRect(); return Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) < 86; }; // si prende anche toccando un po' fuori dal cerchio
+  $('missione').addEventListener('click', () => { $('missione').blur(); if ($('missione').classList.contains('stretta')) allarga(); else tLarga = 0; });
   const muoviLeva = e => { const b = hudEl.getBoundingClientRect(), R = b.width * 0.42; let x = e.clientX - b.x - b.width / 2, y = e.clientY - b.y - b.height / 2; const n = Math.hypot(x, y); if (n > R) { x *= R / n; y *= R / n; } leva.x = x / R; leva.y = -y / R; pomo.style.transform = `translate(${x}px,${y}px)`; };
-  c.addEventListener('pointerdown', e => { if (modo !== 'gioco') return; SUONI.avvia(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* puntatore gia' rilasciato */ } if (leva.id === null && suLeva(e)) { leva.id = e.pointerId; muoviLeva(e); } else if (!sguardo) sguardo = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mosso: false }; });
+  c.addEventListener('pointerdown', e => { if (modo !== 'gioco') return; SUONI.avvia(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* puntatore gia' rilasciato */ } if (leva.id === null && suLeva(e)) { leva.id = e.pointerId; hudEl.className = 'attiva'; muoviLeva(e); } else if (!sguardo) sguardo = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mosso: false }; });
   c.addEventListener('pointermove', e => {
     if (e.pointerId === leva.id) return muoviLeva(e); if (!sguardo || e.pointerId !== sguardo.id) return;
     if (!sguardo.mosso && Math.hypot(e.clientX - sguardo.x0, e.clientY - sguardo.y0) < 9) return; sguardo.mosso = true;
     const k = 0.0052 * st.opz.sens; G.yaw += (e.clientX - sguardo.x) * k; G.pitch = Math.max(-1.2, Math.min(1.35, G.pitch + (e.clientY - sguardo.y) * k)); sguardo.x = e.clientX; sguardo.y = e.clientY;
   });
-  const su = e => { if (e.pointerId === leva.id) { leva.id = null; leva.x = leva.y = 0; pomo.style.transform = ''; } else if (sguardo && e.pointerId === sguardo.id) { const q = sguardo; sguardo = null; if (e.type === 'pointerup' && !q.mosso && performance.now() - q.t < 500) tocco(e.clientX, e.clientY); } };
+  const su = e => { if (e.pointerId === leva.id) { leva.id = null; leva.x = leva.y = 0; pomo.style.transform = ''; hudEl.className = ''; } else if (sguardo && e.pointerId === sguardo.id) { const q = sguardo; sguardo = null; if (e.type === 'pointerup' && !q.mosso && performance.now() - q.t < 500) tocco(e.clientX, e.clientY); } };
   c.addEventListener('pointerup', su); c.addEventListener('pointercancel', su);
   addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Escape' && !$('velo').hidden && !bloccato) return esci(); if (modo !== 'gioco') return; tasti[e.code] = true; if ((e.code === 'KeyE' || e.code === 'Enter') && azioneOra && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); azioneOra.f(); } if (e.code === 'KeyM') apriMappa(); });
   addEventListener('keyup', e => (tasti[e.code] = false)); addEventListener('blur', ferma); addEventListener('resize', () => { adatta(); if (libro && !libro.chiude) { impagina(libro.i); libro.volume.classList.add('aperto'); } });

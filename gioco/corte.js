@@ -54,7 +54,7 @@ function sistemaGente() {
   const p = passoOra(), chi = p && p.luogo ? p.a || p.chi : null, via = p && p.t === 'segui' && attore ? p.chi : null;
   for (const id in PERSONE) {
     const q = PERSONE[id]; q.casa = q.casa || [q.x, q.z];
-    const [x, z] = id === chi ? p.luogo : id === via ? [9999, 9999] : id === 'marchese' && st.fatti.congiura4 ? [9999, 9999] : q.casa; if (q.x === x && q.z === z) continue;
+    const [x, z] = id === chi ? p.luogo : id === via ? [9999, 9999] : id === 'marchese' && st.fatti.congiura4 ? [9999, 9999] : q.dove ? q.dove() : q.casa; if (q.x === x && q.z === z) continue;
     if (Math.hypot(G.x - q.x, G.z - q.z) < 14 && GENTE[id] && GENTE[id].g.visible || Math.hypot(G.x - x, G.z - z) < 1.2) continue;
     q.x = x; q.z = z; if (GENTE[id]) { GENTE[id].x = x; GENTE[id].z = z; }
   }

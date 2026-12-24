@@ -1,7 +1,7 @@
 // DATI: personaggi, compiti, dettagli da scoprire. Per aggiungere un compito basta una voce in COMPITI.
 const GRADI = [
-  ['Inserviente', 0], ['Valletto', 800], ['Cameriere', 1150], ['Maggiordomo', 1500], ['Cavaliere', 1850],
-  ['Conte', 2250], ['Duca', 2550], ['Principe', 2850], ['Re di Francia', 3150]
+  ['Inserviente', 0], ['Valletto', 800], ['Cameriere', 2000], ['Maggiordomo', 2350], ['Cavaliere', 2700],
+  ['Conte', 3100], ['Duca', 3400], ['Principe', 3700], ['Re di Francia', 4000]
 ];
 const S = Math.PI; // rivolto a nord; 0 = sud, PI/2 = est, -PI/2 = ovest
 
@@ -128,7 +128,8 @@ const DETTAGLI = [
 const SEGRETI = {
   pA: ['Passaggio del Consiglio', 'Il Re va dal Consiglio al trono senza farsi vedere.'], pB: ['Passaggio del Re', 'Collega l\'anticamera del Re alla camera della Regina.'],
   pC: ['Scaletta dei cortigiani', 'Monsieur parla di una scaletta vicino ai rinfreschi.'], pD: ['Passaggio dei servitori', 'La cena deve arrivare calda alla Sala delle Guardie.'],
-  pE: ['Gabinetto segreto', 'Uno specchio della Galleria non è come gli altri.'], pF: ["Cunicolo dell'Orangerie", 'Dal Salone della Pace si scende nei giardini.']
+  pE: ['Gabinetto segreto', 'Uno specchio della Galleria non è come gli altri.'], pF: ["Cunicolo dell'Orangerie", 'Dal Salone della Pace si scende nei giardini.'],
+  pG: ['Cunicolo del grano', 'Dalla dispensa qualcuno esce senza passare dalla piazza.']
 };
 // Passanti: camminano avanti e indietro tra due punti
 const PASSANTI = [

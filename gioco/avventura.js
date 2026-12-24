@@ -6,7 +6,7 @@ const sc = (chi, battute, opz) => ({ t: 'scena', chi, battute, ...opz });
 const scelta = (chi, testo, opz, altro) => ({ t: 'scelta', chi, testo, opz, ...altro }); // opz: [risposta, reazione, nome della scelta, { amico: punti }]
 const siParla = p => p && ['domanda', 'scena', 'scelta'].includes(p.t);
 // i passi che danno un oggetto: da qui si riparte se lo si sbaglia o lo si perde
-const daCosa = (q, cosa) => { const v = q.t === 'prendi' || q.t === 'cuoco' ? q.cosa : q.t === 'scena' || q.t === 'cerca' ? q.zaino : null; return v && (cosa === undefined || v === cosa); };
+const daCosa = (q, cosa) => { const v = ['prendi', 'cuoco', 'impasto'].includes(q.t) ? q.cosa : q.t === 'scena' || q.t === 'cerca' ? q.zaino : null; return v && (cosa === undefined || v === cosa); };
 const amico = id => (st.amici[id] || 0);
 const haScelto = (id, k) => st.scelte[id] === k;
 
@@ -29,7 +29,7 @@ function apriScena(p) {
 }
 function apriScelta(p) {
   pannello(`<h2>${p.chi === 'nessuno' ? 'Una scelta' : esc(chiParla(p.chi))}</h2><p>${esc(testoDi(p.testo))}</p><div class="opz">${p.opz.map((o, i) => `<button data-i="${i}">${esc(o[0])}</button>`).join('')}</div><p class="sotto" style="margin:0">Non c'è una risposta giusta: la storia ricorderà.</p>`, b => {
-    if (b.dataset.i === undefined) return; const o = p.opz[b.dataset.i], id = st.compito.id; st.scelte[id] = o[2];
+    if (b.dataset.i === undefined) return; const o = p.opz[b.dataset.i], id = st.compito.id; st.scelte[p.chiave || id] = o[2]; // chiave: quando un compito ha due scelte
     for (const k in o[3] || {}) { st.amici[k] = amico(k) + o[3][k]; }
     const k = Object.keys(o[3] || {})[0], segno = k ? `<p class="sotto" style="margin:0">${esc(chiParla(k))} ${o[3][k] > 0 ? 'si fida un po\' di più di te.' : 'se ne ricorderà.'}</p>` : '';
     pannello(`<h2>${p.chi === 'nessuno' ? 'Hai deciso' : esc(chiParla(p.chi))}</h2><p>${esc(o[1])}</p>${segno}<button class="forte" data-ok="1">Continua</button>`, q => { if (!q.dataset.ok) return; chiudi(); if (passoOra() === p) avanti(); }, true);
@@ -60,7 +60,7 @@ function apriCucina(p) {
       if (q.dataset.rileggi) return apriCucina(p);
       if (q.dataset.v) { const v = q.dataset.v; presi.has(v) ? presi.delete(v) : presi.add(v); q.setAttribute('aria-pressed', presi.has(v)); return; }
       if (!q.dataset.ok) return;
-      if (presi.size !== p.giusti.length || !p.giusti.every(v => presi.has(v))) { sbaglio('Gaspard assaggia e fa una smorfia: non è la ricetta', 6); return apriCucina(p); }
+      if (presi.size !== p.giusti.length || !p.giusti.every(v => presi.has(v))) { sbaglio('' + (p.assaggia || 'Gaspard') + ' assaggia e fa una smorfia: non è la ricetta', 6); return apriCucina(p); }
       cottura = { t0: performance.now(), durata: 1700, giro: 0, buone: 0, p }; fornello();
     }, true);
   }, true);
@@ -80,13 +80,13 @@ function mestolo(q) {
 // ---------------- Indagine ----------------
 function esamina(p, i) {
   const q = p.posti[i]; if (i !== p.giusto) st.compito.usati.push(i); // quello giusto resta, se l'app si chiude mentre si legge
-  if (i === p.giusto) { SUONI.effetto('segreto'); return pannello(`<h2>${esc(p.trovato[0])}</h2><p>${esc(p.trovato[1])}</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { chiudi(); if (passoOra() === p) { if (p.zaino) { st.compito.zaino = p.zaino; aggiornaMano(); } avanti(); } } }, true); }
+  if (i === p.giusto) { SUONI.effetto('segreto'); return pannello(`<h2>${esc(p.trovato[0])}</h2><p>${esc(p.trovato[1])}</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { chiudi(); if (passoOra() === p) { if (p.zaino) { st.compito.zaino = p.zaino; aggiornaMano(); } if (p.apre) scopri(p.apre); avanti(); } } }, true); }
   SUONI.effetto('prendi'); avviso(q.testo); hud(); salva();
 }
 
 // ---------------- Personaggi in movimento ----------------
 let attore = null;
-function togliAttore() { if (attore) smonta(attore.g); attore = null; }
+function togliAttore() { corsaPane = null; if (attore) smonta(attore.g); attore = null; }
 function modelloGazza() {
   const g = new THREE.Group(), L = new Lotto(), n = 0x15161c, b = 0xf6f4ee;
   L.add('tinta', 'sfera', n, [0, 0.16, 0], [0.09, 0.09, 0.17]); L.add('tinta', 'sfera', b, [0, 0.13, 0.05], [0.085, 0.075, 0.11]); L.add('tinta', 'palla', n, [0, 0.27, 0.16], [0.065, 0.065, 0.07]); L.add('tinta', 'cono', 0x2a2622, [0, 0.265, 0.26], [0.022, 0.09, 0.022], [1.57, 0, 0]); L.add('tinta', 'box', 0x1f3a5c, [0, 0.17, -0.28], [0.07, 0.02, 0.3]);
@@ -101,6 +101,7 @@ function perso(t) { togliAttore(); sbaglio(t, 8); if (st.compito) st.compito.tem
 let attesaAttore = 0;
 function muoviAttore(dt) {
   const p = passoOra(); if (attore && attore.p !== p) togliAttore(); if (!p || modo !== 'gioco') return; attesaAttore -= dt;
+  if (p.t === 'corri') return muoviCorsa(p, dt);
   if (p.t === 'segui') {
     if (!attore) { const q = PERSONE[p.chi], c = q.casa || [q.x, q.z]; if (attesaAttore <= 0 && Math.hypot(G.x - c[0], G.z - c[1]) < 11) iniziaSegui(p); return; }
     const o = attore, d = dista(o); o.eta += dt; let va = false; const fermoTu = Math.hypot(G.x - (o.px || G.x), G.z - (o.pz || G.z)) < 0.4 * dt; o.px = G.x; o.pz = G.z;
@@ -117,15 +118,16 @@ function muoviAttore(dt) {
 }
 function metaAvventura(p) {
   if (p.t === 'segui' || p.t === 'insegui') { if (attore) return stanzaIn(attore.x, attore.z) ? attore : { x: p.soste[attore.i][0], z: p.soste[attore.i][1] }; const q = p.soste ? p.soste[0] : PERSONE[p.chi].casa || [PERSONE[p.chi].x, PERSONE[p.chi].z]; return { x: q[0], z: q[1] }; }
+  if (p.t === 'corri') { const q = p.soste[corsaPane && corsaPane.p === p ? corsaPane.i : 0]; return { x: q[0], z: q[1] }; }
   if (p.t === 'cerca') return { x: p.centro[0], z: p.centro[1], vago: true };
   return null;
 }
 function azioniAvventura(out, p, agg) {
   if (!p) return;
-  if (p.t === 'ordine' || p.t === 'cuoco') agg(PUNTI[p.punto], 3.2, p.azione || (p.t === 'cuoco' ? 'Cucina' : 'Comincia'), () => (p.t === 'cuoco' ? apriCucina(p) : apriOrdine(p)), 4);
+  const q = ATTIVITA[p.t]; if (q) agg(PUNTI[p.punto], 3.2, p.azione || q[0], () => q[1](p), 4);
   if (p.t === 'cerca') p.posti.forEach((q, i) => { if (!st.compito.usati.includes(i)) agg(q, 2.9, `Cerca: ${q.nome}`, () => esamina(p, i), 3); });
 }
-const TEMPI = { scena: 6, scelta: 6, ordine: 25, cuoco: 25, cerca: 75, segui: 130, insegui: 70 }; // secondi in piu' per ogni attivita'
+const TEMPI = { scena: 6, scelta: 6, ordine: 25, cuoco: 25, cerca: 75, segui: 130, insegui: 70, impasto: 20, carte: 20, bilancia: 20, registro: 15, indizi: 15, corri: 40 }; // secondi in piu' per ogni attivita'
 
 // ---------------- Fine di un capitolo ----------------
 function fineCapitolo(d) {

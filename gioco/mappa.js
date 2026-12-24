@@ -55,6 +55,9 @@ stanza('forno', 'Forno del pane', 58, 66, 26, 42, { h: 5, muro: 'intonaco', pav:
 stanza('dispensa', 'Dispensa e cantina', 66, 74, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
 stanza('servitu', 'Alloggi della servitù', 74, 84, 26, 42, { h: 4.5, muro: 'intonaco', pav: 'assi', sof: 'travi' });
 stanza('lavanderia', 'Lavanderia', 84, 92, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
+stanza('villaggio', 'Villaggio di Versailles', 92, 150, 14, 66, { fuori: true, h: 5, borgo: true, pav: 'ciottoli', bordi: { n: 'pietraMuro', s: 'pietraMuro', o: 'pietraMuro', e: 'pietraMuro' } });
+stanza('mulino', 'Mulino a vento', 150, 162, 30, 44, { h: 7, muro: 'pietra', pav: 'assi', sof: 'travi' });
+stanza('locanda', 'Locanda del Cavallo Bianco', 104, 118, 66, 78, { h: 4.5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
 stanza('corridoio', 'Corridoio degli ospiti', 44, 74, -32, -26, { h: 5, muro: 'boiserie', pav: 'marmo', sof: 'semplice' });
 stanza('blu', 'Stanza Blu', 44, 54, -42, -32, { h: 5, muro: 'damascoBlu', pav: 'parquet', sof: 'semplice', ospiti: true });
 stanza('verde', 'Stanza Verde', 54, 64, -42, -32, { h: 5, muro: 'damascoVerde', pav: 'parquet', sof: 'semplice', ospiti: true });
@@ -68,6 +71,7 @@ stanza('pC', 'Scaletta dei cortigiani', 38, 44, -32, -20, { ...SEG, rampa: { ass
 stanza('pD', 'Passaggio dei servitori', 28, 44, 34, 36.5, { ...SEG, rampa: { asse: 'x', da: 42, al: 30, y0: 0, y1: 3 } });
 stanza('pE', 'Gabinetto segreto', -16, -10, -30, -20, { ...SEG, y: 3, h: 3.6, muro: 'boiserieOro' });
 stanza('pF', "Cunicolo dell'Orangerie", -26, -22, 42, 62, { ...SEG, rampa: { asse: 'z', da: 56, al: 44, y0: 0, y1: 3 } });
+stanza('pG', 'Cunicolo del grano', 68, 92, 42, 44.5, { ...SEG });
 
 // ---- Porte ----
 porta('guerra', 'galleria', -21, -30, 'z', 3, 4.4);
@@ -95,6 +99,9 @@ porta('galleria', 'terrazza', -26, 0, 'x', 2.8, 5);
 porta('corte', 'onore', 44, 0, 'x', 32, 15, { aperto: true });
 porta('onore', 'piazza', 74, 0, 'x', 9, 7, { aperto: true });
 porta('piazza', 'scuderia', 92, 0, 'x', 4.4, 5);
+porta('piazza', 'villaggio', 92, 20, 'x', 4.4, 4.6);
+porta('villaggio', 'mulino', 150, 37, 'x', 2.2, 3);
+porta('villaggio', 'locanda', 111, 66, 'z', 2.2, 3);
 porta('onore', 'cucina', 51, 26, 'z', 2.2, 3.2);
 porta('onore', 'forno', 62, 26, 'z', 2, 3.2);
 porta('cucina', 'forno', 58, 32, 'x', 1.8, 2.8);
@@ -120,6 +127,8 @@ porta('cucina', 'pD', 44, 35.2, 'x', 1.2, 2.5, { seg: 'pD' });
 porta('galleria', 'pE', -16, -25.2, 'x', 1.9, 3.2, { seg: 'pE', specchio: true });
 porta('pace', 'pF', -24, 42, 'z', 1.2, 2.5, { seg: 'pF' });
 porta('gS', 'pF', -26, 59, 'x', 1.2, 2.5, { seg: 'pF' });
+porta('dispensa', 'pG', 72.6, 42, 'z', 1.2, 2.5, { seg: 'pG' });
+porta('villaggio', 'pG', 92, 43.4, 'x', 1.2, 2.5, { seg: 'pG' });
 
 // ---- Funzioni geometriche ----
 function altezza(r, x, z) {

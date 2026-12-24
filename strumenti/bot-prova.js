@@ -1,9 +1,9 @@
 // BOT di prova: gioca davvero, camminando con la levetta e premendo i pulsanti.
 window.bot = async (opz = {}) => {
-  ciclo = () => {}; localStorage.clear(); mia = null; st = nuovoStato('Bot'); inizia(false); const reg = [], err = [], DT = 1 / 20;
+  ciclo = () => {}; localStorage.clear(); mia = null; st = nuovoStato('Bot'); if (opz.partenza) opz.partenza(st); inizia(false); const reg = [], err = [], DT = 1 / 20;
   const attesa = ms => new Promise(r => setTimeout(r, ms));
   const passi = n => { for (let i = 0; i < n; i++) if (modo === 'gioco') { passoGioco(DT); porteEVista(DT); } };
-  const P = .3, X0 = -131, Z0 = -63, W = 842, H = 422; let griglia, chiave;
+  const P = .3, X0 = -131, Z0 = -63, W = 1000, H = 475; let griglia, chiave;
   const mappaG = () => { const k = st.segreti.join() + Object.values(PERSONE).map(q => q.x).join(); if (k === chiave) return; chiave = k; griglia = new Int8Array(W * H).fill(-1); };
   const libero = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return 0; const n = j * W + i; if (griglia[n] < 0) griglia[n] = puoStare(X0 + i * P, Z0 + j * P, .4) ? 1 : 0; return griglia[n]; };
   const conta = { guardie: 0, ladri: 0, balli: [] };
@@ -18,11 +18,11 @@ window.bot = async (opz = {}) => {
     let blocco = 0; for (const [x, z] of via) { let k = 0; while (Math.hypot(x - G.x, z - G.z) > .22 && k++ < 60) { G.yaw = Math.atan2(-(x - G.x), -(z - G.z)); leva.y = 1; if (modo !== 'gioco' && !guardia()) break; leva.y = 1; const px = G.x, pz = G.z; passi(1); if (Math.hypot(G.x - px, G.z - pz) < .001) { blocco++; break; } } } leva.y = 0;
     G.yaw = Math.atan2(-(o.x - G.x), -(o.z - G.z)); passi(1); return true;
   };
-  const premi = t => { passi(1); const a = azioni(); if (!a[0] || !a[0].testo.includes(t)) { err.push(`atteso "${t}", trovato "${a.map(q => q.testo).join(' | ')}" in ${stanzaOra.id} per ${st.compito ? st.compito.id + ' ' + st.compito.passo : ''}`); const b = a.find(q => q.testo.includes(t)); if (b) b.f(); return !!b; } a[0].f(); return true; };
+  const premi = t => { passi(1); const a = azioni(); if (!a[0] || !a[0].testo.includes(t)) { err.push(`atteso "${t}", trovato "${a.map(q => q.testo).join(' | ')}" in ${stanzaOra.id} ${G.x.toFixed(1)},${G.z.toFixed(1)} per ${st.compito ? st.compito.id + ' ' + st.compito.passo : ''}`); const b = a.find(q => q.testo.includes(t)); if (b) b.f(); return !!b; } a[0].f(); return true; };
   const clic = sel => { const b = $('pannello').querySelector(sel); if (!b) { err.push('manca ' + sel + ' in: ' + $('pannello').textContent.slice(0, 60)); return; } b.click(); };
   const t0 = performance.now(); let giri = 0;
   while (!st.re && giri++ < (opz.max || 40) && performance.now() - t0 < (opz.ms || 50000)) {
-    if (st.finale) { passi(40); conta.finali = (conta.finali || 0) + 1; clic('[data-ok]'); } if (!$('velo').hidden) chiudi(); const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
+    if (st.finale) { passi(40); conta.finali = (conta.finali || 0) + 1; clic('[data-ok]'); } if (!$('velo').hidden) chiudi(); passi(3); const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => (off[b].id.startsWith(opz.prima || '-') - off[a].id.startsWith(opz.prima || '-')) || off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
     if (opz.solo && !opz.solo.includes(off[chi].id)) opz.solo = null;
     if (!vai(PERSONE[chi], 1.6, true) || !premi('Parla con')) break; clic('[data-ok]'); if (!st.compito) { err.push('compito non accettato ' + off[chi].id); break; }
     const id = st.compito.id, tot = st.compito.totale; let n = 0, ultimoTempo = 0, sbagliato = false;
@@ -34,6 +34,12 @@ window.bot = async (opz = {}) => {
         if ($('velo').hidden) { if (p.chi === 'nessuno') { passi(20); if ($('velo').hidden) break; continue; } const o = PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); } if ($('velo').hidden) { vai(o, 1.6, true); premi('Parla'); } }
         let g = 0; while (!$('velo').hidden && g++ < 12) { const b = $('pannello').querySelector('[data-ok]') || $('pannello').querySelector(`[data-i="${opz.scelta || 0}"]`); if (!b) break; b.click(); } continue; }
       if (p.t === 'ordine') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione); clic('[data-ok]'); for (const v of p.cose) [...$('pannello').querySelectorAll('[data-v]')].find(b => b.dataset.v === v).click(); continue; }
+      if (p.t === 'impasto') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'Impasta'); clic('[data-ok]'); let k = 0; while (impasto && k++ < 30) clic(`[data-m="${impasto.mossa}"]`); continue; }
+      if (p.t === 'carte') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'Gioca'); clic('[data-ok]'); let k = 0; while (mazzo && k++ < 200) clic(mazzo.fine ? '[data-c="ancora"]' : vale(mazzo.tu) < 17 ? '[data-c="carta"]' : '[data-c="sto"]'); continue; }
+      if (p.t === 'bilancia') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'bilancia'); clic('[data-ok]'); let c = [0, 1, 2, 3, 4, 5, 6, 7]; while (c.length > 1) { const k = Math.ceil(c.length / 3), a = c.slice(0, k), b = c.slice(k, 2 * k); a.forEach(i => clic(`[data-s="${i}"]`)); b.forEach(i => { clic(`[data-s="${i}"]`); clic(`[data-s="${i}"]`); }); clic('[data-pesa]'); const n = pesata.note[pesata.fatte - 1]; c = n.includes('pari') ? c.slice(2 * k) : n.includes('la destra') ? a : b; } clic('[data-so]'); clic(`[data-q="${c[0]}"]`); continue; }
+      if (p.t === 'registro') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'registro'); clic(`[data-r="${p.giusta}"]`); clic('[data-ok]'); continue; }
+      if (p.t === 'indizi') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'indizi'); p.domande.forEach((q, i) => clic(`[data-d="${i}"][data-j="${q[2]}"]`)); clic('[data-ok]'); continue; }
+      if (p.t === 'corri') { let k = 0; while (passoOra() === p && k++ < 40) { const i = corsaPane && corsaPane.p === p ? corsaPane.i : 0; if (!vai({ x: p.soste[i][0], z: p.soste[i][1] }, 2.3, true)) break; if (corsaPane && corsaPane.t !== null) (conta.corsa = conta.corsa || []).push(id + ':' + i + ':' + Math.round(corsaPane.t)); passi(2); } continue; }
       if (p.t === 'cuoco') { vai(PUNTI[p.punto], 2.2, true); premi('Cucina'); clic('[data-ok]'); for (const v of p.giusti) clic(`[data-v="${v}"]`); clic('[data-ok]'); for (let k = 0; k < 3; k++) mestolo(.5); continue; }
       if (p.t === 'cerca') { const i = [...p.posti.keys()].find(k => !st.compito.usati.includes(k) && (k !== p.giusto || st.compito.usati.length === p.posti.length - 1)); vai(p.posti[i], 2.1, true); if (premi('Cerca')) { if (!$('velo').hidden) clic('[data-ok]'); } else break; continue; }
       if (p.t === 'insegui') { let g = 0; while (passoOra() === p && g++ < 200) { if (!attore) passi(1); if (attore && attore.volo >= 1) { if (!vai({ x: p.soste[attore.i][0], z: p.soste[attore.i][1] }, 4.5)) break; passi(1); } else passi(5); } continue; }
@@ -44,7 +50,7 @@ window.bot = async (opz = {}) => {
       if (!$('velo').hidden) { if (p.t === 'domanda') clic(`[data-i="${p.ok}"]`); else chiudi(); continue; }
       if (p.t === 'prendi') { const f = FONTI[p.fonte]; if (p.svela && !st.segreti.includes(p.svela)) { const s = PORTE.find(q => q.seg === p.svela); vai({ x: s.x - .8, z: s.z }, 1.2, true); G.yaw = -S / 2; premi('Esamina'); } vai(f, 2, true); premi('Prendi'); if (!$('velo').hidden) { const v = opz.sbaglia === id && !sbagliato ? f.cose.find(c => c !== p.cosa) : p.cosa; sbagliato = true; clic(`[data-v="${v}"]`); } }
       else if (p.t === 'consegna') { vai(PERSONE[p.a], 1.6, true); premi('Consegna'); }
-      else if (p.t === 'usa') { const q = p.punti.find(k => !st.compito.usati.includes(k)); vai(PUNTI[q], 1.9, true); premi(p.cosa ? 'Usa' : 'trono'); }
+      else if (p.t === 'usa') { const q = p.punti.find(k => !st.compito.usati.includes(k)); vai(PUNTI[q], 1.9, true); premi(p.azione || (p.cosa ? 'Usa' : 'trono')); }
       else if (p.t === 'accogli') { vai(ospite, 2, true); premi('Accogli'); }
       else if (p.t === 'accompagna') { const r = STANZE[p.stanza]; vai({ x: r.x0 + 5, z: -34 }, 1, true); passi(50); premi('accomodare'); }
       else if (p.t === 'domanda') { if (p.chi === 'nessuno') { passi(20); if ($('velo').hidden) break; continue; } const o = p.chi.startsWith('ospite') ? ospite : PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); if (!$('velo').hidden) continue; } vai(o, 1.6, true); if ($('velo').hidden) premi(p.chi.startsWith('ospite') ? 'Accogli' : 'Parla'); }
