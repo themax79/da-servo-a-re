@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Prova di fluidità</title></head>
+<body style="margin:0;background:#14100c;color:#f6ead0;font:24px sans-serif;text-align:center;padding-top:30vh">Preparo la prova…
+<script>
+// Non e' una copia del gioco: carica i file pubblicati e aggiunge solo la misura, cosi' prova sempre la Galleria di adesso.
+(async () => {
+  try {
+    const r = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration('../');
+    if (r) { // se il visore ha gia' il gioco, prima prende la versione nuova
+      await r.update().catch(() => {}); const n = r.installing || r.waiting;
+      if (n) await Promise.race([new Promise(f => { const v = () => { if (n.state === 'activated' || n.state === 'redundant') f(); }; n.addEventListener('statechange', v); v(); }), new Promise(f => setTimeout(f, 30000))]);
+    }
+  } catch (e) { /* senza rete usa la versione gia' scaricata */ }
+  try {
+    let t = await (await fetch('../index.html')).text(); const metti = (a, b) => { if (!t.includes(a)) throw new Error('manca ' + a); t = t.replace(a, () => b); };
+    metti('<head>', '<head><base href="../"><meta name="robots" content="noindex">'); t = t.replace(/<link rel="manifest"[^>]*>/, '').replace(/<title>.*?<\/title>/, '<title>Prova di fluidità</title>');
+    metti('<script src="', '<script src="prova/memoria-finta.js"><\/script><script src="'); metti('<script src="gioco.js"><\/script>', '<script src="gioco.js"><\/script><script src="prova/prova.js"><\/script>');
+    document.open(); document.write(t); document.close();
+  } catch (e) { document.body.textContent = 'La prova non si è caricata. Controlla la rete e riapri la pagina.'; }
+})();
+</script></body></html>
