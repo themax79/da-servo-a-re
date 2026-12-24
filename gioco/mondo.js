@@ -73,7 +73,7 @@ function preparaMateriali() {
   MAT.luce = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   MAT.specchio = new THREE.MeshBasicMaterial({ color: 0xdfe8ea });
   MAT.veduta = new THREE.MeshBasicMaterial({ map: TRAMA.veduta });
-  L('finestra', { map: TRAMA.finestra, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x332f26 });
+  L('finestra', { map: TRAMA.finestra, alphaToCoverage: true, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x332f26 });
   L('foglieTinte', { map: TRAMA.foglie, vertexColors: true });
   L('quadri', { map: TRAMA.quadri, emissive: 0x222018 });
   for (const n of NOMI_TRAME) if (n.startsWith('sof_') || n === 'volta') { MAT[n].emissive = new THREE.Color(0x4a443a); MAT[n].emissiveMap = TRAMA[n]; }
@@ -170,7 +170,7 @@ function interno(L, r) {
     L.quad(r.sof === 'travi' ? 'travi' : 'sof_' + r.sof, [r.x0, yt, r.z0], [r.x1, yt, r.z0], [r.x1, yt, r.z1], [r.x0, yt, r.z1], t);
   }
   const f = FINTE[r.id];
-  if (f) { const l = lato(r, f[0]), h = Math.min(4.8, r.h - 1.4); for (const x of f[1]) { const u = suLato(l, x, 0) - (l.dz ? 0 : 0), w = 2, y = r.y + 0.7; L.quad('veduta', pt(l, u - w / 2, y, 0.17), pt(l, u + w / 2, y, 0.17), pt(l, u + w / 2, y + h, 0.17), pt(l, u - w / 2, y + h, 0.17)); tende(L, l, u, y, w, h, TENDE[r.id] || 0x8e1c27); } }
+  if (f) { const l = lato(r, f[0]), h = Math.min(4.8, r.h - 1.4); for (const x of f[1]) { const u = suLato(l, x, 0) - (l.dz ? 0 : 0), w = 2, y = r.y + 0.7; L.quad('veduta', pt(l, u - w / 2, y, 0.17), pt(l, u + w / 2, y, 0.17), pt(l, u + w / 2, y + h, 0.17), pt(l, u - w / 2, y + h, 0.17)); if (L.fine) vetrata(L, l, u, y, w, h, 0.195, 0xf3ecdb); tende(L, l, u, y, w, h, TENDE[r.id] || 0x8e1c27); } }
 }
 const TENDE = { blu: 0x2b4c9c, verde: 0x2f6a4c, diana: 0x2c5a43, regina: 0xd9b46a, abbondanza: 0x2f6a4c, nobili: 0x2f6a4c, corridoio: 0x2b4c9c };
 function tende(L, l, u, y, w, h, col) {
@@ -342,8 +342,7 @@ const ARREDI = {
     void l; void u;
   },
   pace(L, r) {
-    const y = r.y; A.camino(L, r, 's', -20, 0, false); A.quadro(L, r, 's', -20, 0, y + 1.9, 2.6, 3.6, 5); A.lampadario(L, -21, y + 5.6, 36, 1.6, 2.4);
-    A.tavolo(L, -18.4, y, 39.6, 1.3, 0.9, 0, 0x4c7560); A.sedia(L, -18.4, y, 40.6, Math.PI, 0x3f6b62); A.torciera(L, -16.8, y, 31.2); A.busto(L, -25, y, 31.2, 0);
+    const y = r.y; A.camino(L, r, 's', -21, 0, false); A.quadro(L, r, 's', -21, 0, y + 1.9, 2.6, 3.6, 5); { const l = lato(r, 's'), u = suLato(l, -18, 0); L.quad('specchio', pt(l, u - 0.6, y, 0.17), pt(l, u + 0.6, y, 0.17), pt(l, u + 0.6, y + 2.5, 0.17), pt(l, u - 0.6, y + 2.5, 0.17)); for (const k of [-0.58, -0.2, 0.2, 0.58]) L.add('oro', 'box', OROC, pt(l, u + k, y + 1.25, 0.19), [Math.abs(k) > 0.5 ? 0.1 : 0.035, 2.5, 0.035]); for (let k = 0; k < 5; k++) L.add('oro', 'box', OROC, pt(l, u, y + k * 0.62, 0.19), [1.2, 0.035, 0.035]); } A.lampadario(L, -21, y + 5.6, 36, 1.6, 2.4); A.torciera(L, -16.8, y, 31.2); A.busto(L, -25, y, 31.2, 0);
   },
   apollo(L, r) {
     const y = r.y, x = -11.8, z = -32.9;
@@ -515,11 +514,11 @@ function costruisciPorta(p) {
   const serv = [p.a, p.b].some(i => STANZE[i].fuori || ['intonaco', 'pietra'].includes(STANZE[i].muro));
   if (p.seg) {
     const e = 'nsoe'.split('').find(q => porteSulLato(pub, q).includes(p)), I = infoParete(pub, e), zc = pub.fuori ? -(X ? I.l.nx : I.l.nz) * 0.15 : 0; // all'aperto la cornice arretra, o svela il segreto
-    for (const k of [-1, 1]) L.add('tinta', 'box', 0x3d3024, [k * (p.w / 2 + 0.012), p.h / 2, zc], [0.028, p.h, 0.28]); L.add('tinta', 'box', 0x3d3024, [0, p.h + 0.012, zc], [p.w, 0.028, 0.28]);
+    for (const k of [-1, 1]) L.add('tinta', 'box', pub.fuori ? 0x3d3024 : 0x8b7657, [k * (p.w / 2 + 0.012), p.h / 2, zc], [0.028, p.h, 0.28]); L.add('tinta', 'box', pub.fuori ? 0x3d3024 : 0x8b7657, [0, p.h + 0.012, zc], [p.w, 0.028, 0.28]);
     const u = suLato(I.l, p.x, p.z), v = q => (q - I.yb) / (I.yt - I.yb);
     const verso = I.l.nx + I.l.nz, anta = new THREE.Group(), A2 = new Lotto();
     // il pannello copia esattamente la porzione di parete che nasconde
-    const h = p.h - 0.015, w = p.w - 0.03, m = p.specchio ? 'specchio' : I.mat, uv = [(u - w / 2) / I.passo, v(y), (u + w / 2) / I.passo, v(y + h)];
+    const h = p.h - 0.004, w = p.w - 0.006, m = p.specchio ? 'specchio' : I.mat, uv = [(u - w / 2) / I.passo, v(y), (u + w / 2) / I.passo, v(y + h)];
     A2.quad(m, [0, 0, 0.03], [w, 0, 0.03], [w, h, 0.03], [0, h, 0.03], uv); A2.quad('assi', [w, 0, -0.04], [0, 0, -0.04], [0, h, -0.04], [w, h, -0.04]); A2.add('tinta', 'box', 0x4a331e, [w / 2, h / 2, -0.005], [w, h, 0.05]);
     if (p.specchio) { for (const k of [0.03, w / 3, 2 * w / 3, w - 0.03]) A2.add('oro', 'box', OROC, [k, h / 2, 0.04], [k < 0.1 || k > w - 0.1 ? 0.1 : 0.035, h, 0.035]); for (let q = 0; q <= h; q += h / 4) A2.add('oro', 'box', OROC, [w / 2, q, 0.04], [w, 0.035, 0.035]); }
     anta.add(A2.gruppo());

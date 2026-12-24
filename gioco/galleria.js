@@ -58,7 +58,7 @@ function campataVera(L, l, u, y, o) { // un arco con il muro attorno, da pilastr
     const m = (o.fondo + D) / 2, p = (D - o.fondo) / 2 - 0.07; L.griglia('mBianco', ARCHI + 2, 1, (t, v) => C(t, 0, o.fondo + (D - o.fondo) * v), (t, v) => scuro(GAL.bianco, 0.72 + 0.28 * v));
     for (const s of [-1, 1]) for (const [a, b] of [[0.62, 1.1], [1.28, yA - 0.25]]) { const x = u + s * (R - 0.005), A = pt(l, x, y + a, s < 0 ? m + p : m - p), B = pt(l, x, y + a, s < 0 ? m - p : m + p), Ay = pt(l, x, y + b, s < 0 ? m + p : m - p), By = pt(l, x, y + b, s < 0 ? m - p : m + p); s < 0 ? L.quad('mVerde', A, B, By, Ay) : L.quad('mVerde', A, B, By, Ay); }
     for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8, q = pt(l, u + Math.cos(a) * (R - 0.02), y + yA + Math.sin(a) * (R - 0.02), m), giro = l.dx ? [0, 0, a - S / 2] : [Math.atan2(Math.cos(a) * l.dz, Math.sin(a)), 0, 0]; L.add('mBruno', 'box', 0xffffff, q, l.dx ? [0.27, 0.012, 0.27] : [0.27, 0.012, 0.27], giro); L.add('oroD', 'palla', scuroHex(OROC, 0.8), q, [0.115, 0.03, 0.115], giro); L.add('oroD', 'palla', OROC, q, [0.055, 0.06, 0.055], giro); }
-    if (!o.porta) { riquadro(L, 'mBianco', l, u - R, u + R, y, y + 0.5, o.fondo + 0.03, GAL.sotto); lastra(L, l, u, y + 0.12, o.fondo + 0.03, R * 1.5, 0.26); blocco(L, 'mBianco', l, u, y + 0.5, o.fondo + 0.05, R * 2, 0.05, 0.14); }
+    if (!o.porta) { const Q = o.sotto || 0.5; riquadro(L, 'mBianco', l, u - R, u + R, y, y + Q, o.fondo + 0.03, GAL.sotto); lastra(L, l, u, y + 0.12, o.fondo + 0.03, R * 1.5, Q - 0.24); blocco(L, 'mBianco', l, u, y + Q, o.fondo + 0.05, R * 2, 0.05, 0.14); }
   }
   // chiave dell'arco con la conchiglia e i festoni fino ai capitelli
   const yk = y + yA + R + 0.12; L.add('oro', 'sfera', OROC, pt(l, u, yk, D + 0.09), l.dx ? [0.15, 0.19, 0.08] : [0.08, 0.19, 0.15]); for (let i = 0; i < 5; i++) foglia(L, l, u + (i - 2) * 0.09, yk - 0.04, 0.1, 0.24 - Math.abs(i - 2) * 0.04, D + 0.09, 0.05);
@@ -89,8 +89,5 @@ function paretiGalleria(L, r) {
     for (const s of [-1, 1]) { const a = suLato(l, 0, s * 27.3), b = suLato(l, 0, s * 30), u0 = Math.min(a, b), u1 = Math.max(a, b), c = suLato(l, 0, s * 28.85); riquadro(L, 'mBianco', l, u0, u1, y, y + 6.4, D); lastra(L, l, c, y + 1.35, D, 1.3, 4.6); trofeo(L, l, c, y + 3.5, D, 1.15); zoccoloVero(L, l, Math.min(suLato(l, 0, s * 27.76), b), Math.max(suLato(l, 0, s * 27.76), b), y, D); }
     cornicioneVero(L, l, y, D, false);
   }
-  for (const e of 'ns') { // le due pareti di fondo, con la porta al centro
-    const l = lato(r, e), D = GAL.N, c = l.len / 2; for (const s of [-1, 1]) { const x = s < 0 ? 0 : c + 1.5; riquadro(L, 'mBianco', l, x, x + c - 1.5, y, y + 6.4, D); pilastroVero(L, l, c + s * 2.2, y, D); lastra(L, l, c + s * 3.5, y + 1.35, D, 1.2, 4.6); trofeo(L, l, c + s * 3.5, y + 3.5, D, 1.1); zoccoloVero(L, l, s < 0 ? c - 4.4 : c + 2.68, s < 0 ? c - 2.68 : c + 4.4, y, D); }
-    riquadro(L, 'mBianco', l, c - 1.5, c + 1.5, y + 4.4, y + 6.4, D); lastra(L, l, c, y + 5.35, D, 2.6, 0.8); for (const s of [-1, 1]) { const q = [[0.36, 5.78], [0.62, 5.6], [0.9, 5.66], [1.18, 5.95]].map(([a, h]) => pt(l, c + s * a, y + h, D + 0.05)); tuboL(L, 'oro', q, 0.03, OROC, 12, 6); const k = new THREE.CatmullRomCurve3(q.map(p => V(...p))); for (let i = 1; i < 9; i++) { const p = k.getPointAt(i / 9); L.add('oro', 'palla', OROC, [p.x, p.y + (i % 2 ? 0.045 : -0.045), p.z + l.nz * 0.02], [0.085, 0.04, 0.03], [0, 0, s * (i % 2 ? 0.7 : -0.7)]); } } L.add('oro', 'sfera', OROC, pt(l, c, y + 5.75, D + 0.05), [0.34, 0.27, 0.07]); cornicioneVero(L, l, y, D, true);
-  }
+  fondoGalleria(L, r);
 }

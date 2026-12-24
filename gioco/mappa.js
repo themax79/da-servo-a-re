@@ -19,7 +19,7 @@ function porta(a, b, x, z, asse, w, h, opz) {
 const PN = { y: 3 };
 stanza('galleria', 'Galleria degli Specchi', -26, -16, -30, 30, { ...PN, h: 7, muro: 'marmoBianco', pav: 'parquet', volta: 3.2 });
 stanza('guerra', 'Salone della Guerra', -26, -16, -42, -30, { ...PN, h: 8, muro: 'marmoVerde', pav: 'parquet', sof: 'guerra' });
-stanza('pace', 'Salone della Pace', -26, -16, 30, 42, { ...PN, h: 8, muro: 'marmoRosso', pav: 'parquet', sof: 'pace' });
+stanza('pace', 'Salone della Pace', -26, -16, 30, 42, { ...PN, h: 8, muro: 'marmoBianco', pav: 'parquet', sof: 'pace' });
 stanza('apollo', 'Salone di Apollo, sala del trono', -16, -6, -42, -32, { ...PN, h: 7.5, muro: 'damascoRosso', pav: 'parquet', sof: 'apollo' });
 stanza('mercurio', 'Salone di Mercurio', -6, 4, -42, -32, { ...PN, h: 7.5, muro: 'damascoCremisi', pav: 'parquet', sof: 'mercurio' });
 stanza('marte', 'Salone di Marte', 4, 16, -42, -32, { ...PN, h: 7.5, muro: 'damascoRosso', pav: 'parquet', sof: 'marte' });
@@ -126,7 +126,7 @@ porta('onore', 'pC', 44, -21.5, 'x', 1.2, 2.5, { seg: 'pC' });
 porta('guardie', 'pD', 28, 35.2, 'x', 1.2, 2.5, { seg: 'pD' });
 porta('cucina', 'pD', 44, 35.2, 'x', 1.2, 2.5, { seg: 'pD' });
 porta('galleria', 'pE', -16, -25.2, 'x', 1.9, 3.2, { seg: 'pE', specchio: true });
-porta('pace', 'pF', -24, 42, 'z', 1.2, 2.5, { seg: 'pF' });
+porta('pace', 'pF', -24, 42, 'z', 1.2, 2.5, { seg: 'pF', specchio: true });
 porta('gS', 'pF', -26, 59, 'x', 1.2, 2.5, { seg: 'pF' });
 porta('dispensa', 'pG', 72.6, 42, 'z', 1.2, 2.5, { seg: 'pG' });
 porta('villaggio', 'pG', 92, 43.4, 'x', 1.2, 2.5, { seg: 'pG' });

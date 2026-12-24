@@ -33,6 +33,10 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/figure.js` | le persone: corpo articolato, visi, occhi, mani, abiti e camminata |
 | `gioco/bella.js` | grafica bella: materiali con rilievo e riflessi, ombre, sole e candele nella Galleria degli Specchi |
 | `gioco/galleria.js` | pareti della Galleria degli Specchi: marmi, pilastri, archi, finestre incassate e cornicione |
+| `gioco/cornici.js` | listelli dorati delle pareti, modellati invece che dipinti |
+| `gioco/volta.js` | affreschi della volta della Galleria degli Specchi |
+| `gioco/fiamme.js` | fiamme di candele, torce e camini, disegnate dalla scheda grafica |
+| `gioco/saloni.js` | stanze rifatte sul modello di quelle vere: marmi, trofei, volte affrescate e quadri dipinti (Salone della Pace) |
 | `gioco/sale.js` | grafica bella nelle altre stanze: mobili, cornici, tende e stoffe modellati da vicino, semplici da lontano |
 | `gioco/fuori.js` | grafica bella all'aperto: alberi, siepi, facciate in rilievo, acqua, ombre del sole, cielo e vedute; cavalli, carrozze e cucine |
 | `gioco/reggia.js` | facciate della Corte di Marmo e della Corte d'Onore, dalle foto della reggia vera |
