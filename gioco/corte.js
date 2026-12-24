@@ -100,7 +100,7 @@ function muoviGuardie(dt) {
     if (o.caccia) {
       if (!ladro || ladro.stato === 'preso') { o.caccia = false; o.tappe = []; o.via = []; o.pausa = 2; }
       else { o.ricalcola = (o.ricalcola || 0) - dt; if (o.ricalcola <= 0) { o.ricalcola = 0.8; mandaA(o, ladro.x, ladro.z); } va = passoVerso(o, 5.4, dt); if (Math.hypot(o.x - ladro.x, o.z - ladro.z) < 1.5) prendiLadro(false); }
-    } else if (d < 1.7) o.ry = Math.atan2(G.x - o.x, G.z - o.z);
+    } else if (d < (VR.con === o ? 6 : 1.7)) o.ry = Math.atan2(G.x - o.x, G.z - o.z);
     else if (o.pausa <= 0) { va = passoVerso(o, 1.3, dt); if (!va) { o.verso = 1 - o.verso; mandaA(o, ...o.giro[o.verso]); o.pausa = 1.5; } }
     // chi porta qualcosa di nascosto deve evitare lo sguardo delle guardie
     if (p && p.nascosto && st.compito.zaino && !o.caccia && o.riposo <= 0 && modo === 'gioco' && d < 7 && stanzaIn(o.x, o.z) === stanzaOra && ((G.x - o.x) * Math.sin(o.ry) + (G.z - o.z) * Math.cos(o.ry)) / (d || 1) > 0.35) { o.vista += dt; if (o.vista > 0.9) fermato(o); } else o.vista = Math.max(0, o.vista - dt);

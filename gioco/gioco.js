@@ -26,14 +26,14 @@ const crudo = () => { try { return localStorage.getItem(CHIAVE); } catch (e) { r
 const buono = t => { try { return !!valido(JSON.parse(t)); } catch (e) { return false; } };
 // Il gioco e' aperto anche altrove (per esempio in Chrome e nell'app): non si scrive sopra ai progressi piu' nuovi.
 function controllaAltrove() {
-  const t = crudo(); if (modo === 'titolo' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
+  const t = crudo(); if (modo === 'titolo' || modo === 'vr' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
 }
 function mostraAltrove() {
   altrove = true; if (ballo) chiudiBallo(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true);
 }
 function mettiDaParte() { const t = crudo(); mia = t; if (buono(t) && JSON.parse(t).punti > 0) try { localStorage.setItem(CHIAVE + '-prima', t); } catch (e) { /* spazio finito */ } } // la partita vecchia resta recuperabile
 function salva() {
-  if (modo === 'titolo' || controllaAltrove()) return;
+  if (modo === 'titolo' || modo === 'vr' || controllaAltrove()) return;
   st.pos = { x: G.x, z: G.z, yaw: +G.yaw.toFixed(3), pitch: +G.pitch.toFixed(3) }; st.ts = Date.now();
   try { const prima = crudo(), ora = JSON.stringify(st); if (buono(prima)) localStorage.setItem(CHIAVE + '-copia', prima); localStorage.setItem(CHIAVE, ora); mia = ora; erroreSalva = false; }
   catch (e) { if (!erroreSalva) avviso('Il telefono non permette di salvare i progressi', 'male'); erroreSalva = true; }
@@ -237,7 +237,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.7';
+const VERSIONE_GIOCO = '1.2.8';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -248,16 +248,16 @@ const ICONE = Object.fromEntries(Object.entries({
   aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', senzaMusica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM3 3l18 18', musica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
   sguardo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', aiuto: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.800v.1', copia: 'M9 9h11v11H9zM15 9V4H4v11h5',
   apri: 'M3 19V5h6l2 3h10v11zM12 17v-6m-3 3 3-3 3 3',
-  casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
+  casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', vr: 'M3 8h18v9h-6l-1.500-2.500h-3L9 17H3zM7 5h10', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
   <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
-  <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
+  <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}${VR.supportata ? `<button data-m="vr">${ICONE.vr}Entra in VR</button>` : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m;
     if (m === 'musica' || m === 'suoni') { st.opz[m] = !st.opz[m]; SUONI.imposta(st.opz.musica, st.opz.suoni); if (m === 'suoni') SUONI.effetto('prendi'); salva(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
-    if (m === 'esci') lasciaGioco(); if (m === 'aggiorna') { salva(); location.reload(); }
+    if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') { salva(); location.reload(); }
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
     if (m === 'casa') { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
     if (m === 'nuova') pannello(`<h2>Ricominciare da capo?</h2><p>Perdi ${st.punti} punti, il grado di ${GRADI[gradoDi(st.punti)][0]} e tutte le scoperte. Non si può annullare.</p><div class="opz"><button data-si="1" style="background:var(--rosso)">Cancella e ricomincia</button>${CHIUDI}</div>`, q => q.dataset.si && (mettiDaParte(), st = Object.assign(nuovoStato(st.nome), { opz: st.opz }), inizia(true)));
@@ -317,13 +317,16 @@ function puoStare(x, z, r = 0.34, noti = st.segreti) {
 }
 const dista = o => Math.hypot(o.x - G.x, o.z - G.z);
 const leva = { id: null, x: 0, y: 0 }, tasti = {}; let sguardo = null, passoSuono = 0;
+function sposta(dx, dz) {
+  // passi brevi, un asse alla volta: si scivola lungo i muri
+  const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12); for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k)) G.z += dz / k; }
+}
 function muovi(dt) {
   let mx = leva.x, my = leva.y; // my positivo = avanti
   if (tasti.KeyW || tasti.ArrowUp) my += 1; if (tasti.KeyS || tasti.ArrowDown) my -= 1; if (tasti.KeyA) mx -= 1; if (tasti.KeyD) mx += 1; if (tasti.ArrowLeft) G.yaw += 2 * dt; if (tasti.ArrowRight) G.yaw -= 2 * dt;
   const n = Math.hypot(mx, my); if (n < 0.08) return 0; if (n > 1) { mx /= n; my /= n; }
   const s = Math.sin(G.yaw), c = Math.cos(G.yaw), v = VEL * dt; const dx = (-s * my + c * mx) * v, dz = (-c * my - s * mx) * v;
-  // passi brevi, un asse alla volta: si scivola lungo i muri
-  const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12); for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k)) G.z += dz / k; }
+  sposta(dx, dz);
   return Math.min(1, n);
 }
 function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementChild.style.transform = ''; $('leva').className = ''; sguardo = null; for (const k in tasti) tasti[k] = false; }
@@ -404,7 +407,7 @@ function muoviGente(dt) {
   for (const p of passanti) {
     if (ballo && stanzaIn(p.x, p.z) === STANZE.galleria) { p.g.visible = false; continue; }
     const q = p.verso ? p.b : p.a, d = Math.hypot(q[0] - p.x, q[1] - p.z), v = 1.05 * dt; if (d < 0.2) p.verso = !p.verso;
-    const vicino = dista(p) < 1.7; if (!vicino && d > 0) { p.x += (q[0] - p.x) / d * v; p.z += (q[1] - p.z) / d * v; p.ry = Math.atan2(q[0] - p.x, q[1] - p.z); } else p.ry = Math.atan2(G.x - p.x, G.z - p.z); posa(p, dt, !vicino);
+    const vicino = dista(p) < (VR.con === p ? 6 : 1.7); if (!vicino && d > 0) { p.x += (q[0] - p.x) / d * v; p.z += (q[1] - p.z) / d * v; p.ry = Math.atan2(q[0] - p.x, q[1] - p.z); } else p.ry = Math.atan2(G.x - p.x, G.z - p.z); posa(p, dt, !vicino);
   }
 }
 const CON_VISTA = new Set(Object.keys(FINESTRE));
@@ -484,7 +487,7 @@ function riflessi() {
   MAT.oro.envMap = cubo.texture; MAT.oro.needsUpdate = true; MAT.specchio.envMap = cubo.texture; MAT.specchio.needsUpdate = true; for (const k in GRUPPI) GRUPPI[k].visible = viste.includes(k);
 }
 const QUALITA = Math.min(window.devicePixelRatio || 1, 1.75); let qualita = QUALITA, risalite = 0;
-function adatta() { const w = innerWidth, h = innerHeight; rend.setPixelRatio(qualita); rend.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 76 : 60; camera.updateProjectionMatrix(); }
+function adatta() { if (VR.attiva) return; const w = innerWidth, h = innerHeight; rend.setPixelRatio(qualita); rend.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 76 : 60; camera.updateProjectionMatrix(); }
 
 // ---------------- Ciclo ----------------
 let ultimo = 0, media = 16, contaF = 0, tSalva = 0;
@@ -509,7 +512,7 @@ function fotogramma(dt) {
   rend.render(scena, camera);
 }
 function ciclo(t) {
-  requestAnimationFrame(ciclo); const ms = Math.min(100, t - ultimo); ultimo = t; if (document.hidden) return;
+  requestAnimationFrame(ciclo); const ms = Math.min(100, t - ultimo); ultimo = t; if (document.hidden || VR.attiva) return;
   fotogramma(ms / 1000); clima(); SUONI.aggiorna();
   // se il telefono fatica si abbassa la risoluzione, un gradino alla volta
   media += (Math.min(ms, 50) - media) * 0.02; if (++contaF > 150 && media > 30 && qualita > 0.8) { qualita = Math.max(0.75, qualita - 0.25); contaF = 0; media = 20; adatta(); }
@@ -538,9 +541,9 @@ function comandi() {
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
+  document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
-  addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
+  addEventListener('popstate', () => { if (modo === 'titolo' || modo === 'vr') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
 function tocco(x, y) {
   const v = V(0, 0, 0), prova = (o, h) => { v.set(o.x, h, o.z).project(camera); return v.z > 1 ? Infinity : Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y); };
@@ -581,7 +584,7 @@ async function avvia() {
   try { await costruisci(); } catch (e) { console.error(e); $('stato').textContent = 'Il telefono non riesce ad avviare la grafica 3D. Chiudi le altre app e ricarica la pagina.'; return; }
   comandi(); comandiBallo(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false;
   if (s) st = s; schermataIniziale(s);
-  $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
+  $('bVR').onclick = entraInVR; cercaVisore(); $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
   $('bNuova').onclick = () => { vistaTitolo('vNome'); $('nome').focus(); }; $('bCambia').onclick = elencoGiocatori; $('bAnnulla').onclick = $('bIndietro').onclick = () => schermataIniziale(leggi());
   $('bInizia').onclick = () => nuovoGiocatore(false); $('bSovrascrivi').onclick = () => performance.now() - chiestoA > 600 && nuovoGiocatore(true); // un doppio tocco non deve sovrascrivere
   $('nome').addEventListener('input', () => { $('nAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }); $('nome').addEventListener('keydown', e => { if (e.key === 'Enter') nuovoGiocatore(false); });
