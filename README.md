@@ -32,6 +32,7 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/mappa.js` | stanze, porte e percorsi |
 | `gioco/figure.js` | le persone: corpo articolato, visi, occhi, mani, abiti e camminata |
 | `gioco/bella.js` | grafica bella: materiali con rilievo e riflessi, ombre, sole e candele nella Galleria degli Specchi |
+| `gioco/io.js` | il giocatore: un abito per ogni grado, il corpo in VR e il riflesso negli specchi |
 | `gioco/vr.js` | il gioco in VR con i visori (WebXR): camminata, laser, indicazioni, ballo |
 | `gioco/vrpagine.js` | ridisegna in VR le finestre del gioco e il diario come libro 3D |
 | `gioco/trame.js` | marmi, legni e tessuti disegnati dal codice |

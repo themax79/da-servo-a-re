@@ -1,0 +1,81 @@
+// IO: il giocatore. Un abito per ogni grado, il corpo che si vede in VR abbassando lo sguardo, e il riflesso negli specchi.
+const ABITI = [ // nell'ordine di GRADI
+  { nome: 'livrea semplice di panno blu', abito: 0x34507c, brache: 0x4a4238, calze: 0xd8cfbc, capelli: 0x4a2f1a, corti: true },
+  { nome: 'livrea blu da valletto, con i galloni d\'argento', abito: 0x23408f, dettagli: 0xc8ccd2, gile: 0xb3303a, capelli: 0x4a2f1a, corti: true, livrea: true },
+  { nome: 'giustacuore verde da cameriere, con il gilè color crema', abito: 0x2f5a44, dettagli: 0xc8a04c, gile: 0xe8dcc0, capelli: 0x4a2f1a, corti: true, livrea: true },
+  { nome: 'abito nero da maggiordomo, con la fascia rossa e il bastone', abito: 0x24242c, dettagli: 0xc9973a, gile: 0x6a1c24, capelli: 0x5a3a22, fascia: 0xb3202f },
+  { nome: 'abito bordò da cavaliere, con il cappello piumato', abito: 0x6e1f2c, dettagli: 0xd8b04c, gile: 0xe4d2a8, capelli: 0x4a2f1a, cappello: 0x2a1c18, piuma: 0xf6f1e6 },
+  { nome: 'abito da conte, blu notte e oro', abito: 0x1f3a6a, dettagli: 0xe0ad45, gile: 0xf0e2b8, capelli: 0x3f2614, grande: true, cappello: 0x1c2c50, piuma: 0xe8c860, fascia: 0x9ab8e0 },
+  { nome: 'abito viola da duca, con la fascia azzurra', abito: 0x5a2f6e, dettagli: 0xf0c65c, gile: 0xf4e8cc, capelli: 0x33200f, grande: true, baffi: true, fascia: 0x4a86c8 },
+  { nome: 'abito bianco e oro da principe', abito: 0xe4dccb, dettagli: 0xe0ad45, gile: 0xc9a24c, brache: 0xcfc4ae, capelli: 0x2a170c, grande: true, baffi: true, fascia: 0x2f62b0, cappello: 0xe8e0d0, piuma: 0xb3202f },
+  { nome: 'abito rosso del Re, con il mantello di gigli e la corona', abito: 0xb3202f, capelli: 0x2a170c, grande: true, baffi: true, mantello: true, corona: true }
+].map(a => ({ ...a, pelle: 0xdfa987, occhi: 0x5a3418, mani: [0.4, 0.75] }));
+const IO = { g: null, grado: -1, corpo: null, cantiere: null, piani: [], posti: [], cose: [], alta: 0, bassa: 0 };
+const abitoMio = () => ABITI[gradoDi(st.punti)] || ABITI[0];
+
+// ---------------- Vestirsi ----------------
+function togliIo() { if (!IO.g) return; scena.remove(IO.g); smontaFigura(IO.g); IO.g.traverse(o => { if (o.isSkinnedMesh) o.geometry.dispose(); }); IO.g = IO.corpo = IO.cantiere = null; }
+function vestiIo(subito) {
+  const k = gradoDi(st.punti); if (IO.g && IO.grado !== k) togliIo();
+  if (!IO.g) { IO.grado = k; IO.g = persona(ABITI[k]); IO.g.userData.io = true; scena.add(IO.g); IO.g.updateMatrixWorld(true); }
+  // il corpo che vedi con i tuoi occhi non ha la testa: altrimenti la guarderesti da dentro
+  if (!IO.corpo && (VR.attiva || subito)) { const c = IO.cantiere || (IO.cantiere = { L: new Figura(1), o: { ...ABITI[k], mani: [0.12, 1.75] }, k: 0, senzaTesta: true }); let geo; do geo = tappaF(c); while (!geo && subito); if (geo) { IO.corpo = IO.g.userData.fig.pelle(geo); IO.corpo.frustumCulled = false; IO.cantiere = null; } }
+}
+
+// ---------------- Mettersi in posa ----------------
+const ioA = new THREE.Vector3(), ioB = new THREE.Vector3(), ioC = new THREE.Vector3(), ioD = new THREE.Vector3(), ioE = new THREE.Vector3(), ioF = new THREE.Vector3(), ioM = new THREE.Matrix4(), ioQ = new THREE.Quaternion(), ioR = new THREE.Quaternion();
+const ioPresa = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, Math.PI, 0, 'ZXY')), ioGiu = new THREE.Vector3(0, -1, 0);
+const RIPOSO = [1, -1].map(s => { const [a, b, c] = (s > 0 ? ['spallaS', 'gomitoS', 'manoS'] : ['spallaD', 'gomitoD', 'manoD']).map(n => { const q = OSSA[OS[n]]; return V(q[2], q[3], q[4]); }), su = b.clone().sub(a), giu = c.clone().sub(b); return { su: su.length(), giu: giu.length(), qSu: new THREE.Quaternion().setFromUnitVectors(ioGiu, su.clone().normalize()).invert(), qGiu: new THREE.Quaternion().setFromUnitVectors(ioGiu, giu.clone().normalize()).invert() }; });
+function ioOsso(osso, dir, avanti, correggi) { // gira un osso verso dir, con il gomito che piega nel verso giusto
+  ioD.copy(dir).negate(); ioE.copy(avanti).addScaledVector(ioD, -avanti.dot(ioD)).normalize(); ioF.crossVectors(ioD, ioE); ioM.makeBasis(ioF, ioD, ioE); ioQ.setFromRotationMatrix(ioM).multiply(correggi); osso.parent.getWorldQuaternion(ioR); osso.quaternion.copy(ioR.invert().multiply(ioQ)); osso.updateMatrixWorld(true);
+}
+function ioBraccio(s, m, k) { // il braccio raggiunge il controller; il gomito resta basso e un po' in fuori
+  const O = IO.g.userData.fig.ossa, i = s > 0 ? OS.spallaS : OS.spallaD, spalla = O[i], gomito = O[i + 1], palmo = O[i + 2], R = RIPOSO[s > 0 ? 0 : 1], a = R.su * k, b = R.giu * k, yaw = IO.g.rotation.y;
+  spalla.position.copy(spalla.userData.riposo); palmo.position.copy(palmo.userData.riposo); spalla.updateWorldMatrix(true, false); const T = m.localToWorld(V(0, -0.012, 0.1)), A = spalla.getWorldPosition(V(0, 0, 0)), via = T.clone().sub(A); let d = via.length();
+  if (d > (a + b) * 0.97) { const p = Math.min(0.11 * k, d - (a + b) * 0.97); A.addScaledVector(via, p / d); spalla.position.copy(spalla.parent.worldToLocal(A.clone())); spalla.updateMatrixWorld(true); via.copy(T).sub(A); d = via.length(); }
+  const n = via.clone().divideScalar(d || 1), D = Math.max(Math.abs(a - b) + 0.03, Math.min((a + b) * 0.998, d)), c = (a * a + D * D - b * b) / (2 * a * D), sn = Math.sqrt(Math.max(0, 1 - c * c));
+  const fuori = V(Math.cos(yaw) * s * 0.5 - Math.sin(yaw) * 0.35, -0.85, -Math.sin(yaw) * s * 0.5 - Math.cos(yaw) * 0.35); fuori.addScaledVector(n, -fuori.dot(n)).normalize(); const su = n.clone().multiplyScalar(c).addScaledVector(fuori, sn), E = A.clone().addScaledVector(su, a), giu = A.clone().addScaledVector(n, D).sub(E).normalize(), avanti = fuori.clone().negate();
+  ioOsso(spalla, su, avanti, R.qSu); ioOsso(gomito, giu, avanti, R.qGiu); palmo.position.copy(gomito.worldToLocal(T.clone())); gomito.getWorldQuaternion(ioR); m.getWorldQuaternion(ioQ); palmo.quaternion.copy(ioR.invert().multiply(ioQ).multiply(ioPresa)); palmo.updateMatrixWorld(true); return T;
+}
+function passoIo(dt) { // prima di ogni immagine
+  if (modo === 'titolo') { if (IO.g) IO.g.visible = false; return rifletti(); }
+  vestiIo(); const g = IO.g, f = g.userData.fig, O = f.ossa, vr = VR.attiva; g.visible = true; let k = 1, giu = 0, yaw = G.yaw;
+  if (vr) { // statura e posizione vengono dal visore: il corpo sta sotto il collo, e se ti abbassi piega le ginocchia
+    camera.getWorldQuaternion(ioQ); ioA.set(0, -0.12, 0.09).applyQuaternion(ioQ); const h = vr.testa.y + ioA.y - G.y; if (!IO.alta) IO.alta = Math.max(0.85, Math.min(1.85, h)); IO.bassa = h < IO.alta - 0.25 ? IO.bassa + dt : 0;
+    if (h > IO.alta) IO.alta += (Math.min(1.85, h) - IO.alta) * Math.min(1, dt * 2); else if (IO.bassa > 20) { IO.alta = Math.max(0.85, h); IO.bassa = 0; } k = (IO.alta + 0.12) / 1.655; giu = Math.max(0, Math.min(0.6, (IO.alta - h) / k)); yaw = VR.corredo.carro.rotation.y + (vr.corpoYaw || 0); g.position.set(vr.testa.x + ioA.x, G.y, vr.testa.z + ioA.z);
+  } else { IO.alta = 0; giu = ballo ? ballo.giu || 0 : 0; g.position.set(G.x + Math.sin(yaw) * 0.09, G.y === undefined ? stanzaOra.y || 0 : G.y, G.z + Math.cos(yaw) * 0.09); }
+  g.rotation.y = yaw + Math.PI; g.userData.corpo.scale.setScalar(k); if (f.x !== null) { const a = (g.position.x - f.x) * -Math.sin(yaw) + (g.position.z - f.z) * -Math.cos(yaw); f.verso = a < -0.001 ? -1 : 1; } animaFigura(g, dt);
+  if (giu > 0.03) { const m = Math.acos(Math.max(0.3, Math.min(1, 1 - giu / 0.835))); O[OS.bacino].position.y -= giu; for (const i of [OS.cosciaS, OS.cosciaD]) { O[i].rotation.x -= m; O[i + 1].rotation.x += 2 * m; O[i + 2].rotation.x -= m; } }
+  for (const n of ['lontano', 'medio', 'vicino']) if (f[n]) f[n].visible = false; g.children[1].visible = !!vr; if (IO.corpo) { IO.corpo.visible = !!vr; IO.corpo.material = GRAFICA.bella ? MAT.figuraB : MAT.figuraL; }
+  // la testa del riflesso guarda dove guardi tu
+  O[OS.testa].rotation.set(0, 0, 0); g.updateMatrixWorld(true); if (vr) { O[OS.busto].getWorldQuaternion(ioR); O[OS.testa].quaternion.copy(ioR.invert().multiply(ioQ).multiply(ioGira)); } else O[OS.testa].rotation.x = -G.pitch;
+  let porta = null; if (vr) for (const m of VR.corredo.mani) { const s = m.src && m.src.handedness === 'left' ? 1 : -1; if (!m.src || !m.m.visible) continue; const T = ioBraccio(s, m.m, k); if (s > 0) porta = T; }
+  else if (mano) for (const [i, s] of [[OS.spallaS, 1], [OS.spallaD, -1]]) { O[i].rotation.set(-0.55, 0, s * 0.08); O[i + 1].rotation.set(-0.95, -s * 0.25, 0); }
+  if (mano && vr) { const c = VR.corredo.corpo; if (porta) { ioA.set(0, 0, -0.1).applyQuaternion(VR.corredo.mani.find(m => m.src && m.src.handedness === 'left').m.getWorldQuaternion(ioQ)); c.updateMatrixWorld(true); mano.position.copy(c.worldToLocal(porta.add(ioA).add(ioB.set(0, 0.075, 0)))); } else mano.position.set(0, -0.56, -0.5); }
+  g.updateMatrixWorld(true); rifletti(); if (vr && IO.vicino && modo === 'gioco') VR.corredo.hud.visible = VR.corredo.azione.visible = false; // davanti allo specchio niente scritte sul vestito
+}
+const ioGira = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+
+// ---------------- Specchi ----------------
+// La sala riflessa e' una fotografia (bella.js). Le persone invece si riflettono davvero: la stessa figura viene ridisegnata al di la' del vetro,
+// ma solo dove il vetro si vede. Il vetro segna i suoi punti (stencil), svuota la profondita', lascia disegnare le figure e poi la rimette a posto.
+function trovaSpecchi() {
+  const piani = new Map(), a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), n = V(0, 0, 0);
+  for (const id in GRUPPI) { const r = STANZE[id]; if (!r) continue; GRUPPI[id].traverse(o => { if (!o.isMesh || o.material !== MAT.specchio) return; const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.crossVectors(b.clone().sub(a), c.clone().sub(a)); if (n.lengthSq() < 1e-8) continue; n.normalize(); if (n.dot(V((r.x0 + r.x1) / 2 - a.x, 0, (r.z0 + r.z1) / 2 - a.z)) < 0) n.negate(); const d = n.dot(a), k = [id, n.x.toFixed(2), n.z.toFixed(2), d.toFixed(2)].join(); let q = piani.get(k); if (!q) piani.set(k, q = { id, n: n.clone(), d, p: [], box: new THREE.Box3() }); for (const v of [a, b, c]) { q.p.push(v.x, v.y, v.z); q.box.expandByPoint(v); } } }); }
+  const base = { colorWrite: false, stencilWrite: true, stencilRef: 1, side: THREE.DoubleSide, fog: false }, fondo = new THREE.ShaderMaterial({ ...base, fog: false, stencilFunc: THREE.EqualStencilFunc, depthFunc: THREE.AlwaysDepth, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }' });
+  IO.passi = [new THREE.MeshBasicMaterial({ ...base, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), fondo, new THREE.MeshBasicMaterial({ ...base, depthFunc: THREE.AlwaysDepth, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.ZeroStencilOp })];
+  IO.piani = [...piani.values()]; IO.gruppo = new THREE.Group(); IO.gruppo.userData.corpo = true; IO.gruppo.visible = false; scena.add(IO.gruppo);
+  for (const q of IO.piani) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); q.vetri = IO.passi.map((m, i) => { const o = new THREE.Mesh(g, m); o.renderOrder = [1, 2, 4][i]; o.visible = false; IO.gruppo.add(o); return o; }); const { n, d } = q; q.M = new THREE.Matrix4().set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, 2 * d * n.x, -2 * n.y * n.x, 1 - 2 * n.y * n.y, -2 * n.y * n.z, 2 * d * n.y, -2 * n.z * n.x, -2 * n.z * n.y, 1 - 2 * n.z * n.z, 2 * d * n.z, 0, 0, 0, 1); }
+  for (let i = 0; i < 5; i++) { const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), MAT.figuraLs); m.bindMode = THREE.DetachedBindMode; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 3; m.visible = false; IO.posti.push(m); IO.gruppo.add(m); }
+  const s = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, vertexColors: true }; IO.matCose = new THREE.MeshLambertMaterial(s);
+}
+function rifletti() {
+  if (!IO.gruppo) return; let scelto = null, meglio = 1e9; const p = camera.getWorldPosition(ioA), v = camera.getWorldDirection(ioC);
+  for (const q of IO.piani) { for (const o of q.vetri) o.visible = false; const s = q.n.dot(p) - q.d; if (s < 0.05 || s > 11 || v.dot(q.n) > 0.82 || !GRUPPI[q.id].visible) continue; const l = q.box.distanceToPoint(p); if (l < Math.min(11, meglio)) { meglio = l; scelto = q; } }
+  IO.vicino = !!scelto && meglio < 2.6 && v.dot(scelto.n) < -0.6; IO.gruppo.visible = !!scelto; for (const m of IO.posti) m.visible = false; for (const m of IO.cose) m.visible = false; if (!scelto) return;
+  const { n, d, M } = scelto, vicini = []; for (const g of scena.children) { const f = g.userData.fig; if (!f || !g.visible) continue; const s = n.dot(ioB.set(g.position.x, 0, g.position.z)) - d, l = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (s > 0.1 && s < 10 && l < 10) vicini.push([g === IO.g ? -1 : l, g]); }
+  if (!vicini.length) { IO.gruppo.visible = false; return; } for (const o of scelto.vetri) o.visible = true;
+  vicini.sort((a, b) => a[0] - b[0]).slice(0, GRAFICA.bella ? 5 : 3).forEach(([l, g], i) => { const f = g.userData.fig, m = IO.posti[i], io = g === IO.g, da = io ? (meglio < 2.2 && f.vicino) || f.medio || f.vicino || f.lontano : f[f.cosa] || f.lontano; m.geometry = da.geometry; m.skeleton = f.sk; m.material = GRAFICA.bella ? MAT.figuraBs : MAT.figuraLs; m.matrix.copy(M); m.visible = true; });
+  if (mano && IO.g && modo !== 'titolo') { camera.updateMatrixWorld(true); mano.updateWorldMatrix(true, true); let i = 0; for (const c of mano.children) if (c.isMesh && !c.geometry.attributes.fin) { let m = IO.cose[i]; if (!m) { m = IO.cose[i] = new THREE.Mesh(c.geometry, IO.matCose); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 3; IO.gruppo.add(m); } m.geometry = c.geometry; m.matrix.multiplyMatrices(M, c.matrixWorld); m.visible = true; i++; } }
+}

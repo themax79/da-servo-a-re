@@ -38,12 +38,12 @@ function scriviVR(m, righe, stile = {}) { // righe: [testo, corpo, colore]
 function corredoVR() {
   const carro = new THREE.Group(), corpo = new THREE.Group(), q = { carro, corpo, mani: [] }, piatto = (col, o) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthTest: false, depthWrite: false, fog: false, ...o })); carro.add(corpo);
   for (let i = 0; i < 2; i++) {
-    const m = rend.xr.getController(i), g = tuaMano(1, [0.12, 1.75]), p = tuaMano(-1, [0.12, 1.75]); g.position.set(0, -0.012, 0.1); p.position.copy(g.position);
+    const m = rend.xr.getController(i);
     const raggio = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, -0.06), V(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xf0c65c, transparent: true, opacity: 0.45, fog: false }));
     const punto = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, fog: false })); punto.renderOrder = 70; punto.visible = false;
     const ev = piatto(0xffffff, { opacity: 0.22 }); ev.renderOrder = 63; ev.visible = false;
-    m.add(g, p, raggio); const mano = { m, raggio, punto, ev, src: null, mira: null, ui: null }; q.mani.push(mano); carro.add(m);
-    m.addEventListener('connected', e => { mano.src = e.data; g.visible = e.data.handedness !== 'right'; p.visible = !g.visible; }); m.addEventListener('disconnected', () => { mano.src = mano.mira = mano.ui = null; }); m.addEventListener('select', () => VR.attiva && grillettoVR(mano));
+    m.add(raggio); const mano = { m, raggio, punto, ev, src: null, mira: null, ui: null }; q.mani.push(mano); carro.add(m);
+    m.addEventListener('connected', e => { mano.src = e.data; }); m.addEventListener('disconnected', () => { mano.src = mano.mira = mano.ui = null; }); m.addEventListener('select', () => VR.attiva && grillettoVR(mano));
   }
   // camminando con la levetta il bordo della vista si scurisce: aiuta contro la nausea
   const tex = tela(256, 256, g => { const k = g.createRadialGradient(128, 128, 34, 128, 128, 82); k.addColorStop(0, 'rgba(6,8,20,0)'); k.addColorStop(1, 'rgba(6,8,20,1)'); g.fillStyle = k; g.fillRect(0, 0, 256, 256); }, { fermo: true });
@@ -69,7 +69,7 @@ async function entraInVR() {
     s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
     if (modo === 'titolo') { mia = crudo(); st = leggi() || st; entra(false); } else chiudi(); ferma(); await Promise.all(['500 20px Alegreya', '800 20px Alegreya', '400 20px Fell'].map(f => document.fonts.load(f))).catch(() => {});
     const q = VR.corredo = VR.corredo || corredoVR(); let scala = 1; try { scala = Math.max(0.65, Math.min(1, Number(localStorage.getItem(CHIAVE + '-vr')) || 1)); } catch (e) { /* si usa la nitidezza piena */ }
-    VR.attiva = { s, scala, allinea: true, t: 0, v: 0, tasti: {}, scatti: {}, corsa: 0, fps: 0, n: 0, tn: 0, medie: [], frasi: new Map(), firma: {}, testa: V(0, 1.6, 0) }; document.body.classList.add('vr');
+    VR.attiva = { s, scala, allinea: true, t: 0, v: 0, tasti: {}, scatti: {}, corsa: 0, fps: 0, n: 0, tn: 0, medie: [], frasi: new Map(), firma: {}, testa: V(0, 1.6, 0) }; IO.alta = 0; vestiIo(true); document.body.classList.add('vr');
     G.y = undefined; if (mano) aggiornaMano(); scena.remove(camera); q.carro.add(camera); scena.add(q.carro, q.finestra, q.nome, q.libro.g, ...q.mani.map(m => m.punto)); camera.add(q.bordo);
     for (const id of ['pannello', 'ballo']) q.occhio.observe($(id), { childList: true, subtree: true, characterData: true, attributes: true }); q.occhio.observe($('velo'), { attributes: true });
     rend.xr.enabled = true; rend.xr.setReferenceSpaceType('local-floor'); rend.xr.setFramebufferScaleFactor(scala); await rend.xr.setSession(s);
@@ -92,7 +92,7 @@ function esceVR() {
 }
 function guidaVR() {
   const a = VR.attiva;
-  pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni premuta l'impugnatura per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
+  pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni premuta l'impugnatura per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li><li><b>Il tuo corpo</b>Abbassa lo sguardo per vedere come sei vestito, o mettiti davanti a uno specchio. L'abito cambia a ogni grado.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function menuVR() {
   const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
@@ -178,7 +178,7 @@ function cicloVR(t, frame) {
   if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y; carro.updateMatrixWorld(true);
   a.testa.set(carro.position.x + hx, G.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
-  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); rend.render(scena, camera);
+  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); rend.render(scena, camera);
 }
 // nel ballo contano anche i movimenti veri: un inchino o un passo di lato
 function gestiVR(p) {

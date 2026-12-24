@@ -69,7 +69,7 @@ function gradoDi(p) { if (st.re) return 8; let g = 0; for (let i = 0; i < 8; i++
 function punti(n, motivo) {
   const prima = gradoDi(st.punti); st.punti = Math.max(0, st.punti + n); const dopo = gradoDi(st.punti);
   avviso(`${n > 0 ? '+' : '−'}${Math.abs(n)} ${motivo}`, n > 0 ? 'bene' : 'male');
-  if (dopo > prima) setTimeout(() => { SUONI.effetto('grado'); avviso(`Nuovo grado: ${GRADI[dopo][0]}`, 'bene'); banner(GRADI[dopo][0]); }, 900);
+  if (dopo > prima) setTimeout(() => { SUONI.effetto('grado'); avviso(`Nuovo grado: ${GRADI[dopo][0]}`, 'bene'); banner(GRADI[dopo][0]); if (mano) aggiornaMano(); setTimeout(() => avviso(`Abito nuovo: ${abitoMio().nome}. Guardati in uno specchio.`, 'bene'), 2600); }, 900);
   else { if (dopo < prima) avviso(`Torni al grado di ${GRADI[dopo][0]}`, 'male'); SUONI.effetto(n > 0 ? 'bene' : 'male'); }
   hud(); salva();
 }
@@ -239,7 +239,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.10';
+const VERSIONE_GIOCO = '1.2.11';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -461,14 +461,14 @@ function aggiornaMano() {
     stoffa() { t('box', /lana/.test(z) ? 0x7a5a3a : /parrucca/.test(z) ? 0x4a2c18 : 0x23408f, [0, 0, 0], [0.36, 0.09, 0.2]); t('box', /ermellino/.test(z) ? 0xf8f5ec : 0x5a4028, [0, 0.055, 0.02], [0.37, 0.035, 0.17]); }, violino() { t('sfera', 0x8a4a1e, [-0.07, 0.03, 0], [0.1, 0.03, 0.075]); t('sfera', 0x8a4a1e, [0.05, 0.03, 0], [0.08, 0.03, 0.06]); t('box', 0x2a1a10, [0.2, 0.045, 0], [0.2, 0.018, 0.022]); }
     , sacco() { t('sfera', 0xd8c49a, [0, 0.02, 0], [0.17, 0.16, 0.13]); t('cono', 0xc9b284, [0, 0.19, 0], [0.07, 0.1, 0.06], [S, 0, 0]); t('disco', /gesso|crusca/.test(z) ? 0xe6e2d6 : 0xffffff, [0, 0.19, 0], [0.07, 1, 0.06]); }
   })[c]();
-  const presa = { bottiglia: 0.06, candele: 0.1, lettera: 0.12, sacco: 0.15 }[c] || 0.19; mano = L.gruppo(); for (const s of [1, -1]) { const q = tuaMano(s, [0.45, 0.6]); q.position.set(-s * (presa + 0.03), -0.075, 0.11); q.rotation.set(Math.PI / 2 + 0.35, Math.PI - s * 0.32, s * 1.15, 'ZXY'); mano.add(q); } mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); (VR.attiva ? VR.corredo.corpo : camera).add(mano);
+  const presa = { bottiglia: 0.06, candele: 0.1, lettera: 0.12, sacco: 0.15 }[c] || 0.19; mano = L.gruppo(); if (!VR.attiva) for (const s of [1, -1]) { const q = tuaMano(s, [0.45, 0.6]); q.position.set(-s * (presa + 0.03), -0.075, 0.11); q.rotation.set(Math.PI / 2 + 0.35, Math.PI - s * 0.32, s * 1.15, 'ZXY'); mano.add(q); } mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); (VR.attiva ? VR.corredo.corpo : camera).add(mano);
 }
 function stellaTex(col, video) { return tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 2, 32, 32, 30); q.addColorStop(0, col); q.addColorStop(1, 'rgba(255,220,120,0)'); g.globalAlpha = 0.6; g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 26; g.lineTo(32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.fill(); g.strokeStyle = 'rgba(90,50,0,.7)'; g.lineWidth = 1.5; g.stroke(); if (video) { g.fillStyle = '#b3202f'; g.beginPath(); g.arc(32, 32, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(27, 23); g.lineTo(42, 32); g.lineTo(27, 41); g.fill(); } }, { fermo: true }); }
 
 const respiro = () => new Promise(r => setTimeout(r, 0));
 async function costruisci() {
   const st0 = $('stato'), barra = $('barra').firstElementChild, tot = NOMI_TRAME.length + Object.keys(STANZE).length + 7; let n = 0; const passo = async t => { n++; barra.style.width = Math.round(n / tot * 100) + '%'; if (t) st0.textContent = t; if (n % 2 === 0) await respiro(); };
-  rend = new THREE.WebGLRenderer({ canvas: $('scena'), antialias: true, powerPreference: 'high-performance' }); scena = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, 0.08, 700); camera.rotation.order = 'YXZ'; scena.add(camera); scena.fog = new THREE.Fog(0xe4e6dc, 90, 460); adatta();
+  rend = new THREE.WebGLRenderer({ canvas: $('scena'), antialias: true, stencil: true, powerPreference: 'high-performance' }); scena = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, 0.08, 700); camera.rotation.order = 'YXZ'; scena.add(camera); scena.fog = new THREE.Fog(0xe4e6dc, 90, 460); adatta();
   for (const k of NOMI_TRAME) { TRAMA[k] = RICETTE[k](); await passo('Dipingo soffitti e pareti'); }
   preparaPrimitive(); preparaMateriali(); MAT.ombra = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }); MAT.stella = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a'), depthWrite: false }); MAT.stellaVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff'), depthWrite: false, opacity: 0.45 }); MAT.stellaVideo = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a', true), depthWrite: false }); MAT.stellaVideoVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff', true), depthWrite: false, opacity: 0.6 });
   luci.emi = new THREE.HemisphereLight(0xfff6e4, 0xb79c74, 1.9); sole = new THREE.DirectionalLight(0xfff0cc, 1.8); sole.position.set(-40, 70, 55); lampada = new THREE.PointLight(0xffc987, 34, 26, 1.6); scena.add(luci.emi, sole, lampada);
@@ -484,7 +484,7 @@ async function costruisci() {
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
   { const g = new THREE.Group(); scena.remove(GRUPPI.galleria); g.add(GRUPPI.galleria); GRUPPI.galleria = g; scena.add(g); }
-  riflessi(); await passo('Accendo le candele'); impostaGrafica(GRAFICA.bella); $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); if (BE.gruppo) fotografaGalleria(); }, 50));
+  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); impostaGrafica(GRAFICA.bella); $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); if (BE.gruppo) fotografaGalleria(); }, 50));
   await passo(); barra.style.width = '100%';
 }
 // un'unica fotografia a 360 gradi della Galleria fa da riflesso per specchi e dorature
@@ -518,7 +518,7 @@ function fotogramma(dt) {
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : 0) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
-  vita(dt);
+  vita(dt); passoIo(dt);
   rend.render(scena, camera);
 }
 function ciclo(t) {
