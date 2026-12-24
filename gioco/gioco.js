@@ -216,14 +216,20 @@ const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Mat
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><div class="opz">
   <button data-m="musica">Musica e suoni: ${st.opz.musica ? 'accesi' : 'spenti'}</button><button data-m="sens">Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
-  <button data-m="aiuto">Come si gioca</button><button data-m="copia">Copia di sicurezza dei progressi</button><button data-m="casa">Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">Installa sul telefono</button>' : ''}<button data-m="nuova">Ricomincia da capo</button></div>${CHIUDI}`, b => {
+  <button data-m="aiuto">Come si gioca</button><button data-m="copia">Copia di sicurezza dei progressi</button><button data-m="casa">Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">Installa sul telefono</button>' : ''}<button data-m="nuova">Ricomincia da capo</button><button data-m="esci">Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m;
     if (m === 'musica') { st.opz.musica = !st.opz.musica; SUONI.imposta(st.opz.musica); salva(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
+    if (m === 'esci') lasciaGioco();
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
     if (m === 'casa') { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
     if (m === 'nuova') pannello(`<h2>Ricominciare da capo?</h2><p>Perdi ${st.punti} punti, il grado di ${GRADI[gradoDi(st.punti)][0]} e tutte le scoperte. Non si può annullare.</p><div class="opz"><button data-si="1" style="background:var(--rosso)">Cancella e ricomincia</button>${CHIUDI}</div>`, q => q.dataset.si && (mettiDaParte(), st = Object.assign(nuovoStato(st.nome), { opz: st.opz }), inizia(true)));
   });
+}
+// Salva, ferma tutto e chiude. Se il telefono non lascia chiudere l'app da qui, resta la schermata iniziale e basta un Indietro.
+function lasciaGioco() {
+  salva(); if (altrove) return; chiudi(); ferma(); modo = 'titolo'; faro.visible = false; $('hud').hidden = true; $('titolo').hidden = false; if (SUONI.ctx) SUONI.ctx.suspend();
+  schermataIniziale(st); $('salvata').textContent = `${erroreSalva ? 'Attenzione: il telefono non ha salvato gli ultimi progressi.' : 'Partita salvata.'} Per chiudere il gioco, torna indietro con il tasto o il gesto del telefono.`; $('salvata').hidden = false; window.close(); setTimeout(() => { if (modo === 'titolo') history.back(); }, 300);
 }
 function aiuto() {
   pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
@@ -492,7 +498,7 @@ function comandi() {
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && st.opz.musica) SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && st.opz.musica && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
   addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
@@ -514,12 +520,17 @@ function inizia(nuova) {
   preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
+let conferma = true; // la prima partita non chiede conferma, le altre si'
+function schermataIniziale(s) {
+  $('salvata').hidden = true; conferma = !s; if (!s) return;
+  $('bContinua').hidden = false; $('bContinua').textContent = `Continua: ${s.nome}, ${GRADI[gradoDi(s.punti)][0]}`; $('bNuova').classList.remove('forte'); $('bNuova').textContent = 'Nuova partita'; $('lNome').hidden = true;
+}
 async function avvia() {
   try { await costruisci(); } catch (e) { console.error(e); $('stato').textContent = 'Il telefono non riesce ad avviare la grafica 3D. Chiudi le altre app e ricarica la pagina.'; return; }
   comandi(); comandiBallo(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false;
-  if (s) { st = s; $('bContinua').hidden = false; $('bContinua').textContent = `Continua: ${s.nome}, ${GRADI[gradoDi(s.punti)][0]}`; $('bNuova').classList.remove('forte'); $('bNuova').textContent = 'Nuova partita'; $('lNome').hidden = true; }
+  if (s) st = s; schermataIniziale(s);
   const entra = nuova => { history.pushState(1, ''); if (nuova) { mettiDaParte(); st = nuovoStato($('nome').value.trim()); } else { mia = crudo(); st = leggi() || st; } inizia(nuova); };
-  let conferma = !s; $('bContinua').onclick = () => entra(false); $('bInstalla').onclick = chiediInstalla;
+  $('bContinua').onclick = () => entra(false); $('bInstalla').onclick = chiediInstalla;
   let armatoA = 0; $('bNuova').onclick = e => { if (!conferma) { conferma = true; armatoA = e.timeStamp; $('lNome').hidden = false; $('bNuova').textContent = 'Cancella la vecchia partita e inizia'; return; } if (e.timeStamp - armatoA > 900) entra(true); };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e));
