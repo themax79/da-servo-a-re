@@ -45,7 +45,7 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/sw.js` | uso senza rete |
 
 A ogni modifica dei file in `gioco/` va aumentato il numero di `VERSIONE` in
-`gioco/sw.js`, altrimenti i telefoni continuano a usare la versione vecchia.
+`gioco/sw.js` e di `VERSIONE_GIOCO` in `gioco/gioco.js`, altrimenti i telefoni continuano a usare la versione vecchia.
 
 ## Licenze di terzi
 

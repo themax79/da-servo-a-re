@@ -213,18 +213,27 @@ function apriVideo(d, pagina) {
   $('pannello').className = 'conVideo'; SUONI.silenzio(rete);
 }
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
+// ---------------- Versione ----------------
+const VERSIONE_GIOCO = 6; // lo stesso numero di VERSIONE in sw.js
+let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
+function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
+async function controllaVersione() {
+  if (nuovaPronta) return mostraVersione(''); mostraVersione('Controllo se ce n\'è una più nuova.');
+  try { const r = await navigator.serviceWorker.getRegistration(); if (!r) return mostraVersione(''); await r.update(); mostraVersione(r.installing || r.waiting ? 'Sto scaricando quella più nuova.' : 'È la più recente.'); } catch (e) { mostraVersione('Serve internet per sapere se è la più recente.'); }
+}
 function apriMenu() {
-  pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><div class="opz">
+  pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>Aggiorna adesso</button>
   <button data-m="musica">Musica e suoni: ${st.opz.musica ? 'accesi' : 'spenti'}</button><button data-m="sens">Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">Come si gioca</button><button data-m="copia">Copia di sicurezza dei progressi</button><button data-m="casa">Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">Installa sul telefono</button>' : ''}<button data-m="nuova">Ricomincia da capo</button><button data-m="esci">Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m;
     if (m === 'musica') { st.opz.musica = !st.opz.musica; SUONI.imposta(st.opz.musica); salva(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
-    if (m === 'esci') lasciaGioco();
+    if (m === 'esci') lasciaGioco(); if (m === 'aggiorna') { salva(); location.reload(); }
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
     if (m === 'casa') { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
     if (m === 'nuova') pannello(`<h2>Ricominciare da capo?</h2><p>Perdi ${st.punti} punti, il grado di ${GRADI[gradoDi(st.punti)][0]} e tutte le scoperte. Non si può annullare.</p><div class="opz"><button data-si="1" style="background:var(--rosso)">Cancella e ricomincia</button>${CHIUDI}</div>`, q => q.dataset.si && (mettiDaParte(), st = Object.assign(nuovoStato(st.nome), { opz: st.opz }), inizia(true)));
   });
+  controllaVersione();
 }
 // Salva, ferma tutto e chiude. Se il telefono non lascia chiudere l'app da qui, resta la schermata iniziale e basta un Indietro.
 function lasciaGioco() {
@@ -533,6 +542,6 @@ async function avvia() {
   $('bContinua').onclick = () => entra(false); $('bInstalla').onclick = chiediInstalla;
   let armatoA = 0; $('bNuova').onclick = e => { if (!conferma) { conferma = true; armatoA = e.timeStamp; $('lNome').hidden = false; $('bNuova').textContent = 'Cancella la vecchia partita e inizia'; return; } if (e.timeStamp - armatoA > 900) entra(true); };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e));
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e)); }
 }
 avvia();
