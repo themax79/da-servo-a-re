@@ -38,12 +38,12 @@ function scriviVR(m, righe, stile = {}) { // righe: [testo, corpo, colore]
 function corredoVR() {
   const carro = new THREE.Group(), corpo = new THREE.Group(), q = { carro, corpo, mani: [] }, piatto = (col, o) => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthTest: false, depthWrite: false, fog: false, ...o })); carro.add(corpo);
   for (let i = 0; i < 2; i++) {
-    const m = rend.xr.getController(i), g = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), new THREE.MeshLambertMaterial({ color: 0xfaf6ee })), p = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.09, 14), new THREE.MeshLambertMaterial({ color: 0x23408f })); g.scale.set(1, 0.75, 1.5); p.rotation.x = S / 2; p.position.z = 0.085;
+    const m = rend.xr.getController(i), g = tuaMano(1, [0.12, 1.75]), p = tuaMano(-1, [0.12, 1.75]); g.position.set(0, -0.012, 0.1); p.position.copy(g.position);
     const raggio = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, -0.06), V(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xf0c65c, transparent: true, opacity: 0.45, fog: false }));
     const punto = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, fog: false })); punto.renderOrder = 70; punto.visible = false;
     const ev = piatto(0xffffff, { opacity: 0.22 }); ev.renderOrder = 63; ev.visible = false;
     m.add(g, p, raggio); const mano = { m, raggio, punto, ev, src: null, mira: null, ui: null }; q.mani.push(mano); carro.add(m);
-    m.addEventListener('connected', e => { mano.src = e.data; }); m.addEventListener('disconnected', () => { mano.src = mano.mira = mano.ui = null; }); m.addEventListener('select', () => VR.attiva && grillettoVR(mano));
+    m.addEventListener('connected', e => { mano.src = e.data; g.visible = e.data.handedness !== 'right'; p.visible = !g.visible; }); m.addEventListener('disconnected', () => { mano.src = mano.mira = mano.ui = null; }); m.addEventListener('select', () => VR.attiva && grillettoVR(mano));
   }
   // camminando con la levetta il bordo della vista si scurisce: aiuta contro la nausea
   const tex = tela(256, 256, g => { const k = g.createRadialGradient(128, 128, 34, 128, 128, 82); k.addColorStop(0, 'rgba(6,8,20,0)'); k.addColorStop(1, 'rgba(6,8,20,1)'); g.fillStyle = k; g.fillRect(0, 0, 256, 256); }, { fermo: true });
@@ -95,8 +95,8 @@ function guidaVR() {
   pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni premuta l'impugnatura per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function menuVR() {
-  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
-    const k = b.dataset.q; if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
+  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
+    const k = b.dataset.q; if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { impostaGrafica(!GRAFICA.bella); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
     if (k === 'musica' || k === 'suoni') { o[k] = !o[k]; SUONI.imposta(o.musica, o.suoni); salva(); menuVR(); }
   });
 }
@@ -148,7 +148,7 @@ function colpoVR(v) {
 const vrGira = (r, x, z) => [x * Math.cos(r) + z * Math.sin(r), -x * Math.sin(r) + z * Math.cos(r)], vrAngolo = a => Math.atan2(Math.sin(a), Math.cos(a));
 function cicloVR(t, frame) {
   const a = VR.attiva, q = VR.corredo; if (!a || !frame) return; const rs = rend.xr.getReferenceSpace(), pv = rs && frame.getViewerPose(rs); if (!pv) return;
-  const ms = a.t ? t - a.t : 14, dt = Math.min(0.1, Math.max(0, ms / 1000)); a.t = t; a.n++; a.tn += ms; if (a.tn > 1000) { a.fps = Math.round(a.n * 1000 / a.tn); if (a.s.visibilityState === 'visible') a.medie.push(a.fps); if (a.medie.length > 600) a.medie.shift(); a.n = a.tn = 0; }
+  const ms = a.t ? t - a.t : 14, dt = Math.min(0.1, Math.max(0, ms / 1000)); a.t = t; a.n++; a.tn += ms; if (a.tn > 1000) { a.fps = Math.round(a.n * 1000 / a.tn); if (a.s.visibilityState === 'visible') { a.medie.push(a.fps); a.lente = a.fps < 58 ? (a.lente || 0) + 1 : 0; if (a.lente > 6 && GRAFICA.bella) { a.lente = 0; troppoLento(); } } if (a.medie.length > 600) a.medie.shift(); a.n = a.tn = 0; }
   tempoTot += dt; VR.coda.splice(0).forEach(f => f(t)); const p = pv.transform.position, o = pv.transform.orientation, carro = q.carro;
   vrA.set(0, 0, -1).applyQuaternion(vrQ.set(o.x, o.y, o.z, o.w)); if (Math.hypot(vrA.x, vrA.z) > 0.25) a.sguardo = Math.atan2(-vrA.x, -vrA.z); const locale = a.sguardo || 0;
   if (a.g && Math.hypot(G.x - a.g[0], G.z - a.g[1]) > 0.02) a.allinea = true; // il gioco ha spostato il giocatore

@@ -31,7 +31,7 @@ class Lotto {
   _b(mat) { return this.m[mat] || (this.m[mat] = { p: [], n: [], u: [], c: [] }); }
   add(mat, geo, col, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) {
     const T = new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(...s)).premultiply(this.base);
-    const N = new THREE.Matrix3().getNormalMatrix(T), b = this._b(mat), g = PR[geo], c = new THREE.Color(col), v = V(0, 0, 0);
+    const N = new THREE.Matrix3().getNormalMatrix(T), b = this._b(mat), g = (this.fine && PR[geo + 'F']) || PR[geo], c = new THREE.Color(col), v = V(0, 0, 0);
     const P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(T); b.p.push(v.x, v.y, v.z);
@@ -51,13 +51,13 @@ class Lotto {
     for (const [q, u, w] of t) { B.p.push(q.x, q.y, q.z); B.n.push(n.x, n.y, n.z); B.u.push(u, w); B.c.push(k.r, k.g, k.b); }
   }
   qui(x, y, z, ry, f) { const prima = this.base.clone(); this.base.multiply(new THREE.Matrix4().makeRotationY(ry || 0).setPosition(x, y, z)); f(this); this.base.copy(prima); }
-  gruppo() {
+  gruppo(serie = '') { // con b.ix i vertici in comune si contano una volta sola
     const G = new THREE.Group();
     for (const k in this.m) {
       const b = this.m[k], g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
-      const m = new THREE.Mesh(g, MAT[k]); m.matrixAutoUpdate = false; G.add(m);
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); if (b.ix) g.setIndex(b.ix);
+      const m = new THREE.Mesh(g, MAT[serie + k] || MAT[k]); m.matrixAutoUpdate = false; G.add(m);
     }
     this.m = {};
     return G;
@@ -281,8 +281,8 @@ const A = {
 function specchioArco(L, l, u, y, w, h, soloSopra = 0) {
   const d = 0.19, R = w / 2, yA = y + h - R, y0 = y + soloSopra;
   L.quad('specchio', pt(l, u - R, y0, d), pt(l, u + R, y0, d), pt(l, u + R, yA, d), pt(l, u - R, yA, d));
-  for (let i = 0; i < 10; i++) { const a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10; L.quad('specchio', pt(l, u, yA, d), pt(l, u + Math.cos(a) * R, yA + Math.sin(a) * R, d), pt(l, u + Math.cos(b) * R, yA + Math.sin(b) * R, d), pt(l, u, yA, d)); L.add('oro', 'box', OROC, pt(l, u + Math.cos((a + b) / 2) * R, yA + Math.sin((a + b) / 2) * R, d), [0.12, 0.42, 0.12], [l.nx ? (l.nx > 0 ? 1 : -1) * -((a + b) / 2) : 0, 0, 0]); }
-  graticcio(L, l, u, y0, yA, w, d);
+  for (let i = 0; i < 10; i++) { const a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10; L.quad('specchio', pt(l, u, yA, d), pt(l, u + Math.cos(a) * R, yA + Math.sin(a) * R, d), pt(l, u + Math.cos(b) * R, yA + Math.sin(b) * R, d), pt(l, u, yA, d)); if (!L.fine) L.add('oro', 'box', OROC, pt(l, u + Math.cos((a + b) / 2) * R, yA + Math.sin((a + b) / 2) * R, d), [0.12, 0.42, 0.12], [l.nx ? (l.nx > 0 ? 1 : -1) * -((a + b) / 2) : 0, 0, 0]); }
+  if (L.fine) PEZZI.arco(L, l, u, yA, R, d); graticcio(L, l, u, y0, yA, w, d);
 }
 function graticcio(L, l, u, y0, y1, w, d) {
   const X = !!l.dx, R = w / 2;
@@ -303,10 +303,10 @@ const ARREDI = {
       const z = 2.1 + k * 4.2; if (Math.abs(z) > 29) continue;
       for (const l of [E, O]) {
         const u = suLato(l, 0, z);
-        L.add('tinta', 'box', 0x8c4a40, pt(l, u, y + 3.3, 0.22), [0.18, 5.8, 0.95]); L.add('oro', 'box', OROC, pt(l, u, y + 6.35, 0.25), [0.26, 0.5, 1.1]); L.add('oro', 'box', OROC, pt(l, u, y + 0.25, 0.25), [0.26, 0.4, 1.1]);
+        if (!L.fine) { L.add('tinta', 'box', 0x8c4a40, pt(l, u, y + 3.3, 0.22), [0.18, 5.8, 0.95]); L.add('oro', 'box', OROC, pt(l, u, y + 6.35, 0.25), [0.26, 0.5, 1.1]); L.add('oro', 'box', OROC, pt(l, u, y + 0.25, 0.25), [0.26, 0.4, 1.1]); }
         L.add('oro', 'sfera', OROC, pt(l, u, y + 6.4, 0.36), [0.14, 0.2, 0.2]);
         const [X, , Z] = pt(l, u, 0, 1.05);
-        if (k % 2) A.torciera(L, X, y, Z); else A.busto(L, pt(l, u, 0, 0.75)[0], y, Z, rotLato(l));
+        if (k % 2) A.torciera(L, X, y, Z); else if (!L.fine) A.busto(L, pt(l, u, 0, 0.75)[0], y, Z, rotLato(l));
       }
     }
     for (let i = -3; i <= 3; i++) for (const x of [-23, -19]) A.lampadario(L, x, y + 5.4, i * 8, 1.35, 3.6);
@@ -519,37 +519,3 @@ function costruisciPorta(p) {
 function muoviPorta(p, a) { p.apertura = a; if (p.fondo) p.fondo.visible = a === 0; const t = a * a * (3 - 2 * a); for (const q of p.ante) q.o.rotation.y = q.s * t * 1.75 * (p.seg ? 1 : p.verso || 1); }
 
 // ---- Persone ----
-function persona(o) {
-  const L = new Lotto(), G = new THREE.Group(), donna = o.donna, pelle = o.pelle || 0xf0c6a2, c1 = o.abito, c2 = o.dettagli || OROC, T = (g, c, p, s, r) => L.add('tinta', g, c, p, s, r), O = (g, p, s, r) => L.add('oro', g, c2, p, s, r);
-  const cap = o.capelli === undefined ? 0x3a2414 : o.capelli;
-  if (donna) {
-    T('veste', c1, [0, 0, 0], [1.02, 1.12, 0.96]); T('cono', o.sotto || 0xf3ead8, [0, 0.52, 0.17], [0.3, 1.06, 0.3]); O('toro', [0, 0.06, 0], [0.51, 0.9, 0.48]);
-    T('tronco', c1, [0, 1.2, 0], [0.19, 0.34, 0.15], [Math.PI, 0, 0]); T('sfera', c1, [0, 1.36, 0], [0.21, 0.1, 0.15]); T('cono', o.sotto || 0xf3ead8, [0, 1.2, 0.1], [0.1, 0.34, 0.07], [Math.PI, 0, 0]); T('sfera', pelle, [0, 1.42, 0.03], [0.17, 0.07, 0.12]); T('toro', 0xfaf6ee, [0, 1.41, 0.01], [0.17, 0.9, 0.13]);
-    for (const k of [-1, 1]) { T('sfera', c1, [k * 0.25, 1.3, 0], [0.095, 0.15, 0.1]); T('asta', c1, [k * 0.28, 1.14, 0.05], [0.062, 0.24, 0.062], [-0.4, 0, k * 0.1]); T('cono', 0xfaf6ee, [k * 0.28, 1.02, 0.11], [0.1, 0.13, 0.1]); T('asta', pelle, [k * 0.2, 0.98, 0.2], [0.036, 0.24, 0.036], [1.35, 0, k * 0.8]); T('palla', pelle, [k * 0.09, 0.99, 0.26], [0.045, 0.045, 0.05]); }
-  } else {
-    for (const k of [-1, 1]) { T('box', 0x1c1613, [k * 0.1, 0.05, 0.05], [0.1, 0.09, 0.27]); T('box', 0xb3202f, [k * 0.1, 0.03, -0.06], [0.09, 0.06, 0.07]); O('box', [k * 0.1, 0.1, 0.12], [0.08, 0.04, 0.04]); T('tronco', o.calze || 0xf5efe2, [k * 0.1, 0.32, 0], [0.075, 0.46, 0.08], [Math.PI, 0, 0]); T('tronco', o.brache || c1, [k * 0.1, 0.62, 0], [0.11, 0.3, 0.12], [Math.PI, 0, 0]); }
-    T('veste', c1, [0, 0.52, 0], [0.62, 0.62, 0.52]); T('tronco', c1, [0, 1.17, 0], [0.24, 0.5, 0.16], [Math.PI, 0, 0]); T('sfera', c1, [0, 1.4, 0], [0.25, 0.08, 0.15]); T('box', o.gile || 0xf3ead8, [0, 1.05, 0.15], [0.13, 0.62, 0.06], [-0.07, 0, 0]);
-    for (const k of [-1, 1]) { O('box', [k * 0.085, 1.02, 0.175], [0.022, 0.7, 0.03], [-0.07, 0, 0]); T('asta', c1, [k * 0.28, 1.22, 0.01], [0.075, 0.38, 0.08], [-0.15, 0, k * 0.18]); T('asta', c1, [k * 0.31, 1, 0.1], [0.07, 0.26, 0.07], [-0.95, 0, -k * 0.1]); O('cil', [k * 0.3, 0.95, 0.19], [0.085, 0.07, 0.085], [-0.95, 0, 0]); T('cono', 0xfaf6ee, [k * 0.29, 0.92, 0.25], [0.075, 0.09, 0.075], [-0.95, 0, 0]); T('palla', pelle, [k * 0.28, 0.9, 0.31], [0.048, 0.045, 0.06]); }
-    for (let i = 0; i < 5; i++) O('palla', [0.11, 0.78 + i * 0.12, 0.2 - i * 0.004], [0.018, 0.018, 0.018]); T('box', 0xfaf6ee, [0, 1.35, 0.15], [0.12, 0.2, 0.05], [-0.1, 0, 0]);
-    if (o.grembiule) T('box', 0xf5f0e4, [0, 0.8, 0.27], [0.4, 0.75, 0.03], [-0.16, 0, 0]);
-    if (o.mantello) { T('cono', 0x23408f, [0, 0.78, -0.24], [0.44, 1.5, 0.22]); T('sfera', 0xf8f5ec, [0, 1.4, -0.02], [0.33, 0.13, 0.22]); for (let i = 0; i < 9; i++) T('palla', 0x15100c, [Math.cos(i * 0.7) * 0.29, 1.39, Math.sin(i * 0.7) * 0.19], [0.016, 0.03, 0.016]); for (let i = 0; i < 10; i++) O('palla', [Math.cos(3.4 + i * 0.27) * (0.3 + i % 3 * 0.05), 1.1 - i % 3 * 0.35, -0.24 - i % 3 * 0.09], [0.03, 0.05, 0.02]); }
-    if (o.fascia) T('box', o.fascia, [0, 1.12, 0.17], [0.08, 0.7, 0.05], [-0.06, 0, 0.62]);
-  }
-  // testa
-  T('asta', pelle, [0, 1.48, 0], [0.055, 0.14, 0.055]); T('sfera', pelle, [0, 1.63, 0.015], [0.098, 0.13, 0.11]); T('sfera', pelle, [0, 1.565, 0.05], [0.062, 0.05, 0.06]); T('cono', pelle, [0, 1.625, 0.128], [0.017, 0.06, 0.028]);
-  for (const k of [-1, 1]) { T('palla', 0xffffff, [k * 0.038, 1.652, 0.105], [0.019, 0.012, 0.014]); T('palla', o.occhi || 0x33241a, [k * 0.038, 1.652, 0.117], [0.0095, 0.0105, 0.008]); T('box', donna ? 0x5a3a22 : cap > 0xb0a090 ? 0x7a6a58 : cap, [k * 0.04, 1.682, 0.114], [0.04, 0.008, 0.012], [0, 0, -k * 0.12]); T('palla', 0xe08f80, [k * 0.058, 1.61, 0.09], [0.022, 0.016, 0.016]); }
-  T('palla', 0xb23a3a, [0, 1.578, 0.112], [0.026, 0.0085, 0.012]);
-  if (o.baffi) T('box', cap, [0, 1.592, 0.12], [0.055, 0.008, 0.01]);
-  if (donna) { for (let i = 0; i < 11; i++) { const a = Math.PI * i / 10; T('palla', cap, [Math.cos(a) * 0.1, 1.67 + Math.sin(a) * 0.1, -0.01], [0.05, 0.055, 0.07]); } T('sfera', cap, [0, 1.66, -0.06], [0.1, 0.12, 0.08]); if (o.cuffia) T('sfera', 0xfaf6ee, [0, 1.7, -0.04], [0.125, 0.12, 0.12]); else { for (let i = 0; i < 5; i++) T('box', i % 2 ? c1 : 0xfaf6ee, [(i - 2) * 0.03, 1.86 - Math.abs(i - 2) * 0.02, 0.01], [0.03, 0.2, 0.025], [-0.15, 0, -(i - 2) * 0.14]); for (const k of [-1, 1]) T('sfera', cap, [k * 0.1, 1.5, 0], [0.035, 0.1, 0.04]); O('palla', [0, 1.4, 0.15], [0.02, 0.02, 0.015]); } }
-  else if (o.cuoco) { T('cil', 0xfaf6ee, [0, 1.76, -0.01], [0.11, 0.09, 0.12]); T('sfera', 0xfaf6ee, [0, 1.85, -0.02], [0.15, 0.09, 0.15]); T('sfera', cap, [0, 1.65, -0.045], [0.1, 0.11, 0.09]); }
-  else if (o.corti) T('sfera', cap, [0, 1.675, -0.03], [0.108, 0.11, 0.11]);
-  else { const g = o.grande ? 1.2 : 1; for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8; T('palla', cap, [Math.cos(a) * 0.108 * g, 1.69 + Math.sin(a) * 0.09 * g, 0.012], [0.056 * g, 0.056 * g, 0.075]); } T('sfera', cap, [0, 1.64, -0.07], [0.13 * g, 0.16 * g, 0.09]); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) T('palla', cap, [k * (0.125 + (i % 2) * 0.02) * g, 1.62 - i * 0.065 * g, 0.01 + (i % 2) * 0.03], [0.055 * g, 0.058 * g, 0.066]); T('sfera', cap, [0, 1.45, -0.12], [0.17 * g, 0.18 * g, 0.07]); }
-  if (o.cappello) { T('cil', o.cappello, [0, 1.79, 0], [0.24, 0.025, 0.24]); T('cil', o.cappello, [0, 1.85, 0], [0.12, 0.12, 0.13]); O('toro', [0, 1.8, 0], [0.24, 0.4, 0.24]); for (let i = 0; i < 4; i++) T('palla', o.piuma || 0xffffff, [-0.14 + i * 0.03, 1.87 + i * 0.02, -0.02 - i * 0.05], [0.06, 0.05, 0.07]); }
-  if (o.corona) { L.add('oro', 'cil', OROC, [0, 1.81, 0], [0.12, 0.07, 0.125]); for (let i = 0; i < 8; i++) { const a = i * 0.785; L.add('oro', 'cono', OROC, [Math.cos(a) * 0.12, 1.89, Math.sin(a) * 0.12], [0.026, 0.12, 0.026]); L.add('tinta', 'palla', i % 2 ? 0xb3202f : 0x2c5aa0, [Math.cos(a) * 0.125, 1.81, Math.sin(a) * 0.13], [0.016, 0.016, 0.016]); } }
-  if (o.alabarda) { T('asta', LEGNO, [0.36, 1.1, 0.3], [0.018, 2.2, 0.018]); L.add('oro', 'cono', 0xd9dde2, [0.36, 2.35, 0.3], [0.05, 0.4, 0.02]); L.add('oro', 'box', 0xd9dde2, [0.44, 2.12, 0.3], [0.16, 0.18, 0.015]); }
-  if (o.bastone) { T('asta', LEGNO, [0.3, 0.62, 0.36], [0.014, 1.25, 0.014]); O('palla', [0.3, 1.26, 0.36], [0.03, 0.03, 0.03]); }
-  const corpo = L.gruppo(); corpo.scale.setScalar(o.scala || 1); G.add(corpo);
-  const ombra = new THREE.Mesh(new THREE.CircleGeometry(0.5, 18).rotateX(-Math.PI / 2), MAT.ombra); ombra.position.y = 0.04; G.add(ombra);
-  G.userData.corpo = corpo;
-  return G;
-}

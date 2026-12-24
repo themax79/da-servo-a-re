@@ -4,8 +4,8 @@ const rnd = (a = 1, b) => { seme = (seme * 16807) % 2147483647; const v = seme /
 
 function tela(w, h, disegna, opz = {}) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  disegna(c.getContext('2d', { willReadFrequently: true }), w, h); // in memoria normale: Android svuota quella grafica quando il gioco e' in secondo piano
+  const k = tela.scala || 1, g = c.getContext('2d', { willReadFrequently: true }); c.width = w * k; c.height = h * k; if (k !== 1) g.scale(k, k);
+  disegna(g, w, h); // in memoria normale: Android svuota quella grafica quando il gioco e' in secondo piano
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = opz.fermo ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;

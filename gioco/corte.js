@@ -83,7 +83,7 @@ function passoVerso(o, vel, dt) {
   const q = o.via[0], d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= vel * dt) { o.x = q.x; o.z = q.z; o.via.shift(); } else { o.x += (q.x - o.x) / d * vel * dt; o.z += (q.z - o.z) / d * vel * dt; o.ry = Math.atan2(q.x - o.x, q.z - o.z); } return true;
 }
 const girovaghi = () => [...ronda, ...(ladro ? [ladro] : []), ...(attore && attore.via ? [attore] : [])]; // aprono le porte anche loro
-function smonta(g) { g.traverse(o => o.geometry && o.geometry.dispose()); scena.remove(g); }
+function smonta(g) { smontaFigura(g); g.traverse(o => o.geometry && o.geometry.dispose()); scena.remove(g); }
 
 // ---------------- Guardie ----------------
 const RONDE = [[[-12, -37], [39, -37]], [[1, 10], [41, -9]], [[47, -12], [87, 12]], [[-13, 37.4], [26, 37.4]]], ronda = [];
@@ -120,7 +120,7 @@ const COVI = [[-21, -36], [-1, -37.5], [30, -37], [-10, 37.5], [12, 38.5], [-21,
 function creaLadro(tipo, missione) {
   const vicini = tipo === 'borsa' ? 12 : 22, posti = COVI.filter(([x, z]) => { const r = stanzaIn(x, z); if (r === stanzaOra || gruppoVisibile(r) || !puoStare(x, z)) return false; const q = percorso(G.x, G.z, x, z, new Set()); return q && q.dist > vicini && q.dist < 95; });
   if (!posti.length) return; const [x, z] = posti[Math.floor(Math.random() * posti.length)];
-  const g = persona({ abito: missione ? 0x3a2c3c : 0x2e2a26, brache: 0x1c1a18, corti: true, capelli: 0x15100c, calze: 0x3a342c, cappello: 0x15100c, piuma: 0x3a342c, gile: 0x3a342c, dettagli: 0x6b5a3a }), L = new Lotto(); L.add('tinta', 'sfera', 0x8a6a3c, [-0.1, 1.15, -0.32], [0.26, 0.32, 0.22]); L.add('tinta', 'asta', 0x5a4426, [0.02, 1.42, -0.22], [0.05, 0.14, 0.05]); L.add('tinta', 'box', 0x15100c, [0, 1.6, 0.1], [0.17, 0.06, 0.06]); g.userData.corpo.add(L.gruppo()); scena.add(g);
+  const g = persona({ abito: missione ? 0x3a2c3c : 0x2e2a26, brache: 0x1c1a18, corti: true, capelli: 0x15100c, calze: 0x3a342c, cappello: 0x15100c, piuma: 0x3a342c, gile: 0x3a342c, dettagli: 0x6b5a3a, maschera: true, sacco: true }); scena.add(g);
   ladro = { g, x, z, ry: 0, tappe: [], via: [], stato: tipo === 'borsa' ? 'insegue' : 'fuga', eta: 0, missione, vel: missione ? 3.6 : 3.3 };
   if (ladro.stato === 'fuga') { fuggi(); avviso(missione ? 'Eccolo! Il complice sta scappando' : "Al ladro! Qualcuno scappa con l'argenteria", 'male'); } else avviso('Un borseggiatore punta a quello che porti: fermalo prima che ti tocchi', 'male');
   SUONI.effetto('male');
@@ -188,7 +188,7 @@ function rispondi(id) {
   const oro = q > 0.45 && q < 0.85; b.voto += oro ? 2 : 1; $('bEsito').textContent = oro ? 'Perfetto!' : 'Bene, ma troppo presto'; if (!oro && q >= 0.85) $('bEsito').textContent = 'Bene, ma un po\' tardi'; b.mossa = { id, t: 0, d: 1.3, a0: b.ang };
 }
 function passoBallo(dt) {
-  const b = ballo; b.t += dt; stanzaOra = STANZE.galleria;
+  const b = ballo; b.t += dt; b.dtFigure = dt; stanzaOra = STANZE.galleria;
   while (b.t > b.prossima) { // il minuetto segue il ballo, non l'orologio
     if (SUONI.ctx && SUONI.acceso && SUONI.ctx.state === 'running') { const n = b.nota % 24, t = SUONI.ctx.currentTime + 0.02, B = BASSI[Math.floor(n / 3)]; if (MELODIA[n]) SUONI.tenuta(MELODIA[n], t, BATTUTA * 0.9, 0.05, { attacco: 0.03, taglio: 3400, vibra: 10 }); if (n % 3 === 0) { for (const u of [12, 16, 19]) SUONI.tenuta(B + u, t, BATTUTA * 2.9, 0.018, { attacco: 0.1, taglio: 1700, scorda: 9 }); if (b.nota >= 24) SUONI.colpo('cassa', t, 0.12); } else if (b.nota >= 24) SUONI.colpo('piatto', t, 0.012); if (n % 3 === 0) SUONI.nota(B, t, 1.1, 0.07); else for (const u of [16, 19]) SUONI.nota(B + u, t, 0.4, 0.022); if (MELODIA[n]) SUONI.nota(MELODIA[n], t, 0.7, 0.06); if (MELODIA[n] && n % 3 === 2) SUONI.nota(MELODIA[n] - 2 + n % 2, t + BATTUTA / 2, 0.4, 0.035); }
     b.nota++; b.prossima += BATTUTA;
@@ -202,7 +202,7 @@ function passoBallo(dt) {
   const m = b.mossa; let lato = 0, giu = 0; if (m) { m.t = Math.min(1, m.t + dt / m.d); const s = Math.sin(m.t * Math.PI), e = m.t * m.t * (3 - 2 * m.t); if (m.id === 'giro') b.ang = m.a0 + e * Math.PI * 2; if (m.id === 'sinistra') lato = -s; if (m.id === 'destra') lato = s; if (m.id === 'inchino') giu = s; if (m.t >= 1) b.mossa = null; }
   b.scossa = Math.max(0, (b.scossa || 0) - dt); const fermo = !!VR.attiva, a = fermo ? 0 : b.ang + Math.sin(b.t * 0.5) * 0.12, sx = Math.sin(a), sz = Math.cos(a), px = -sz, pz = sx, trema = b.scossa * Math.sin(b.t * 40) * 0.05; // px,pz = la tua destra
   if (fermo) { if (!b.posto) { b.posto = true; G.x = PISTA.x; G.z = PISTA.z - 1.05; G.yaw = Math.PI; } } else { G.x = PISTA.x - sx * 1.05 + px * lato * 0.8; G.z = PISTA.z - sz * 1.05 + pz * lato * 0.8; G.yaw = a + Math.PI + trema; G.pitch = -0.06 - giu * 0.3; b.giu = giu * 0.22; G.passo = b.t * 5; G.ampiezza = 0.5; } // in VR chi gioca sta fermo e la dama gira: la testa ringrazia
-  const metti = (g, x, z, ry, chino) => { g.visible = true; g.position.set(x, 3 + Math.abs(Math.sin(b.t * 7.5)) * 0.03, z); g.rotation.y = ry; g.userData.corpo.rotation.x = chino * 0.4; };
+  const metti = (g, x, z, ry, chino) => { g.visible = true; g.position.set(x, 3 + Math.abs(Math.sin(b.t * 7.5)) * 0.03, z); g.rotation.y = ry; animaFigura(g, b.dtFigure, chino); };
   metti(b.partner, PISTA.x + sx * 1.35 + px * lato * 0.8, PISTA.z + sz * 1.35 + pz * lato * 0.8, a + Math.PI + (fermo ? b.ang : 0), giu);
   for (const c of b.coppie) { const w = b.t * 0.9 + c.fase, u = Math.sin(w), v = Math.cos(w), r = 0.62 + giu * 0.25; metti(c.d[0], c.x + u * r, c.z + v * r, w + Math.PI, giu); metti(c.d[1], c.x - u * r, c.z - v * r, w, giu); }
 }
