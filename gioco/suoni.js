@@ -93,6 +93,7 @@ const SUONI = {
     const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); q.buffer = b; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(1500, t); f.frequency.linearRampToValueAtTime(4200, t + 0.3); g.gain.value = 0.22;
     q.connect(f); f.connect(g); g.connect(this.uscita); q.start(t);
   },
+  abbassa(v) { if (this.ctx) this.orchestra.gain.setTargetAtTime(!this.acceso ? 0 : v ? 0.5 : 1.7, this.ctx.currentTime, v ? 0.08 : 0.5); }, // la musica si fa da parte quando qualcuno parla
   silenzio(v) { this.zitto = v; if (this.uscita) this.uscita.gain.value = v ? 0 : 0.5; }, // durante i video
   // la musica passa tutta dall'orchestra, gli effetti vanno dritti all'uscita: si spengono separatamente
   imposta(musica, effetti) { this.acceso = musica; this.effetti = effetti; if (!this.ctx) return; this.orchestra.gain.value = musica ? 1.7 : 0; if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume(); }

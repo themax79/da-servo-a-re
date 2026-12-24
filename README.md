@@ -35,6 +35,11 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/galleria.js` | pareti della Galleria degli Specchi: marmi, pilastri, archi, finestre incassate e cornicione |
 | `gioco/cornici.js` | listelli dorati delle pareti, modellati invece che dipinti |
 | `gioco/volta.js` | affreschi della volta della Galleria degli Specchi |
+| `gioco/guerra.js` | il Salone della Guerra e i bassorilievi scolpiti |
+| `gioco/natura.js` | alberi, fiori, legna, pane, armi e cose portate in mano |
+| `gioco/stoviglie.js`, `cibi.js`, `mobilia.js`, `strumenti.js` | piatti e pentole, cibi e vassoi, mobili di cucina e della servitu', violini e attrezzi |
+| `gioco/dialoghi.js` | sottotitoli, risposte accanto a chi parla e voci registrate |
+| `strumenti/voci.js` | raccoglie le registrazioni in `gioco/voci/` |
 | `gioco/fiamme.js` | fiamme di candele, torce e camini, disegnate dalla scheda grafica |
 | `gioco/saloni.js` | stanze rifatte sul modello di quelle vere: marmi, trofei, volte affrescate e quadri dipinti (Salone della Pace) |
 | `gioco/sale.js` | grafica bella nelle altre stanze: mobili, cornici, tende e stoffe modellati da vicino, semplici da lontano |

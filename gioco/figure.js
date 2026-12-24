@@ -401,7 +401,7 @@ function vestiDonna(L, o) {
 function arnesiF(L, o) { L.con(OS.arnese, FIN.legno, () => {
   const [x, y, z] = PRESA; // l'impugnatura: il punto chiuso tra il palmo e le dita
   if (o.bastone) { L.add('f', 'asta', 0x3a2214, [x, y - 0.475, z], [0.0105, 1.17, 0.0105]); L.con(OS.arnese, FIN.oro, () => { L.add('f', 'palla', OROC, [x, y + 0.125, z], [0.021, 0.024, 0.021]); L.add('f', 'cil', OROC, [x, y + 0.09, z], [0.0125, 0.03, 0.0125]); L.add('f', 'cil', OROC, [x, y - 1.035, z], [0.0125, 0.06, 0.0125]); }); }
-  if (o.alabarda) { L.add('f', 'asta', LEGNO, [x, y + 0.16, z], [0.0125, 2.46, 0.0125]); L.con(OS.arnese, FIN.argento, () => { L.add('f', 'cono', 0xc8ccd2, [x, y + 1.53, z], [0.03, 0.42, 0.014]); L.add('f', 'box', 0xc8ccd2, [x, y + 1.26, z + 0.066], [0.012, 0.16, 0.13]); L.add('f', 'cono', 0xc8ccd2, [x, y + 1.27, z - 0.084], [0.05, 0.12, 0.01], [-Math.PI / 2, 0, 0]); }); L.con(OS.arnese, FIN.seta, () => L.add('f', 'cono', 0x9c1c24, [x, y + 1.13, z], [0.035, 0.12, 0.035])); }
+  if (o.alabarda) { L.add('f', 'asta', LEGNO, [x, y + 0.16, z], [0.0125, 2.46, 0.0125]); L.con(OS.arnese, FIN.argento, () => { ARMI.alabarda(L, 'f', x, y + 1.33, z, 0.92); }); L.con(OS.arnese, FIN.seta, () => ARMI.nappa(L, 'f', x, y + 1.19, z, 1, 0x9c1c24)); }
 }); }
 
 // la tua mano, con polsino e manica: si vede quando porti qualcosa e sui controller della VR

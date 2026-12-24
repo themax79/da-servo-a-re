@@ -46,6 +46,7 @@ function dipingiVR(pag, el, fondo, k = 1.7) {
   pag.w = w; pag.h = h; pag.pulsanti = []; pag.barra = null; vrElemento(g, el, r.left, r.top, pag, true); pag.t.needsUpdate = true; return pag;
 }
 const fondoBlu = (g, w, h) => { vrTondo(g, 1.5, 1.5, w - 3, h - 3, 18); g.fillStyle = 'rgba(20,35,90,.97)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c9973a'; g.stroke(); };
+const fondoFrase = (g, w, h) => { vrTondo(g, 0, 0, w, h, 16); g.fillStyle = 'rgba(8,14,40,.74)'; g.fill(); };
 const fondoCarta = destra => (g, w, h) => { g.fillStyle = '#f6ecd2'; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(destra ? 0 : w, 0, destra ? w : 0, 0); q.addColorStop(0, 'rgba(80,45,15,.45)'); q.addColorStop(0.06, 'rgba(80,45,15,.1)'); q.addColorStop(0.16, 'rgba(80,45,15,0)'); q.addColorStop(0.92, 'rgba(120,80,30,0)'); q.addColorStop(1, 'rgba(120,80,30,.14)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
 
 // ---------------- Il diario: un libro vero, da tenere davanti ----------------

@@ -182,7 +182,10 @@ function azioniCorte(out, p, agg) {
   if (p.t === 'origlia') agg(PUNTI[p.punto], 3.2, 'Origlia', () => origlia(p), 4);
   if (p.t === 'ballo' && dista(PISTA) < 6) out.push({ testo: 'Apri le danze', f: invita, v: -8 });
 }
-function origlia(p) { SUONI.effetto('segreto'); pannello(`<h2>Trattieni il respiro</h2>${p.scena.map(q => `<p><b>${esc(q[0])}</b><br>«${esc(q[1])}»</p>`).join('')}<button class="forte" data-ok="1">Ho sentito abbastanza</button>`, b => { if (b.dataset.ok) { chiudi(); avanti(); } }, true); }
+function origlia(p, i = 0) { // una battuta alla volta: chi si nasconde vede poco e ascolta
+  if (!i) SUONI.effetto('segreto'); const [chi, testo] = p.scena[i], ultima = i === p.scena.length - 1;
+  parlato(NASCOSTI[chi], chi, testo, risposta(ultima ? 'Ho sentito abbastanza' : 'Ascolta ancora') + (ultima ? risposta('Ripensa a tutto', 'data-da="1"', false) : ''), b => { if (b.dataset.da) return origlia(p); if (!b.dataset.ok) return; if (!ultima) return origlia(p, i + 1); chiudi(); if (passoOra() === p) avanti(); }, { blocca: true, di: null, nota: 'Trattieni il respiro' });
+}
 
 // ---------------- Il ballo ----------------
 const PISTA = { x: -21, z: 1.5 }, FIGURE = { sinistra: 'Passo a sinistra', destra: 'Passo a destra', inchino: 'Inchino', giro: 'Giro' };

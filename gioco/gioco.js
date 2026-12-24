@@ -130,7 +130,7 @@ function finestreDaSole(dt) {
 function avvioPasso() {
   const p = passoOra(); if (!p) return;
   if (p.t === 'accogli' && st.compito.passo > 0 && ospite && dista(ospite) < 6) { st.compito.segue = true; return avanti(); }
-  if (siParla(p)) { if (p.chi === 'nessuno') { tDaSola = 0; return; } const chi = p.chi.startsWith('ospite') ? ospite : GENTE[p.chi]; if (chi && dista(chi) < 5 && alPosto(p)) setTimeout(() => { if (passoOra() === p && modo === 'gioco') apriPasso(p); }, 700); }
+  if (siParla(p)) { if (p.chi === 'nessuno') { tDaSola = 0; return; } const chi = p.chi.startsWith('ospite') ? ospite : GENTE[p.chi]; if (chi && dista(chi) < 5 && alPosto(p)) { const apri = () => { if (passoOra() !== p || modo !== 'gioco') return; if (VOCI.occupata()) return void setTimeout(apri, 250); apriPasso(p); }; setTimeout(apri, 700); }; }
 }
 function fineCompito(d) {
   const c = st.compito; st.compito = null; st.fatti[d.id] = (st.fatti[d.id] || 0) + 1; st.conta++; aggiornaMano();
@@ -163,7 +163,7 @@ function oggettoGiusto(p) {
   const preso = c.zaino; const passi = trovaCompito(c.id).passi; let i = c.passo; while (i > 0 && !daCosa(passi[i], p.cosa)) i--;
   c.passo = i; c.zaino = null; c.usati = []; c.tempo += 40; aggiornaMano(); sbaglio(`Hai portato: ${preso}. Serviva: ${p.cosa}`, 10); hud(); salva(); return false;
 }
-function consegna(p) { if (!oggettoGiusto(p)) return; const n = PERSONE[p.a].nome; st.compito.zaino = null; aggiornaMano(); if (p.r) parola(n, p.r); avanti(); }
+function consegna(p) { if (!oggettoGiusto(p)) return; const n = PERSONE[p.a].nome; st.compito.zaino = null; aggiornaMano(); avanti(); if (p.r) parola(n, p.r, p.a); }
 function usa(q, p) {
   const c = st.compito; if (!oggettoGiusto(p)) return;
   c.usati.push(q); SUONI.effetto('prendi');
@@ -172,15 +172,15 @@ function usa(q, p) {
 }
 function accomoda(id) {
   const p = passoOra(); if (id !== p.stanza) { st.compito.tempo += 15; return sbaglio(`Non è la ${STANZE[id].nome} quella richiesta`, 10); }
-  parola(OSPITI[p.ospite].nome, OSPITI[p.ospite].frase); avanti();
+  const chi = p.ospite; parola(OSPITI[chi].nome, OSPITI[chi].frase, chi); avanti();
 }
 function apriDomanda(p) {
   const osp = p.chi.startsWith('ospite'), nome = p.chi === 'nessuno' ? 'Una scelta' : osp ? OSPITI[p.chi.slice(7)].nome : PERSONE[p.chi].nome;
-  pannello(`<h2>${esc(nome)}</h2><p>${esc(p.testo)}</p><div class="opz">${p.opz.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`, b => {
+  parlato(p.chi, nome, p.testo, p.opz.map((o, i) => risposta(o, `data-i="${i}"`, false)).join(''), b => {
     if (b.dataset.i === undefined) return; const giusto = +b.dataset.i === p.ok; chiudi();
     if (giusto) { SUONI.effetto('bene'); avviso(p.bene); } else sbaglio(p.male, 8);
-    if (passoOra() === p) avanti();
-  }, true);
+    if (passoOra() === p) avanti(); if (p.chi !== 'nessuno') VOCI.di(p.chi, giusto ? p.bene : p.male);
+  }, { blocca: true });
 }
 function incorona() {
   st.re = true; SUONI.effetto('grado'); hud(); salva();
@@ -207,21 +207,21 @@ function muoviOspite(dt) {
 
 // ---------------- Finestre di dialogo ----------------
 let azioneP = null, bloccato = false, apertoA = 0, fattaA = 0;
-function pannello(html, su, blocca) { libro = null; SUONI.silenzio(false); $('pannello').className = ''; $('pannello').onkeydown = null; $('pannello').removeAttribute('aria-label'); $('pannello').innerHTML = html; azioneP = su; bloccato = !!blocca; apertoA = performance.now(); $('velo').hidden = false; $('pannello').scrollTop = 0; if (modo === 'gioco') modo = 'pausa'; ferma(); $('pannello').focus({ preventScroll: true }); }
-function chiudi() { libro = null; SUONI.silenzio(false); const f = $('pannello').querySelector('iframe'); if (f) f.remove(); $('velo').hidden = true; azioneP = null; bloccato = false; if (modo === 'pausa') modo = 'gioco'; }
+function pannello(html, su, blocca) { lasciaDialogo(); libro = null; SUONI.silenzio(false); $('pannello').className = ''; $('pannello').onkeydown = null; $('pannello').removeAttribute('aria-label'); $('pannello').innerHTML = html; azioneP = su; bloccato = !!blocca; apertoA = performance.now(); $('velo').hidden = false; $('pannello').scrollTop = 0; if (modo === 'gioco') modo = 'pausa'; ferma(); $('pannello').focus({ preventScroll: true }); }
+function chiudi() { lasciaDialogo(); libro = null; SUONI.silenzio(false); const f = $('pannello').querySelector('iframe'); if (f) f.remove(); $('velo').hidden = true; azioneP = null; bloccato = false; if (modo === 'pausa') modo = 'gioco'; }
 const CHIUDI = '<button class="chiudi" data-chiudi="1">Chiudi</button>';
-function parola(nome, t) { avviso(`${nome}: «${t}»`); }
+function parola(nome, t, chi) { avviso(`${nome}: «${t}»`); if (chi) VOCI.di(chi, t); }
 function parla(id) {
-  if (GENTE[id]) parlante = { g: GENTE[id].g, fine: tempoTot + 5 };
   const p = PERSONE[id], passo = passoOra();
   if (passo && alPosto(passo)) {
     if (passo.t === 'consegna' && passo.a === id) return consegna(passo);
     if (siParla(passo) && passo.chi === id) return apriPasso(passo);
   }
-  const off = st.compito ? null : offerte()[id], frase = p.frasi[(st.conta + st.stanze.length) % p.frasi.length], testa = `<h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.ruolo)}</p>`;
+  const off = st.compito ? null : offerte()[id], frase = p.frasi[(st.conta + st.stanze.length) % p.frasi.length];
   const saluto = st.re && id !== 're' ? 'Maestà! ' : '';
-  if (off) pannello(`${testa}<p>${saluto}${esc(off.testo)}</p><p class="sotto" style="margin:0">${off.speciale ? 'Nessun limite di tempo' : `Ricompensa ${off.premio} punti. Tempo ${tempoTesto(tempoPer(off))}`}</p><div class="opz"><button class="forte" data-ok="1">${off.speciale ? 'Accetto la corona' : 'Me ne occupo io'}</button>${CHIUDI}</div>`, b => b.dataset.ok && accetta(off));
-  else pannello(`${testa}<p>${saluto}${esc(frase)}</p>${st.compito ? `<p class="sotto" style="margin:0">Hai già un compito in corso: ${esc(trovaCompito(st.compito.id).titolo)}.</p>` : ''}${CHIUDI}`);
+  const nome = p.nome.split(',')[0];
+  if (off) parlato(id, nome, saluto + off.testo, risposta(off.speciale ? 'Accetto la corona' : 'Ci penso io') + risposta('Adesso no', 'data-chiudi="1"', false), b => b.dataset.ok && accetta(off), { voce: off.testo, nota: off.speciale ? 'Nessun limite di tempo' : `Ricompensa ${off.premio} punti, tempo ${tempoTesto(tempoPer(off))}` });
+  else parlato(id, nome, saluto + frase, risposta('A presto', 'data-chiudi="1"'), null, { voce: frase, nota: st.compito ? `Hai già un compito in corso: ${esc(trovaCompito(st.compito.id).titolo)}` : esc(p.ruolo) });
 }
 function apriDettaglio(d, pagina) { // pagina: quella del diario da cui si arriva
   const nuovo = !st.dettagli.includes(d.id); if (nuovo) { st.dettagli.push(d.id); punti(5, `Hai scoperto: ${d.nome}`); aggiornaStelle(); }
@@ -239,7 +239,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.17';
+const VERSIONE_GIOCO = '1.2.18';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -250,6 +250,7 @@ const ICONE = Object.fromEntries(Object.entries({
   grafica: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16.500 9v.1',
   aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', senzaMusica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM3 3l18 18', musica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
   sguardo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', aiuto: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.800v.1', copia: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  voci: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5',
   apri: 'M3 19V5h6l2 3h10v11zM12 17v-6m-3 3 3-3 3 3',
   casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', vr: 'M3 8h18v9h-6l-1.500-2.500h-3L9 17H3zM7 5h10', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
@@ -257,10 +258,11 @@ function tornaCasa() { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compit
 function troppoLento() { impostaGrafica(false); avviso('Il gioco rallentava: ho messo la grafica leggera. Puoi cambiarla dal menu.'); }
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
-  <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
+  <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}${VR.supportata ? `<button data-m="vr">${ICONE.vr}Entra in VR</button>` : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m;
     if (m === 'musica' || m === 'suoni') { st.opz[m] = !st.opz[m]; SUONI.imposta(st.opz.musica, st.opz.suoni); if (m === 'suoni') SUONI.effetto('prendi'); salva(); apriMenu(); }
+    if (m === 'voci') { st.opz.voci = !VOCI.accese(); VOCI.scarica(); salva(); apriMenu(); }
     if (m === 'grafica') { impostaGrafica(!GRAFICA.bella); media = 16; contaF = 0; apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
     if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') { salva(); location.reload(); }
@@ -474,8 +476,8 @@ function manoCheTiene(s, dita, dove, verso, asse, presa) { // 'palmo': la cosa p
 }
 function aggiornaMano() {
   if (mano) { mano.parent.remove(mano); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
-  const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
-  ({
+  const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], vera = oggettoInMano(c, z), L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
+  if (!vera) ({
     pane() { vass(); const k = /bianco/.test(z) ? 0xe2b566 : /segale/.test(z) ? 0x7a4a22 : 0xd8923a; for (const x of [-0.08, 0.07]) t('sfera', k, [x, 0.06, 0], [0.1, 0.055, 0.075]); },
     vassoio() { vass(); if (/fagiano/.test(z)) { t('sfera', 0xa8622c, [0, 0.07, 0], [0.13, 0.075, 0.09]); t('asta', 0xa8622c, [-0.12, 0.1, 0.03], [0.018, 0.1, 0.018], [0, 0, 1]); } else if (/zuppa/.test(z)) { t('vaso', 0xf3efe4, [0, 0.01, 0], [0.24, 0.15, 0.24]); t('disco', 0x7da843, [0, 0.15, 0], [0.08, 1, 0.08]); } else { t('cil', 0xd8a04c, [0, 0.04, 0], [0.14, 0.06, 0.13]); t('disco', 0xc4622a, [0, 0.075, 0], [0.12, 1, 0.11]); } },
     bottiglia() { t('cil', /Champagne/.test(z) ? 0x3f6b3a : 0x5a1a20, [0, 0.06, 0], [0.055, 0.2, 0.055]); t('asta', 0x2f3a2c, [0, 0.21, 0], [0.02, 0.12, 0.02]); t('box', 0xf6eed8, [0, 0.06, 0.055], [0.07, 0.08, 0.005]); }, candele() { for (let i = 0; i < 7; i++) t('asta', 0xfff3d8, i < 6 ? [Math.cos(i * 1.047) * 0.0225, 0.07 + i % 3 * 0.008, Math.sin(i * 1.047) * 0.0225] : [0, 0.085, 0], [0.0112, 0.3, 0.0112]); t('cil', 0xb3202f, [0, 0.1, 0], [0.036, 0.022, 0.036]); },
@@ -485,7 +487,7 @@ function aggiornaMano() {
     stoffa() { t('box', /lana/.test(z) ? 0x7a5a3a : /parrucca/.test(z) ? 0x4a2c18 : 0x23408f, [0, 0, 0], [0.36, 0.09, 0.2]); t('box', /ermellino/.test(z) ? 0xf8f5ec : 0x5a4028, [0, 0.055, 0.02], [0.37, 0.035, 0.17]); }, violino() { t('sfera', 0x8a4a1e, [-0.07, 0.03, 0], [0.1, 0.03, 0.075]); t('sfera', 0x8a4a1e, [0.05, 0.03, 0], [0.08, 0.03, 0.06]); t('box', 0x2a1a10, [0.2, 0.045, 0], [0.2, 0.018, 0.022]); }
     , sacco() { t('sfera', 0xd8c49a, [0, 0.02, 0], [0.17, 0.16, 0.13]); t('cono', 0xc9b284, [0, 0.19, 0], [0.07, 0.1, 0.06], [S, 0, 0]); t('disco', /gesso|crusca/.test(z) ? 0xe6e2d6 : 0xffffff, [0, 0.19, 0], [0.07, 1, 0.06]); }
   })[c]();
-  mano = L.gruppo(); if (!VR.attiva) for (const [s, ...m] of (PRESE[c] || PRESE.vassoio)) mano.add(manoCheTiene(s, ...m)); mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); (VR.attiva ? VR.corredo.corpo : camera).add(mano);
+  mano = vera || L.gruppo(); if (!VR.attiva) for (const [s, ...m] of (PRESE[c] || PRESE.vassoio)) mano.add(manoCheTiene(s, ...m)); mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); (VR.attiva ? VR.corredo.corpo : camera).add(mano);
 }
 function stellaTex(col, video) { return tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 2, 32, 32, 30); q.addColorStop(0, col); q.addColorStop(1, 'rgba(255,220,120,0)'); g.globalAlpha = 0.6; g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 26; g.lineTo(32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.fill(); g.strokeStyle = 'rgba(90,50,0,.7)'; g.lineWidth = 1.5; g.stroke(); if (video) { g.fillStyle = '#b3202f'; g.beginPath(); g.arc(32, 32, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(27, 23); g.lineTo(42, 32); g.lineTo(27, 41); g.fill(); } }, { fermo: true }); }
 
@@ -538,7 +540,7 @@ function fotogramma(dt) {
   tempoTot += dt;
   if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt);
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
-  porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt);
+  seguiDialogo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : 0) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
@@ -576,7 +578,7 @@ function comandi() {
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
-  document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
+  document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni || VOCI.accese()) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
   addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
@@ -595,7 +597,7 @@ addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden 
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
   impostaCuore(st.cuore); if (ballo) chiudiBallo(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni); VOCI.prepara(); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 // Tre viste: chi continua, il nome del nuovo giocatore, l'elenco dei giocatori.

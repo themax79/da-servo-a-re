@@ -50,6 +50,7 @@ function corredoVR() {
   q.bordo = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false })); q.bordo.renderOrder = 50; q.bordo.position.z = -0.6; q.bordo.visible = false; q.bordo.frustumCulled = false;
   // la finestra del gioco, con il segno che corre nelle prove di tempo
   const pag = nuovaPaginaVR(); q.finestra = piatto(0xffffff, { map: pag.t }); q.finestra.renderOrder = 61; q.finestra.visible = false; q.finestra.userData.pag = pag; q.segno = piatto(0xffffff); q.segno.renderOrder = 62; q.segno.visible = false; q.finestra.add(q.segno);
+  const pagR = nuovaPaginaVR(); q.risposte = piatto(0xffffff, { map: pagR.t }); q.risposte.renderOrder = 61; q.risposte.visible = false; q.risposte.userData.pag = pagR; // i pulsantini accanto a chi parla
   // strisce sospese davanti al corpo
   q.hud = lastraVR(0.66, 0.176, 960); q.azione = lastraVR(0.52, 0.074, 760); q.avvisi = lastraVR(0.86, 0.3, 960, 66); q.luogo = lastraVR(0.9, 0.16, 768); q.nome = lastraVR(0.8, 0.2, 768); corpo.add(q.hud, q.azione, q.avvisi, q.luogo);
   q.hud.position.set(0, -0.43, -0.9); q.hud.rotation.x = -0.62; q.azione.position.set(0, -0.3, -1); q.azione.rotation.x = -0.35; q.avvisi.position.set(0, 0.3, -1.2); q.luogo.position.set(0, 0.52, -1.9);
@@ -70,7 +71,7 @@ async function entraInVR() {
     if (modo === 'titolo') { mia = crudo(); st = leggi() || st; entra(false); } else chiudi(); ferma(); await Promise.all(['500 20px Alegreya', '800 20px Alegreya', '400 20px Fell'].map(f => document.fonts.load(f))).catch(() => {});
     const q = VR.corredo = VR.corredo || corredoVR(); let scala = 1; try { scala = Math.max(0.65, Math.min(1.24, Number(localStorage.getItem(CHIAVE + '-nitidezza')) || 1)); } catch (e) { /* si usa la nitidezza piena */ }
     VR.attiva = { s, scala, allinea: true, t: 0, v: 0, tasti: {}, scatti: {}, corsa: 0, fps: 0, n: 0, tn: 0, medie: [], frasi: new Map(), firma: {}, testa: V(0, 1.6, 0) }; IO.alta = 0; vestiIo(true); document.body.classList.add('vr');
-    G.y = undefined; if (mano) aggiornaMano(); scena.remove(camera); q.carro.add(camera); scena.add(q.carro, q.finestra, q.nome, q.libro.g, ...q.mani.map(m => m.punto)); camera.add(q.bordo);
+    G.y = undefined; if (mano) aggiornaMano(); scena.remove(camera); q.carro.add(camera); scena.add(q.carro, q.finestra, q.risposte, q.nome, q.libro.g, ...q.mani.map(m => m.punto)); camera.add(q.bordo);
     for (const id of ['pannello', 'ballo']) q.occhio.observe($(id), { childList: true, subtree: true, characterData: true, attributes: true }); q.occhio.observe($('velo'), { attributes: true });
     rend.xr.enabled = true; rend.xr.setReferenceSpaceType('local-floor'); rend.xr.setFramebufferScaleFactor(scala); await rend.xr.setSession(s); rend.xr.setFoveation(0.35); // ai lati un po' meno nitido, ma senza scalini che tremano
     s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden') { salva(); if (SUONI.ctx) SUONI.ctx.suspend(); } else if (SUONI.ctx) SUONI.ctx.resume(); });
@@ -86,7 +87,7 @@ function esceVR() {
   const a = VR.attiva, q = VR.corredo; if (!a) return; VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
   // se il visore ha faticato, la prossima volta si parte con un'immagine un po' meno nitida
   const m = a.medie.sort((x, y) => x - y); if (m.length > 8) { const k = m[m.length >> 1], n = k < 62 ? a.scala - 0.12 : k > 69 ? a.scala + 0.12 : a.scala; try { localStorage.setItem(CHIAVE + '-nitidezza', Math.max(0.65, Math.min(1.24, n)).toFixed(2)); } catch (e) { /* spazio finito */ } }
-  q.carro.remove(camera); camera.remove(q.bordo); q.libro.g.visible = q.finestra.visible = false; q.libro.el = null; scena.remove(q.carro, q.finestra, q.nome, q.libro.g, ...q.mani.map(k => k.punto)); scena.add(camera); camera.scale.set(1, 1, 1); camera.zoom = 1; camera.rotation.order = 'YXZ';
+  q.carro.remove(camera); camera.remove(q.bordo); q.libro.g.visible = q.finestra.visible = q.risposte.visible = false; q.libro.el = null; scena.remove(q.carro, q.finestra, q.risposte, q.nome, q.libro.g, ...q.mani.map(k => k.punto)); scena.add(camera); camera.scale.set(1, 1, 1); camera.zoom = 1; camera.rotation.order = 'YXZ';
   G.pitch = 0; G.y = undefined; ultimo = performance.now(); aggiornaMano(); if (SUONI.ctx) SUONI.ctx.resume(); adatta(); if (libro) { impagina(libro.i); libro.volume.classList.add('aperto'); } VR.coda.splice(0).forEach(f => requestAnimationFrame(f)); if (modo === 'gioco') hud(); salva();
   if (VR.video) { const v = VR.video; VR.video = null; apriVideo(...v); const b = document.createElement('button'); b.className = 'forte'; b.textContent = 'Torna in VR'; b.onclick = entraInVR; $('pannello').querySelector('.chiudi').before(b); }
 }
@@ -95,8 +96,9 @@ function guidaVR() {
   pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni premuta l'impugnatura per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li><li><b>Il tuo corpo</b>Abbassa lo sguardo per vedere come sei vestito, o mettiti davanti a uno specchio. L'abito cambia a ogni grado.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function menuVR() {
-  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
+  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
     const k = b.dataset.q; if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { impostaGrafica(!GRAFICA.bella); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
+    if (k === 'voci') { o.voci = !VOCI.accese(); VOCI.scarica(); salva(); menuVR(); }
     if (k === 'musica' || k === 'suoni') { o[k] = !o[k]; SUONI.imposta(o.musica, o.suoni); salva(); menuVR(); }
   });
 }
@@ -186,13 +188,21 @@ function gestiVR(p) {
   const lato = a.da[0] - x, f = b.figura; if ((f === 'inchino' && a.da[1] - p.y > 0.17) || (f === 'destra' && lato > 0.22) || (f === 'sinistra' && lato < -0.22)) { rispondi(f); VR.corredo.mani.forEach(m => vibraVR(m)); } // di fronte alla dama la destra e' verso -x
 }
 const vrRuota = e => { const m = /rotate\((-?[\d.e+-]+)rad/.exec(e.style.transform); return m ? parseFloat(m[1]) : 0; };
+// sottotitoli davanti al petto di chi parla, risposte sospese alla sua destra, all'altezza degli occhi
+function dialogoVR(f, R, el, nuovo, yaw) {
+  const a = VR.attiva, t = a.testa, o = dialogo.o; if (nuovo || a.fresca) { a.fresca = false; dipingiVR(f.userData.pag, el, fondoFrase); dipingiVR(R.userData.pag, $('pannello').querySelector('.risposte')); a.posa = true; }
+  if (a.anc && (Math.hypot(t.x - a.anc.x, t.z - a.anc.z) > 0.45 || (!o && Math.abs(vrAngolo(yaw - a.anc.yaw)) > 1))) a.posa = true; if (!a.posa) return; a.posa = false;
+  let ux = -Math.sin(yaw), uz = -Math.cos(yaw), d = 1.4; if (o) { ux = o.x - t.x; uz = o.z - t.z; const D = Math.hypot(ux, uz) || 1; ux /= D; uz /= D; d = Math.max(0.85, Math.min(1.7, D - 0.45)); } a.anc = { yaw, x: t.x, z: t.z };
+  const k = 0.00122 * d, F = f.userData.pag, P = R.userData.pag, h = F.h * k, w = P.w * k, H = P.h * k, l = d * 0.2 + w / 2; f.scale.set(F.w * k, h, 1); f.position.set(t.x + ux * d, t.y - d * 0.27 - h / 2, t.z + uz * d); f.lookAt(t);
+  R.scale.set(w, H, 1); R.position.set(t.x + ux * d - uz * l, t.y + Math.max(-d * 0.05, -d * 0.23 + H / 2), t.z + uz * d + ux * l); R.lookAt(t); VR.corredo.segno.visible = false;
+}
 function schermiVR(dt, p, locale) {
   const a = VR.attiva, q = VR.corredo, testa = a.testa, nuovo = VR.sporca, aperta = !$('velo').hidden, yaw = q.carro.rotation.y + locale; VR.sporca = false;
   // il corpo segue lo sguardo con calma: cosi' le strisce non ballano davanti agli occhi
   if (a.corpoYaw === undefined) a.corpoYaw = locale; { const d = vrAngolo(locale - a.corpoYaw); if (Math.abs(d) > 0.45) a.gira = true; if (Math.abs(d) < 0.04) a.gira = false; if (a.gira) a.corpoYaw += d * Math.min(1, dt * 5); } q.corpo.position.set(p.x, p.y, p.z); q.corpo.rotation.y = a.corpoYaw;
   // finestra
-  const f = q.finestra, el = aperta && !libro ? $('pannello') : ballo ? $('bCarta') : null; if (el !== a.el) { a.el = el; if (el) { a.posa = true; a.fresca = true; } } f.visible = !!el;
-  if (el) {
+  const f = q.finestra, R = q.risposte, el = aperta && dialogo ? $('pannello').querySelector('.frase') : aperta && !libro ? $('pannello') : ballo ? $('bCarta') : null; if (el !== a.el) { a.el = el; if (el) { a.posa = true; a.fresca = true; } } f.visible = !!el; R.visible = !!(el && dialogo); a.locale = locale; VOCI.passo();
+  if (el && dialogo) dialogoVR(f, R, el, nuovo, yaw); else if (el) {
     const pag = f.userData.pag; if (nuovo || a.fresca) { a.fresca = false; dipingiVR(pag, el, fondoBlu); a.misura = true; }
     if (!ballo && a.anc && (Math.abs(vrAngolo(yaw - a.anc.yaw)) > 1.2 || Math.hypot(testa.x - a.anc.x, testa.z - a.anc.z) > 2.2)) a.posa = true;
     if (a.posa) { a.posa = false; a.misura = true; const d = ballo ? 1.9 : 1.35, w = ballo ? Math.PI : yaw; a.anc = { yaw: w, x: testa.x - Math.sin(w) * d, z: testa.z - Math.cos(w) * d, alto: testa.y }; }
@@ -201,7 +211,7 @@ function schermiVR(dt, p, locale) {
   } else a.anc = null;
   // diario
   const L = q.libro; diarioVR(dt, nuovo); if (L.g.visible && L.posa) { L.posa = false; L.g.position.set(testa.x - Math.sin(yaw) * 0.6, testa.y - 0.36, testa.z - Math.cos(yaw) * 0.6); L.g.rotation.set(0.72, yaw, 0, 'YXZ'); }
-  const schermi = el ? [f] : libro && L.stato === 'aperto' && !L.volta ? [L.destra, L.sinistra, L.barraL] : aperta ? [L.dorso] : []; q.libro.dorso.userData.pag = q.libro.dorso.userData.pag || { w: 1, h: 1, pulsanti: [] };
+  const schermi = el ? (R.visible ? [R, f] : [f]) : libro && L.stato === 'aperto' && !L.volta ? [L.destra, L.sinistra, L.barraL] : aperta ? [L.dorso] : []; q.libro.dorso.userData.pag = q.libro.dorso.userData.pag || { w: 1, h: 1, pulsanti: [] };
   const gente = modo === 'gioco' ? bersagliVR() : []; q.mani.forEach(m => miraVR(m, gente, schermi)); strisceVR(yaw);
 }
 function strisceVR(yaw) {

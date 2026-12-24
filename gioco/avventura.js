@@ -22,18 +22,19 @@ function apriPasso(p) { return p.t === 'scena' ? apriScena(p) : p.t === 'scelta'
 const chiParla = id => (id === 'tu' ? st.nome : PERSONE[id] ? PERSONE[id].nome.split(',')[0] : id);
 function apriScena(p) {
   const B = p.battute.filter(b => !b[2] || b[2]()); let i = 0;
-  const mostra = () => pannello(`<h2>${esc(chiParla(B[i][0]))}</h2><p>${esc(testoDi(B[i][1]))}</p><button class="forte" data-ok="1">${i < B.length - 1 ? 'Continua' : p.fine || 'Va bene'}</button>`, b => {
-    if (!b.dataset.ok) return; if (++i < B.length) return mostra(); chiudi(); if (passoOra() !== p) return;
-    if (p.zaino) { st.compito.zaino = p.zaino; aggiornaMano(); avviso(`Hai ricevuto: ${p.zaino}`); } avanti();
-  }, true); mostra();
+  const fine = () => { chiudi(); if (passoOra() !== p) return; if (p.zaino) { st.compito.zaino = p.zaino; aggiornaMano(); avviso(`Hai ricevuto: ${p.zaino}`); } avanti(); };
+  // la tua battuta non si legge: e' il pulsante che premi per rispondere
+  const mostra = () => { const [chi, t] = B[i], tua = chi !== 'tu' && B[i + 1] && B[i + 1][0] === 'tu', salto = tua ? 2 : 1, poi = i + salto;
+    parlato(chi, chiParla(chi), testoDi(t), risposta(tua ? testoDi(B[i + 1][1]) : poi < B.length ? 'Continua' : p.fine || 'Va bene'), b => { if (!b.dataset.ok) return; i = poi; if (i < B.length) mostra(); else fine(); }, { blocca: true, di: chi === 'tu' ? p.chi : chi }); }; mostra();
 }
 function apriScelta(p) {
-  pannello(`<h2>${p.chi === 'nessuno' ? 'Una scelta' : esc(chiParla(p.chi))}</h2><p>${esc(testoDi(p.testo))}</p><div class="opz">${p.opz.map((o, i) => `<button data-i="${i}">${esc(o[0])}</button>`).join('')}</div><p class="sotto" style="margin:0">Non c'è una risposta giusta: la storia ricorderà.</p>`, b => {
+  const nessuno = p.chi === 'nessuno', nome = nessuno ? 'Una scelta' : chiParla(p.chi);
+  parlato(p.chi, nome, testoDi(p.testo), p.opz.map((o, i) => risposta(o[0], `data-i="${i}"`, false)).join(''), b => {
     if (b.dataset.i === undefined) return; const o = p.opz[b.dataset.i], id = st.compito.id; st.scelte[p.chiave || id] = o[2]; // chiave: quando un compito ha due scelte
     for (const k in o[3] || {}) { st.amici[k] = amico(k) + o[3][k]; }
-    const k = Object.keys(o[3] || {})[0], segno = k ? `<p class="sotto" style="margin:0">${esc(chiParla(k))} ${o[3][k] > 0 ? 'si fida un po\' di più di te.' : 'se ne ricorderà.'}</p>` : '';
-    pannello(`<h2>${p.chi === 'nessuno' ? 'Hai deciso' : esc(chiParla(p.chi))}</h2><p>${esc(o[1])}</p>${segno}<button class="forte" data-ok="1">Continua</button>`, q => { if (!q.dataset.ok) return; chiudi(); if (passoOra() === p) avanti(); }, true);
-  }, true);
+    const k = Object.keys(o[3] || {})[0], segno = k ? `${esc(chiParla(k))} ${o[3][k] > 0 ? 'si fida un po\' di più di te.' : 'se ne ricorderà.'}` : '';
+    parlato(p.chi, nessuno ? 'Hai deciso' : nome, o[1], risposta('Continua'), q => { if (!q.dataset.ok) return; chiudi(); if (passoOra() === p) avanti(); }, { blocca: true, nota: segno });
+  }, { blocca: true, nota: 'Non c\'è una risposta giusta: la storia ricorderà.' });
 }
 
 // ---------------- Memoria ----------------

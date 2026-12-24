@@ -134,6 +134,15 @@ svg{display:block}
 .libro>.chiudi{grid-area:chiudi}
 @media(orientation:landscape){#pannello.libro{max-width:900px;grid-template:auto minmax(0,1fr)/52px 1fr auto 52px;grid-template-areas:"segni segni chiudi chiudi" "prima libro libro dopo"}.segnalibri{padding-left:66px}.gira{height:100%}.libro>.chiudi{min-height:44px}#pannello .corpo h2{font-size:25px}.corpo{gap:8px}}
 /* in VR le finestre vengono ridisegnate nella scena: qui contano solo le misure (vedi vrpagine.js) */
+/* dialoghi: sottotitoli in basso, pulsantini accanto a chi parla */
+.parla #velo{display:block;background:linear-gradient(transparent 55%,rgba(8,14,40,.45));padding:0}.parla :is(#leva,#azione,#avvisi){visibility:hidden}
+#pannello.parlato{position:static;display:block;width:auto;max-width:none;max-height:none;padding:0;background:none;overflow:visible;border-radius:0;animation:none;outline:0}
+.frase{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--b));width:max-content;max-width:min(720px,calc(100% - 28px));max-height:42%;overflow:auto;padding:9px 18px 10px;border-radius:12px;background:rgba(8,14,40,.72);text-align:center;font-size:19px;line-height:1.32}
+.frase p{margin:0}.frase b{color:var(--oro);display:block;font-size:17px}.frase small{display:block;margin-top:4px;font-size:15px;color:#c3cdf5}
+.risposte{position:absolute;left:0;top:0;width:max-content;max-width:min(46%,320px);display:grid;gap:8px}.risposte button{min-height:44px;padding:8px 14px;font-size:17px;line-height:1.2;text-align:left;justify-content:flex-start;background:rgba(20,35,90,.9);border:2px solid var(--oro)}.risposte .forte{background:var(--oro);color:#22180a}
+@media(orientation:portrait){.risposte{max-width:58%}}
+@media(orientation:landscape) and (max-height:520px){.frase{font-size:17px;padding:6px 16px 7px;bottom:calc(8px + var(--b));max-width:min(640px,calc(100% - 28px))}.frase b{font-size:15px}.risposte{gap:6px}.risposte button{min-height:40px;padding:6px 12px;font-size:16px}}
+.vr #pannello.parlato{width:auto;padding:0}.vr .frase,.vr .risposte{position:absolute;left:0;top:0;bottom:auto;transform:none!important;max-height:none;overflow:visible}.vr .frase{width:660px;max-width:none;font-size:27px;padding:14px 26px 16px}.vr .frase b{font-size:24px}.vr .frase small{font-size:21px}.vr .risposte{top:900px;width:390px;max-width:none;gap:12px;padding:3px}.vr .risposte button{font-size:25px;min-height:62px;padding:10px 18px;border-radius:14px}
 .vr #velo{left:0;top:0;right:auto;bottom:auto;width:auto;height:auto;padding:0;display:block}.vr #pannello,.vr #pannello *,.vr #bCarta *{animation:none!important;transition:none!important}
 .vr #pannello{width:600px;max-width:none;max-height:none;overflow:visible;padding:26px}.vr #pannello a.tasto{display:none}.vr #pannello:has(#mappa){width:1180px}.vr #mappa{height:auto;overflow:visible}.vr #cm{width:1128px!important;height:545px!important}
 .vr #pannello.libro{display:block;width:860px;height:auto;padding:0}.vr .segnalibri{width:640px;padding:0;margin:0}.vr #pannello.libro .gira,.vr #pannello.libro>.chiudi{display:none}.vr #libro{width:860px;height:560px;perspective:none}.vr #libro *{transform:none!important}.vr #libro .volume{inset:0}
@@ -178,7 +187,7 @@ svg{display:block}
 <script src="trame.js"></script>
 <script src="mondo.js"></script>
 <script src="figure.js"></script>
-<script src="bella.js"></script><script src="sale.js"></script><script src="galleria.js"></script><script src="cornici.js"></script><script src="saloni.js"></script><script src="volta.js"></script><script src="fuori.js"></script><script src="fiamme.js"></script><script src="reggia.js"></script><script src="sculture.js"></script><script src="giardino.js"></script>
+<script src="bella.js"></script><script src="sale.js"></script><script src="galleria.js"></script><script src="cornici.js"></script><script src="saloni.js"></script><script src="volta.js"></script><script src="guerra.js"></script><script src="fuori.js"></script><script src="natura.js"></script><script src="stoviglie.js"></script><script src="cibi.js"></script><script src="mobilia.js"></script><script src="strumenti.js"></script><script src="fiamme.js"></script><script src="reggia.js"></script><script src="sculture.js"></script><script src="giardino.js"></script>
 <script src="dati.js"></script>
 <script src="corte.js"></script>
 <script src="avventura.js"></script>
@@ -188,7 +197,7 @@ svg{display:block}
 <script src="capitolo2.js"></script>
 <script src="volti.js"></script>
 <script src="diario.js"></script>
-<script src="suoni.js"></script>
+<script src="suoni.js"></script><script src="dialoghi.js"></script>
 <script src="vrpagine.js"></script>
 <script src="vr.js"></script>
 <script src="io.js"></script>
