@@ -1,7 +1,7 @@
 // DATI: personaggi, compiti, dettagli da scoprire. Per aggiungere un compito basta una voce in COMPITI.
 const GRADI = [
-  ['Inserviente', 0], ['Valletto', 90], ['Cameriere', 230], ['Maggiordomo', 400], ['Cavaliere', 590],
-  ['Conte', 790], ['Duca', 1000], ['Principe', 1230], ['Re di Francia', 1500]
+  ['Inserviente', 0], ['Valletto', 800], ['Cameriere', 1150], ['Maggiordomo', 1500], ['Cavaliere', 1850],
+  ['Conte', 2250], ['Duca', 2550], ['Principe', 2850], ['Re di Francia', 3150]
 ];
 const S = Math.PI; // rivolto a nord; 0 = sud, PI/2 = est, -PI/2 = ovest
 

@@ -9,8 +9,8 @@ function capitoli() {
   return {
     titolo: [`<div class="frontespizio"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><h2>Diario di ${esc(st.nome)}</h2><p>${esc(GRADI[gradoDi(st.punti)][0])} a Versailles</p><p>${st.punti} punti, compiti svolti: ${st.conta}</p></div>`],
     compiti: d
-      ? ['<h2>Compito in corso</h2>', `<h3>${esc(d.titolo)}</h3>`, `<p>${esc(PERSONE[d.da].nome.split(',')[0])} ti ha detto: «${esc(d.testo)}»</p>`, `<button data-lascia="1">Abbandona il compito</button>`, ...registro()]
-      : ['<h2>Chi ti sta cercando</h2>', ...Object.keys(off).map(k => voce(PERSONE[k].nome, `${off[k].titolo}. ${stanzaIn(PERSONE[k].x, PERSONE[k].z).nome}`)), ...registro()],
+      ? ['<h2>Compito in corso</h2>', corona(), `<h3>${esc(d.titolo)}</h3>`, `<p>${esc(PERSONE[d.da].nome.split(',')[0])} ti ha detto: «${esc(d.testo)}»</p>`, `<button data-lascia="1">Abbandona il compito</button>`, ...registro()]
+      : ['<h2>Chi ti sta cercando</h2>', corona(), ...Object.keys(off).map(k => voce(PERSONE[k].nome, `${off[k].titolo}. ${stanzaIn(PERSONE[k].x, PERSONE[k].z).nome}`)), ...registro()],
     storie: capitoloStorie(),
     segreti: [`<h2>Passaggi segreti</h2>`, `<p>Ne hai scoperti ${st.segreti.length} di 6.</p>`, ...Object.keys(SEGRETI).map(k => voce(st.segreti.includes(k) ? SEGRETI[k][0] : 'Da scoprire', SEGRETI[k][1]))],
     dettagli: [`<h2>Dettagli osservati</h2>`, `<p>${st.dettagli.length} di ${DETTAGLI.length}. ${visti.length ? `Toccane uno per rileggerlo: il simbolo${VIDEO} indica che c'è un video.` : `Cerca le stelle dorate nelle stanze e toccale: quelle con il simbolo${VIDEO} hanno anche un video.`}</p>`,
@@ -18,6 +18,7 @@ function capitoli() {
   };
 }
 
+const corona = () => (st.re ? '' : `<p><b>Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}</b><br>Servono anche ${GRADI[8][1]} punti e il Consiglio del Re.</p>`);
 // Il registro dei compiti: riusciti e no, punti presi e persi, e la possibilita' di rifarli
 function registro() {
   const ora = st.compito && st.compito.id, righe = Object.keys(st.esiti).filter(id => id !== ora && trovaCompito(id)).map(id => ({ ...st.esiti[id], d: trovaCompito(id) })).sort((a, b) => a.fatto - b.fatto || b.ts - a.ts);

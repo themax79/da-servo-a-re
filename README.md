@@ -34,6 +34,8 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/mondo.js` | palazzo, arredi, giardini e personaggi in 3D |
 | `gioco/dati.js` | personaggi, compiti, dettagli e video |
 | `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
+| `gioco/avventura.js` | scene, scelte, cucina, indagini e pedinamenti |
+| `gioco/capitolo1.js` | storia, capitolo 1: La porta di servizio |
 | `gioco/diario.js` | diario da sfogliare |
 | `gioco/suoni.js` | musica ed effetti |
 | `gioco/gioco.js` | regole, comandi e salvataggi |

@@ -1,6 +1,6 @@
 // Uso offline. A ogni aggiornamento del gioco cambia VERSIONE: i progressi non vengono toccati.
-const VERSIONE = 'versailles-1';
-const FILE = ['./', 'index.html', 'mappa.js', 'trame.js', 'mondo.js', 'dati.js', 'diario.js', 'corte.js', 'suoni.js', 'gioco.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/fell.woff2', 'lib/alegreya-500.woff2', 'lib/alegreya-800.woff2', 'icone/icona-192.png', 'icone/icona-512.png'];
+const VERSIONE = 'versailles-2';
+const FILE = ['./', 'index.html', 'mappa.js', 'trame.js', 'mondo.js', 'dati.js', 'diario.js', 'corte.js', 'avventura.js', 'capitolo1.js', 'suoni.js', 'gioco.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/fell.woff2', 'lib/alegreya-500.woff2', 'lib/alegreya-800.woff2', 'icone/icona-192.png', 'icone/icona-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('versailles-') && n !== VERSIONE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

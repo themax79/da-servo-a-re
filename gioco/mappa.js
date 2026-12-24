@@ -53,6 +53,8 @@ stanza('scuderia', 'Grande Scuderia', 92, 120, -14, 14, { h: 7, muro: 'pietra', 
 stanza('cucina', 'Cucine reali', 44, 58, 26, 42, { h: 5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
 stanza('forno', 'Forno del pane', 58, 66, 26, 42, { h: 5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
 stanza('dispensa', 'Dispensa e cantina', 66, 74, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
+stanza('servitu', 'Alloggi della servitù', 74, 84, 26, 42, { h: 4.5, muro: 'intonaco', pav: 'assi', sof: 'travi' });
+stanza('lavanderia', 'Lavanderia', 84, 92, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
 stanza('corridoio', 'Corridoio degli ospiti', 44, 74, -32, -26, { h: 5, muro: 'boiserie', pav: 'marmo', sof: 'semplice' });
 stanza('blu', 'Stanza Blu', 44, 54, -42, -32, { h: 5, muro: 'damascoBlu', pav: 'parquet', sof: 'semplice', ospiti: true });
 stanza('verde', 'Stanza Verde', 54, 64, -42, -32, { h: 5, muro: 'damascoVerde', pav: 'parquet', sof: 'semplice', ospiti: true });
@@ -97,6 +99,8 @@ porta('onore', 'cucina', 51, 26, 'z', 2.2, 3.2);
 porta('onore', 'forno', 62, 26, 'z', 2, 3.2);
 porta('cucina', 'forno', 58, 32, 'x', 1.8, 2.8);
 porta('forno', 'dispensa', 66, 32, 'x', 1.8, 2.8);
+porta('dispensa', 'servitu', 74, 30.5, 'x', 1.8, 2.8);
+porta('servitu', 'lavanderia', 84, 34, 'x', 1.8, 2.8);
 porta('onore', 'corridoio', 59, -26, 'z', 2.6, 3.6);
 porta('corridoio', 'blu', 49, -32, 'z', 1.7, 3);
 porta('corridoio', 'verde', 59, -32, 'z', 1.7, 3);

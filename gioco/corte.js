@@ -42,18 +42,19 @@ const STORIE = [
   { nome: 'La congiura', inizio: 'Madame de Maintenon ha dei sospetti.', cap: [['congiura1', () => 'In cantina hai sentito due uomini parlare di una lettera falsa, pagata dal Marchese.'], ['congiura2', () => 'Il Marchese ha provato a comprarti. La lettera falsa è finita al Re.'], ['congiura3', () => 'Il complice aveva nel sacco un guanto verde che profuma di violetta.'], ['congiura4', () => 'Il marchese di Rochebrune è stato arrestato davanti a tutta la corte.']] }
 ];
 function capitoloStorie() {
-  const out = ['<h2>Amori e intrighi</h2>'];
-  for (const s of STORIE) { const f = s.cap.filter(c => st.fatti[c[0]]); out.push(`<div class="voce"><b>${esc(s.nome)}</b>${f.length ? '' : esc(s.inizio)}${f.map(c => esc(c[1]())).join('<br>')}${f.length && f.length < s.cap.length ? '<br><i>Continua...</i>' : ''}</div>`); }
+  const out = ['<h2>La tua storia</h2>'];
+  for (const s of STORIE) { const f = s.cap.filter(c => st.fatti[c[0]]); if (s.cap.length > 5) { out.push(`<h3>${esc(s.nome)}</h3>`, ...(f.length ? f.map(c => `<div class="voce">${esc(c[1]())}</div>`) : [`<p>${esc(s.inizio)}</p>`]), ...(f.length && f.length < s.cap.length ? ['<p><i>Continua...</i></p>'] : [])); continue; } out.push(`<div class="voce"><b>${esc(s.nome)}</b>${f.length ? '' : esc(s.inizio)}${f.map(c => esc(c[1]())).join('<br>')}${f.length && f.length < s.cap.length ? '<br><i>Continua...</i>' : ''}</div>`); }
   out.push(`<div class="voce"><b>Guardie e ladri</b>${st.ladri ? `Ladri fermati: ${st.ladri}.` : 'Se vedi un ladro, fermalo o chiama una guardia.'}${st.balli ? ` Balli: ${st.balli}.` : ''}</div>`);
+  const am = Object.keys(st.amici).filter(k => PERSONE[k] && st.amici[k]); if (am.length) out.push(`<div class="voce"><b>Amicizie</b>${am.map(k => `${esc(chiParla(k))}: ${st.amici[k] > 1 ? 'si fida di te' : st.amici[k] > 0 ? 'ti ha in simpatia' : 'è ancora in freddo con te'}`).join('<br>')}</div>`);
   return out;
 }
 
 // Chi ha un appuntamento si sposta quando non lo vedi; il Marchese sparisce dopo l'arresto.
 function sistemaGente() {
-  const p = passoOra(), chi = p && p.luogo ? p.a || p.chi : null;
+  const p = passoOra(), chi = p && p.luogo ? p.a || p.chi : null, via = p && p.t === 'segui' && attore ? p.chi : null;
   for (const id in PERSONE) {
     const q = PERSONE[id]; q.casa = q.casa || [q.x, q.z];
-    const [x, z] = id === chi ? p.luogo : id === 'marchese' && st.fatti.congiura4 ? [9999, 9999] : q.casa; if (q.x === x && q.z === z) continue;
+    const [x, z] = id === chi ? p.luogo : id === via ? [9999, 9999] : id === 'marchese' && st.fatti.congiura4 ? [9999, 9999] : q.casa; if (q.x === x && q.z === z) continue;
     if (Math.hypot(G.x - q.x, G.z - q.z) < 14 && GENTE[id] && GENTE[id].g.visible || Math.hypot(G.x - x, G.z - z) < 1.2) continue;
     q.x = x; q.z = z; if (GENTE[id]) { GENTE[id].x = x; GENTE[id].z = z; }
   }
@@ -81,7 +82,7 @@ function passoVerso(o, vel, dt) {
   if (!o.via.length) { if (!o.tappe.length) return false; o.via = strada(o, o.tappe.shift()); }
   const q = o.via[0], d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= vel * dt) { o.x = q.x; o.z = q.z; o.via.shift(); } else { o.x += (q.x - o.x) / d * vel * dt; o.z += (q.z - o.z) / d * vel * dt; o.ry = Math.atan2(q.x - o.x, q.z - o.z); } return true;
 }
-const girovaghi = () => (ladro ? [...ronda, ladro] : ronda); // aprono le porte anche loro
+const girovaghi = () => [...ronda, ...(ladro ? [ladro] : []), ...(attore && attore.via ? [attore] : [])]; // aprono le porte anche loro
 function smonta(g) { g.traverse(o => o.geometry && o.geometry.dispose()); scena.remove(g); }
 
 // ---------------- Guardie ----------------
@@ -128,7 +129,7 @@ function fuggi() { ladro.stato = 'fuga'; ladro.eta = 0; mandaA(ladro, 87, ladro.
 function togliLadro() { if (ladro) smonta(ladro.g); ladro = null; }
 // La refurtiva persa si va a riprendere dove si era presa: mai un vicolo cieco.
 function rimediaFurto() {
-  const c = st.compito; if (!c || !c.rubato) return; const passi = trovaCompito(c.id).passi, cosa = c.rubato; let i = c.passo; while (i > 0 && !(passi[i].t === 'prendi')) i--;
+  const c = st.compito; if (!c || !c.rubato) return; const passi = trovaCompito(c.id).passi, cosa = c.rubato; let i = c.passo; while (i > 0 && !daCosa(passi[i])) i--;
   c.rubato = null; c.passo = i; c.usati = []; c.tempo += 40; avviso(`Devi andare a riprendere: ${cosa}`); hud(); salva();
 }
 function prendiLadro(tu) {
@@ -163,7 +164,7 @@ function allarme() {
 function azioniCorte(out, p, agg) {
   if (ladroVivo() && dista(ladro) < 2.7) out.push({ testo: 'Ferma il ladro!', f: () => prendiLadro(true), v: -30 });
   const libere = ronda.some(o => !o.caccia); for (const o of [...ronda.filter(q => !q.caccia), PERSONE.guardia, PERSONE.guardia2]) if (stanzaIn(o.x, o.z) === stanzaOra) { if (ladroVivo() && libere && dista(o) < 4.5) out.push({ testo: 'Chiama la guardia', f: chiamaGuardia, v: -1.2 }); else if (ronda.includes(o)) agg(o, 2.4, 'Saluta la guardia', () => avviso(['Guardia: «Tutto tranquillo.»', 'Guardia: «Se vedi un ladro, chiamami.»', 'Guardia: «Buon servizio.»'][st.conta % 3]), -3); }
-  if (!p) return;
+  azioniAvventura(out, p, agg); if (!p) return;
   if (p.t === 'origlia') agg(PUNTI[p.punto], 3.2, 'Origlia', () => origlia(p), 4);
   if (p.t === 'ballo' && dista(PISTA) < 6) out.push({ testo: 'Apri le danze', f: invita, v: -8 });
 }
@@ -218,7 +219,7 @@ function notte(dt) {
   cielo.material.color.lerpColors(GIORNO.cielo, LUNA.cielo, buio); scena.fog.color.lerpColors(GIORNO.nebbia, LUNA.nebbia, buio); sole.color.lerpColors(GIORNO.sole, LUNA.sole, buio);
   luci.emi.intensity *= 1 - buio * 0.6; sole.intensity *= 1 - buio * 0.72; lampada.intensity *= 1 + buio * 0.7;
 }
-function passoCorte(dt) { sistemaGente(); muoviGuardie(dt); muoviLadro(dt); }
+function passoCorte(dt) { sistemaGente(); muoviGuardie(dt); muoviLadro(dt); muoviAttore(dt); }
 function comandiBallo() {
   for (const b of $('ballo').querySelectorAll('[data-f]')) { b.addEventListener('pointerdown', e => { e.preventDefault(); rispondi(b.dataset.f); }); b.addEventListener('click', e => { if (e.detail === 0) rispondi(b.dataset.f); }); }
   addEventListener('keydown', e => { const f = { ArrowLeft: 'sinistra', KeyA: 'sinistra', ArrowRight: 'destra', KeyD: 'destra', ArrowDown: 'inchino', KeyS: 'inchino', ArrowUp: 'giro', KeyW: 'giro' }[e.code]; if (ballo && f && !e.repeat) { e.preventDefault(); rispondi(f); } });
