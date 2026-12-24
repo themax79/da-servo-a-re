@@ -68,7 +68,7 @@ function apriCucina(p) {
 function fornello() {
   const c = cottura; c.t0 = performance.now(); c.durata = 1700 - c.giro * 250;
   pannello(`<h2>${GIRI[c.giro]}</h2><p id="cStato">Tocca quando il segno è nella zona dorata. Passaggio ${c.giro + 1} di 3.</p><div class="fuoco"><i></i><b id="cCorsa"></b></div><button class="forte" data-tocca="1">Adesso!</button>`, b => { if (b.dataset.tocca) mestolo(corsa()); }, true);
-  const muovi = () => { const e = $('cCorsa'); if (!e || cottura !== c) return; e.style.left = corsa() * 100 + '%'; requestAnimationFrame(muovi); }; muovi();
+  const muovi = () => { const e = $('cCorsa'); if (!e || cottura !== c) return; e.style.left = corsa() * 100 + '%'; prossima(muovi); }; muovi();
 }
 function mestolo(q) {
   const c = cottura; if (!c) return; const bene = q > 0.38 && q < 0.62; if (bene) c.buone++; SUONI.effetto(bene ? 'bene' : 'male');
@@ -104,7 +104,7 @@ function muoviAttore(dt) {
   if (p.t === 'corri') return muoviCorsa(p, dt);
   if (p.t === 'segui') {
     if (!attore) { const q = PERSONE[p.chi], c = q.casa || [q.x, q.z]; if (attesaAttore <= 0 && Math.hypot(G.x - c[0], G.z - c[1]) < 11) iniziaSegui(p); return; }
-    const o = attore, d = dista(o); o.eta += dt; let va = false; const fermoTu = Math.hypot(G.x - (o.px || G.x), G.z - (o.pz || G.z)) < 0.4 * dt; o.px = G.x; o.pz = G.z;
+    const o = attore, d = dista(o); o.eta += dt; let va = false; const fermoTu = VR.attiva ? !VR.attiva.v : Math.hypot(G.x - (o.px || G.x), G.z - (o.pz || G.z)) < 0.4 * dt; o.px = G.x; o.pz = G.z;
     if (o.voltato > 0) { o.voltato -= dt; o.ry = Math.atan2(G.x - o.x, G.z - o.z); if (o.voltato < 1.5 && !fermoTu && d < 14 && stanzaIn(o.x, o.z) === stanzaOra) { o.vista += dt; if (o.vista > 0.35) return perso('Ti ha visto. Aspetta che torni e riprova'); } if (o.voltato <= 0) o.prossima = o.eta + 6 + Math.random() * 4; }
     else { va = passoVerso(o, 2.8, dt); if (o.eta > o.prossima) { o.voltato = 2.4; o.vista = 0; avviso('Si sta voltando: fermati!', 'male'); } else if (!va) { if (d < 30) { togliAttore(); avviso('È arrivato. Avvicinati', 'bene'); return avanti(); } return perso('Lo hai perso di vista'); } }
     if (d < 2.4 && o.eta > 7) return perso('Troppo vicino: ti ha sentito'); if (d > 38) return perso('Lo hai perso di vista'); posa(o, dt, va);

@@ -30,7 +30,8 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | File | Contenuto |
 | --- | --- |
 | `gioco/mappa.js` | stanze, porte e percorsi |
-| `gioco/vr.js` | visita in VR con i visori (WebXR), senza compiti |
+| `gioco/vr.js` | il gioco in VR con i visori (WebXR): camminata, laser, indicazioni, ballo |
+| `gioco/vrpagine.js` | ridisegna in VR le finestre del gioco e il diario come libro 3D |
 | `gioco/trame.js` | marmi, legni e tessuti disegnati dal codice |
 | `gioco/mondo.js` | palazzo, arredi, giardini e personaggi in 3D |
 | `gioco/dati.js` | personaggi, compiti, dettagli e video |

@@ -26,14 +26,14 @@ const crudo = () => { try { return localStorage.getItem(CHIAVE); } catch (e) { r
 const buono = t => { try { return !!valido(JSON.parse(t)); } catch (e) { return false; } };
 // Il gioco e' aperto anche altrove (per esempio in Chrome e nell'app): non si scrive sopra ai progressi piu' nuovi.
 function controllaAltrove() {
-  const t = crudo(); if (modo === 'titolo' || modo === 'vr' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
+  const t = crudo(); if (modo === 'titolo' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
 }
 function mostraAltrove() {
   altrove = true; if (ballo) chiudiBallo(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true);
 }
 function mettiDaParte() { const t = crudo(); mia = t; if (buono(t) && JSON.parse(t).punti > 0) try { localStorage.setItem(CHIAVE + '-prima', t); } catch (e) { /* spazio finito */ } } // la partita vecchia resta recuperabile
 function salva() {
-  if (modo === 'titolo' || modo === 'vr' || controllaAltrove()) return;
+  if (modo === 'titolo' || controllaAltrove()) return;
   st.pos = { x: G.x, z: G.z, yaw: +G.yaw.toFixed(3), pitch: +G.pitch.toFixed(3) }; st.ts = Date.now();
   try { const prima = crudo(), ora = JSON.stringify(st); if (buono(prima)) localStorage.setItem(CHIAVE + '-copia', prima); localStorage.setItem(CHIAVE, ora); mia = ora; erroreSalva = false; }
   catch (e) { if (!erroreSalva) avviso('Il telefono non permette di salvare i progressi', 'male'); erroreSalva = true; }
@@ -226,10 +226,11 @@ function apriDettaglio(d, pagina) { // pagina: quella del diario da cui si arriv
   const nuovo = !st.dettagli.includes(d.id); if (nuovo) { st.dettagli.push(d.id); punti(5, `Hai scoperto: ${d.nome}`); aggiornaStelle(); }
   salva(); // il video apre un'altra app: prima si mette al sicuro la partita
   const cerca = 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Versailles ' + d.nome.replace(/[«»]/g, ''));
-  pannello(`<h2>${esc(d.nome)}</h2><p>${esc(d.testo)}</p>${d.video ? `<button class="forte" data-video="1">Guarda il video</button><p class="sotto" style="margin:0">${esc(d.video[1])} (${esc(d.video[2])}). Il gioco resta in pausa.</p>` : ''}<a class="tasto" target="_blank" rel="noopener" href="${cerca}">Cerca ${d.video ? 'altri video' : 'un video'}</a>${pagina === undefined ? '' : '<button data-diario="1">Torna al diario</button>'}${CHIUDI}`, b => { if (b.dataset.diario) apriDiario(pagina); if (b.dataset.video) apriVideo(d, pagina); });
+  pannello(`<h2>${esc(d.nome)}</h2><p>${esc(d.testo)}</p>${d.video ? `<button class="forte" data-video="1">Guarda il video</button><p class="sotto" style="margin:0">${esc(d.video[1])} (${esc(d.video[2])}). ${VR.attiva ? 'Si apre nel browser: esci dalla VR, poi premi «Torna in VR».' : 'Il gioco resta in pausa.'}</p>` : ''}<a class="tasto" target="_blank" rel="noopener" href="${cerca}">Cerca ${d.video ? 'altri video' : 'un video'}</a>${pagina === undefined ? '' : '<button data-diario="1">Torna al diario</button>'}${CHIUDI}`, b => { if (b.dataset.diario) apriDiario(pagina); if (b.dataset.video) apriVideo(d, pagina); });
 }
 // Il video si guarda dentro il gioco; il collegamento a YouTube resta per chi lo preferisce o se l'autore cambia i permessi.
 function apriVideo(d, pagina) {
+  if (VR.attiva) return videoVR(d, pagina);
   const [id, titolo, lingua] = d.video, rete = navigator.onLine !== false;
   pannello(`<h2>${esc(d.nome)}</h2>${rete ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&hl=it&cc_load_policy=1&cc_lang_pref=it" title="${esc(titolo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '<p>Per vedere il video serve la connessione a internet. Il resto del gioco funziona anche senza.</p>'}<p class="sotto" style="margin:0">${esc(titolo)} (${esc(lingua)})</p><div class="fila"><button data-scheda="1">Torna alla scheda</button><a class="tasto" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${id}">Apri su YouTube</a></div>${CHIUDI}`, b => b.dataset.scheda && apriDettaglio(d, pagina));
   $('pannello').className = 'conVideo'; SUONI.silenzio(rete);
@@ -237,7 +238,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.8';
+const VERSIONE_GIOCO = '1.2.9';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -250,6 +251,7 @@ const ICONE = Object.fromEntries(Object.entries({
   apri: 'M3 19V5h6l2 3h10v11zM12 17v-6m-3 3 3-3 3 3',
   casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', vr: 'M3 8h18v9h-6l-1.500-2.500h-3L9 17H3zM7 5h10', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
+function tornaCasa() { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
   <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
@@ -259,7 +261,7 @@ function apriMenu() {
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
     if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') { salva(); location.reload(); }
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
-    if (m === 'casa') { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
+    if (m === 'casa') tornaCasa();
     if (m === 'nuova') pannello(`<h2>Ricominciare da capo?</h2><p>Perdi ${st.punti} punti, il grado di ${GRADI[gradoDi(st.punti)][0]} e tutte le scoperte. Non si può annullare.</p><div class="opz"><button data-si="1" style="background:var(--rosso)">Cancella e ricomincia</button>${CHIUDI}</div>`, q => q.dataset.si && (mettiDaParte(), st = Object.assign(nuovoStato(st.nome), { opz: st.opz }), inizia(true)));
   });
   controllaVersione();
@@ -285,7 +287,7 @@ function apriCopia() {
   $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); const q = decodifica(await f.text()); impostaCuore(st.cuore); salva(); if (altrove) return; chiedi(q); } catch (x) { impostaCuore(st.cuore); if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
 }
 function apriMappa() {
-  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
+  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina per spostarti. '}Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
   const g = $('cm').getContext('2d'), k = 7, X = x => (x + 132) * k, Z = z => (z + 64) * k;
   const col = r => (r.id === 'giardino' || r.id === 'gN' || r.id === 'gS' ? '#2f6b45' : r.fuori ? '#8c8266' : r.segreta ? '#7a2f63' : ['scuderia', 'cucina', 'forno', 'dispensa', 'servitu', 'lavanderia', 'mulino', 'locanda'].includes(r.id) ? '#8a5a34' : r.ospiti ? '#2f6f8f' : '#33509f');
   g.fillStyle = '#0d1840'; g.fillRect(0, 0, 2130, 1030);
@@ -390,7 +392,7 @@ function guida(dt) {
   if (!m.vago && !(st.compito && passoOra().luogo && dista(m) < 5) && !(m.nome && PERSONE[Object.keys(PERSONE).find(k => PERSONE[k].x === m.x)] && dista(m) < 4)) { const w = stanzaIn(q.x, q.z); if (w) { faro.visible = true; faro.position.set(q.x, altezza(w, q.x, q.z), q.z); } }
 }
 function orologio(dt) {
-  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale) return; c.tempo -= dt;
+  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale) return; c.tempo -= dt * (VR.attiva ? VR_TEMPO : 1);
   if (c.tempo <= 0) scaduto();
 }
 
@@ -443,7 +445,7 @@ function creaGetti() {
 function aggiornaStelle() { for (const d of DETTAGLI) { const s = stelle[d.id], visto = st.dettagli.includes(d.id); s.material = d.video ? (visto ? MAT.stellaVideoVista : MAT.stellaVideo) : visto ? MAT.stellaVista : MAT.stella; } }
 const CATEGORIE = [[/pane|brioche/, 'pane'], [/fagiano|zuppa|torta/, 'vassoio'], [/vino|aceto|olio/, 'bottiglia'], [/candele/, 'candele'], [/fieno|avena|paglia/, 'fieno'], [/secchio/, 'secchio'], [/legna|carbone/, 'legna'], [/farina|crusca|gesso/, 'sacco'], [/arance|limoni|fichi/, 'frutta'], [/gelsomini|tuberose|tulipani/, 'fiori'], [/lettera|mappa|ventaglio|biglietto/, 'lettera'], [/mantello|parrucca|abito|livrea|lenzuola|coperte|tovaglie|grembiule/, 'stoffa'], [/timo|salvia|prezzemolo/, 'fiori'], [/sapone|sacchetto|cenere|amido|lievito|sidro|birra/, 'secchio'], [/formaggio|uova|miele/, 'frutta'], [/violino|flauto|tiorba/, 'violino']];
 function aggiornaMano() {
-  if (mano) { camera.remove(mano); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
+  if (mano) { mano.parent.remove(mano); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
   const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
   ({
     pane() { vass(); const k = /bianco/.test(z) ? 0xe2b566 : /segale/.test(z) ? 0x7a4a22 : 0xd8923a; for (const x of [-0.08, 0.07]) t('sfera', k, [x, 0.06, 0], [0.1, 0.055, 0.075]); },
@@ -456,7 +458,7 @@ function aggiornaMano() {
     , sacco() { t('sfera', 0xd8c49a, [0, 0.02, 0], [0.17, 0.16, 0.13]); t('cono', 0xc9b284, [0, 0.19, 0], [0.07, 0.1, 0.06], [S, 0, 0]); t('disco', /gesso|crusca/.test(z) ? 0xe6e2d6 : 0xffffff, [0, 0.19, 0], [0.07, 1, 0.06]); }
   })[c]();
   for (const x of [-0.2, 0.2]) { t('sfera', 0xfaf6ee, [x, -0.03, 0.04], [0.045, 0.035, 0.06]); t('asta', 0x2c4a7c, [x * 1.25, -0.12, 0.17], [0.045, 0.3, 0.045], [1.0, 0, x > 0 ? -0.2 : 0.2]); }
-  mano = L.gruppo(); mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); camera.add(mano);
+  mano = L.gruppo(); mano.position.set(0, -0.4, -0.72); mano.scale.setScalar(0.8); mano.children.forEach(m => (m.renderOrder = 5)); (VR.attiva ? VR.corredo.corpo : camera).add(mano);
 }
 function stellaTex(col, video) { return tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 2, 32, 32, 30); q.addColorStop(0, col); q.addColorStop(1, 'rgba(255,220,120,0)'); g.globalAlpha = 0.6; g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 26; g.lineTo(32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.fill(); g.strokeStyle = 'rgba(90,50,0,.7)'; g.lineWidth = 1.5; g.stroke(); if (video) { g.fillStyle = '#b3202f'; g.beginPath(); g.arc(32, 32, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(27, 23); g.lineTo(42, 32); g.lineTo(27, 41); g.fill(); } }, { fermo: true }); }
 
@@ -492,11 +494,17 @@ function adatta() { if (VR.attiva) return; const w = innerWidth, h = innerHeight
 // ---------------- Ciclo ----------------
 let ultimo = 0, media = 16, contaF = 0, tSalva = 0;
 function passoGioco(dt) {
-  const v = muovi(dt); const r = stanzaIn(G.x, G.z) || stanzaOra;
+  const v = VR.attiva ? VR.attiva.v : muovi(dt); const r = stanzaIn(G.x, G.z) || stanzaOra;
   if (r !== stanzaOra) { stanzaOra = r; banner(r.nome); if (!st.stanze.includes(r.id)) { st.stanze.push(r.id); if (!r.segreta) punti(3, 'Nuovo luogo visitato'); } }
   if (v) { passoSuono += dt * v; } G.passo = (G.passo || 0) + dt * v * 9.5; G.ampiezza = (G.ampiezza || 0) + (v - (G.ampiezza || 0)) * Math.min(1, dt * 8);
-  orologio(dt); muoviOspite(dt); passoCorte(dt); if (modo === 'gioco') finestreDaSole(dt); if (modo === 'gioco') guida(dt); tSalva += dt; if (tSalva > 8) { tSalva = 0; salva(); }
+  orologio(dt); muoviOspite(dt); passoCorte(VR.attiva ? dt * 0.85 : dt); if (modo === 'gioco') finestreDaSole(dt); if (modo === 'gioco') guida(dt); tSalva += dt; if (tSalva > 8) { tSalva = 0; salva(); }
   const a = modo === 'gioco' ? azioni()[0] : null; azioneOra = a || null; const b = $('azione'); b.hidden = !a; if (a && b.textContent !== a.testo) b.textContent = a.testo;
+}
+// stelle, mulino e raggio di luce che indica la strada
+function vita(dt) {
+  for (const d of DETTAGLI) { const s = stelle[d.id], r = stanzaIn(d.x, d.z), di = dista(d); s.visible = modo !== 'titolo' && modo !== 'ballo' && di < 45 && gruppoVisibile(r); s.scale.setScalar(Math.max(0.36, di * 0.032) * (1 + Math.sin(tempoTot * 3 + d.x) * 0.1)); }
+  if (pale && GRUPPI.borgo.visible) pale.rotation.x -= dt * 0.55;
+  if (faro.visible) { faro.visible = modo !== 'titolo'; faro.material.opacity = 0.38 + Math.sin(tempoTot * 4) * 0.12; }
 }
 function fotogramma(dt) {
   tempoTot += dt;
@@ -506,9 +514,7 @@ function fotogramma(dt) {
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : 0) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
-  for (const d of DETTAGLI) { const s = stelle[d.id], r = stanzaIn(d.x, d.z), di = dista(d); s.visible = modo !== 'titolo' && modo !== 'ballo' && di < 45 && gruppoVisibile(r); s.scale.setScalar(Math.max(0.36, di * 0.032) * (1 + Math.sin(tempoTot * 3 + d.x) * 0.1)); }
-  if (pale && GRUPPI.borgo.visible) pale.rotation.x -= dt * 0.55;
-  if (faro.visible) { faro.visible = modo !== 'titolo'; faro.material.opacity = 0.38 + Math.sin(tempoTot * 4) * 0.12; }
+  vita(dt);
   rend.render(scena, camera);
 }
 function ciclo(t) {
@@ -543,7 +549,7 @@ function comandi() {
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
   document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
-  addEventListener('popstate', () => { if (modo === 'titolo' || modo === 'vr') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
+  addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
 function tocco(x, y) {
   const v = V(0, 0, 0), prova = (o, h) => { v.set(o.x, h, o.z).project(camera); return v.z > 1 ? Infinity : Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y); };
@@ -584,7 +590,7 @@ async function avvia() {
   try { await costruisci(); } catch (e) { console.error(e); $('stato').textContent = 'Il telefono non riesce ad avviare la grafica 3D. Chiudi le altre app e ricarica la pagina.'; return; }
   comandi(); comandiBallo(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false;
   if (s) st = s; schermataIniziale(s);
-  $('bVR').onclick = entraInVR; cercaVisore(); $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
+  $('bVR').onclick = vrDaTitolo; cercaVisore(); $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
   $('bNuova').onclick = () => { vistaTitolo('vNome'); $('nome').focus(); }; $('bCambia').onclick = elencoGiocatori; $('bAnnulla').onclick = $('bIndietro').onclick = () => schermataIniziale(leggi());
   $('bInizia').onclick = () => nuovoGiocatore(false); $('bSovrascrivi').onclick = () => performance.now() - chiestoA > 600 && nuovoGiocatore(true); // un doppio tocco non deve sovrascrivere
   $('nome').addEventListener('input', () => { $('nAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }); $('nome').addEventListener('keydown', e => { if (e.key === 'Enter') nuovoGiocatore(false); });

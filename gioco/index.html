@@ -133,6 +133,11 @@ svg{display:block}
 .gira{padding:0;grid-area:prima}.gira[data-gira="1"]{grid-area:dopo}.gira svg{width:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.gira:disabled{opacity:.35}
 .libro>.chiudi{grid-area:chiudi}
 @media(orientation:landscape){#pannello.libro{max-width:900px;grid-template:auto minmax(0,1fr)/52px 1fr auto 52px;grid-template-areas:"segni segni chiudi chiudi" "prima libro libro dopo"}.segnalibri{padding-left:66px}.gira{height:100%}.libro>.chiudi{min-height:44px}#pannello .corpo h2{font-size:25px}.corpo{gap:8px}}
+/* in VR le finestre vengono ridisegnate nella scena: qui contano solo le misure (vedi vrpagine.js) */
+.vr #velo{left:0;top:0;right:auto;bottom:auto;width:auto;height:auto;padding:0;display:block}.vr #pannello,.vr #pannello *,.vr #bCarta *{animation:none!important;transition:none!important}
+.vr #pannello{width:600px;max-width:none;max-height:none;overflow:visible;padding:26px}.vr #pannello a.tasto{display:none}.vr #pannello:has(#mappa){width:1180px}.vr #mappa{height:auto;overflow:visible}.vr #cm{width:1128px!important;height:545px!important}
+.vr #pannello.libro{display:block;width:860px;height:auto;padding:0}.vr .segnalibri{width:640px;padding:0;margin:0}.vr #pannello.libro .gira,.vr #pannello.libro>.chiudi{display:none}.vr #libro{width:860px;height:560px;perspective:none}.vr #libro *{transform:none!important}.vr #libro .volume{inset:0}
+.vr #ballo{right:auto;bottom:auto;width:460px;display:block;padding:0}.vr #bCarta{width:460px;padding:18px 24px}.vr #bTasti{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -181,6 +186,7 @@ svg{display:block}
 <script src="capitolo2.js"></script>
 <script src="diario.js"></script>
 <script src="suoni.js"></script>
+<script src="vrpagine.js"></script>
 <script src="vr.js"></script>
 <script src="gioco.js"></script>
 </body>

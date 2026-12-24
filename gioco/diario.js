@@ -78,7 +78,7 @@ function disegna() {
 }
 
 // Copertina: si apre all'inizio e si richiude prima di tornare al gioco
-const fermoImmagine = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fermoImmagine = () => !!VR.attiva || matchMedia('(prefers-reduced-motion:reduce)').matches;
 function apriCopertina() {
   const v = libro.volume; if (fermoImmagine()) return v.classList.add('aperto'); v.classList.add('chiuso'); v.getBoundingClientRect();
   const L = libro; L.mossa = true; setTimeout(() => { if (libro === L) L.volume.classList.replace('chiuso', 'apre'); }, 260); setTimeout(() => { if (libro === L) { L.mossa = false; L.volume.classList.remove('apre'); L.volume.classList.add('aperto'); } }, 960); SUONI.effetto('pagina');

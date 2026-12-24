@@ -13,9 +13,9 @@ function apriImpasto(p) {
   }, true);
 }
 function prossimaMossa(attesa = 0) {
-  const c = impasto, k = Object.keys(MOSSE).filter(m => m !== c.mossa); c.mossa = k[caso(k.length)]; c.t0 = performance.now() + attesa; c.durata = 2300 - c.i * 90;
-  $('iStato').textContent = `Mossa ${c.i + 1} di ${c.n}. Errori: ${c.errori}`; $('iMossa').textContent = MOSSE[c.mossa] + '!'; const giro = c.i;
-  const muovi = () => { const e = $('iCorsa'); if (!e || impasto !== c || c.i !== giro) return; const q = (performance.now() - c.t0) / c.durata; e.style.left = Math.max(0, Math.min(1, q)) * 100 + '%'; if (q >= 1) return manoImpasto(null); requestAnimationFrame(muovi); }; muovi();
+  const c = impasto, k = Object.keys(MOSSE).filter(m => m !== c.mossa); c.mossa = k[caso(k.length)]; c.t0 = performance.now() + attesa; c.durata = (2300 - c.i * 90) * (VR.attiva ? 1.3 : 1);
+  $('iStato').textContent = `Mossa ${c.i + 1} di ${c.n}. Errori: ${c.errori}${VR.attiva ? '. Levetta: a sinistra piega, giù premi, a destra gira' : ''}`; $('iMossa').textContent = MOSSE[c.mossa] + '!'; const giro = c.i;
+  const muovi = () => { const e = $('iCorsa'); if (!e || impasto !== c || c.i !== giro) return; const q = (performance.now() - c.t0) / c.durata; e.style.left = Math.max(0, Math.min(1, q)) * 100 + '%'; if (q >= 1) return manoImpasto(null); prossima(muovi); }; muovi();
 }
 function manoImpasto(m) {
   const c = impasto; if (!c) return; if (m === c.mossa) SUONI.effetto('prendi'); else { c.errori++; SUONI.effetto('male'); }
@@ -94,7 +94,7 @@ function muoviCorsa(p, dt) {
     c.i++; if (c.i === p.soste.length) { corsaPane = null; avviso(p.r || 'Arrivato in tempo!', 'bene'); return avanti(); }
     if (c.i === 1) { let d = 0; for (let k = 1; k < p.soste.length; k++) { const r = percorso(...p.soste[k - 1], ...p.soste[k], new Set()); if (r) d += r.dist; } c.t = d / VEL * 1.55 * c.extra + 5; avviso(`Via! Il pane resta caldo ${Math.ceil(c.t)} secondi`); } else { SUONI.effetto('prendi'); avviso('Avanti così!', 'bene'); }
   }
-  if (c.t === null) return; c.t -= dt; // i secondi si vedono nella striscia in alto
+  if (c.t === null) return; c.t -= dt * (VR.attiva ? 0.75 : 1); // i secondi si vedono nella striscia in alto
   if (c.t <= 0) { const e = c.extra + 0.3; corsaPane = { p, i: 0, t: null, extra: e }; if (st.compito) st.compito.tempo += 60; sbaglio('Il pane si è raffreddato: torna alla partenza', 6); hud(); }
 }
 
