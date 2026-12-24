@@ -38,6 +38,28 @@ function salva() {
   try { const prima = crudo(), ora = JSON.stringify(st); if (buono(prima)) localStorage.setItem(CHIAVE + '-copia', prima); localStorage.setItem(CHIAVE, ora); mia = ora; erroreSalva = false; }
   catch (e) { if (!erroreSalva) avviso('Il telefono non permette di salvare i progressi', 'male'); erroreSalva = true; }
 }
+// ---------------- Giocatori ----------------
+// In CHIAVE c'e' chi sta giocando; gli altri aspettano nell'archivio, uno per nome (maiuscole e spazi non contano).
+const chiaveNome = n => String(n).trim().replace(/\s+/g, ' ').toLowerCase();
+function archivio() { try { const a = JSON.parse(localStorage.getItem(CHIAVE + '-giocatori')); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; } catch (e) { return {}; } }
+function giocatori() { // [{ chiave, t: salvataggio, s }], prima chi gioca adesso, poi i piu' recenti
+  const v = new Map(), a = archivio(), ora = [CHIAVE, CHIAVE + '-copia'].map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } }).find(buono);
+  if (ora) { const q = JSON.parse(ora); v.set(chiaveNome(q.nome), { t: ora, s: q }); }
+  for (const t of Object.values(a).filter(buono).sort((x, y) => (JSON.parse(y).ts || 0) - (JSON.parse(x).ts || 0))) { const q = JSON.parse(t), k = chiaveNome(q.nome); if (!v.has(k)) v.set(k, { t, s: q }); }
+  return [...v].map(([chiave, q]) => ({ chiave, ...q }));
+}
+const cercaGiocatore = nome => giocatori().find(q => q.chiave === chiaveNome(nome));
+const descrivi = q => `${q.re ? 'Re di Francia' : GRADI[gradoDi(Number(q.punti) || 0)][0]}, ${Number(q.punti) || 0} punti`;
+// Mette s al posto di chi gioca adesso, che resta in archivio. Se sostituisce un giocatore con lo stesso nome, quello vecchio resta recuperabile dal menu.
+function passaA(s, sostituisce) {
+  const tutti = giocatori(), v = tutti.find(q => q.chiave === chiaveNome(s.nome)), a = {}, t = JSON.stringify(s);
+  try {
+    for (const q of tutti) a[q.chiave] = q.t; localStorage.setItem(CHIAVE + '-giocatori', JSON.stringify(a)); // prima si mette al sicuro chi c'e' gia'
+    if (sostituisce && v && v.s.punti > 0) localStorage.setItem(CHIAVE + '-prima', v.t);
+    localStorage.setItem(CHIAVE, t); localStorage.setItem(CHIAVE + '-copia', t);
+  } catch (e) { return false; }
+  mia = t; st = s; return true;
+}
 const codifica = s => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 const decodifica = c => { const s = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!valido(s)) throw new Error('salvataggio non valido'); return normalizza(s); };
 
@@ -215,7 +237,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.6';
+const VERSIONE_GIOCO = '1.2.7';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -251,15 +273,16 @@ function aiuto() {
   pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
-  const prima = localStorage.getItem(CHIAVE + '-prima'), riga = q => `${esc(q.nome)}, ${q.re ? 'Re di Francia' : GRADI[gradoDi(q.punti)][0]}, ${Number(q.punti)} punti`;
-  const chiedi = q => pannello(`<h2>Ripristinare questa partita?</h2><p>Nel file: <b>${riga(q)}</b>.</p><p>Prende il posto di quella di adesso: ${riga(st)}. Se cambi idea, puoi tornare alla partita precedente da questa stessa pagina.</p><div class="opz"><button class="forte" data-si="1">Ripristina</button>${CHIUDI}</div>`, b => { if (!b.dataset.si) return; mettiDaParte(); st = q; inizia(false); avviso('Progressi ripristinati', 'bene'); });
+  salva(); if (altrove) return;
+  const prima = localStorage.getItem(CHIAVE + '-prima'), riga = q => `${esc(q.nome)}, ${descrivi(q)}`, NO = 'Il telefono non ha spazio per salvare: non ho cambiato niente.';
+  const chiedi = q => { const v = cercaGiocatore(q.nome); pannello(`<h2>Ripristinare questa partita?</h2><p>Nel file: <b>${riga(q)}</b>.</p><p>${v ? `Prende il posto di: ${riga(v.s)}. Se cambi idea, puoi tornare alla partita precedente da questa stessa pagina.` : `Si aggiunge ai giocatori salvati. ${esc(st.nome)} resta salvato.`}</p><div class="opz"><button class="forte" data-si="1">Ripristina</button>${CHIUDI}</div>`, b => { if (!b.dataset.si) return; if (!passaA(q, true)) { chiudi(); return avviso(NO, 'male'); } inizia(false); avviso('Progressi ripristinati', 'bene'); }); };
   pannello(`<h2>Copia di sicurezza</h2><p>I progressi stanno su questo telefono e si perdono se cancelli i dati del browser. Salva un file per poterli recuperare, anche su un altro telefono.</p><div class="opz"><button class="forte" data-c="salva">${ICONE.aggiorna}Salva il file</button><button data-c="apri">${ICONE.apri}Ripristina da un file</button>${buono(prima) ? `<button data-c="prima">${ICONE.nuova}Torna alla partita precedente (${esc(JSON.parse(prima).nome)}, ${Number(JSON.parse(prima).punti)} punti)</button>` : ''}</div><input type="file" id="fileCopia" accept=".txt,text/plain" hidden><p id="esito" role="status"></p>${CHIUDI}`, b => {
     const k = b.dataset.c;
     if (k === 'salva') { const a = document.createElement('a'), d = new Date(), n = v => String(v).padStart(2, '0'); a.href = URL.createObjectURL(new Blob([codifica(st)], { type: 'text/plain' })); a.download = `da-servo-a-re-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('esito').textContent = `Cerca ${a.download} nella cartella Download.`; }
     if (k === 'apri') $('fileCopia').click();
-    if (k === 'prima') { const q = normalizza(JSON.parse(prima)); mettiDaParte(); st = q; inizia(false); }
+    if (k === 'prima') { const q = normalizza(JSON.parse(prima)); if (!passaA(q, true)) { impostaCuore(st.cuore); $('esito').textContent = NO; return; } inizia(false); }
   });
-  $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); const q = decodifica(await f.text()); impostaCuore(st.cuore); chiedi(q); } catch (x) { impostaCuore(st.cuore); if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
+  $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); const q = decodifica(await f.text()); impostaCuore(st.cuore); salva(); if (altrove) return; chiedi(q); } catch (x) { impostaCuore(st.cuore); if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
 }
 function apriMappa() {
   pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
@@ -537,18 +560,32 @@ function inizia(nuova) {
   preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
-let conferma = true; // la prima partita non chiede conferma, le altre si'
+// Tre viste: chi continua, il nome del nuovo giocatore, l'elenco dei giocatori.
+function vistaTitolo(v) { for (const k of ['vContinua', 'vNome', 'vElenco']) $(k).hidden = k !== v; $('salvata').hidden = true; $('nAvviso').textContent = $('eAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }
 function schermataIniziale(s) {
-  $('salvata').hidden = true; conferma = !s; if (!s) return;
-  $('bContinua').hidden = false; $('bContinua').textContent = `Continua: ${s.nome}, ${GRADI[gradoDi(s.punti)][0]}`; $('bNuova').classList.remove('forte'); $('bNuova').textContent = 'Nuova partita'; $('lNome').hidden = true;
+  $('salvata').hidden = true; $('nome').value = ''; $('bAnnulla').hidden = !s; if (!s) return vistaTitolo('vNome');
+  vistaTitolo('vContinua'); $('bContinua').innerHTML = `<span>Continua con <b>${esc(s.nome)}</b><small>${descrivi(s)}</small></span>`;
+}
+function elencoGiocatori() {
+  vistaTitolo('vElenco'); $('elenco').innerHTML = giocatori().map((q, i) => `<button data-g="${esc(q.chiave)}"${i ? '' : ' class="forte"'}><span><b>${esc(q.s.nome)}</b><small>${descrivi(q.s)}</small></span></button>`).join('');
+}
+function entra(nuova) { history.pushState(1, ''); inizia(nuova); }
+let chiestoA = 0;
+function nuovoGiocatore(sicuro) {
+  const nome = $('nome').value.trim().replace(/\s+/g, ' '), v = nome && cercaGiocatore(nome); $('bSovrascrivi').hidden = true;
+  if (!nome) { $('nAvviso').textContent = 'Scrivi il nome del giocatore.'; return $('nome').focus(); }
+  if (v && !sicuro) { $('nAvviso').textContent = `${v.s.nome} esiste già: ${descrivi(v.s)}. Vuoi sovrascriverlo? Altrimenti cambia nome.`; $('bSovrascrivi').hidden = false; chiestoA = performance.now(); return; }
+  if (!passaA(Object.assign(nuovoStato(nome), { opz: { ...st.opz } }), true)) { $('nAvviso').textContent = 'Il telefono non ha spazio per salvare un altro giocatore.'; return; } $('nome').blur(); entra(true);
 }
 async function avvia() {
   try { await costruisci(); } catch (e) { console.error(e); $('stato').textContent = 'Il telefono non riesce ad avviare la grafica 3D. Chiudi le altre app e ricarica la pagina.'; return; }
   comandi(); comandiBallo(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false;
   if (s) st = s; schermataIniziale(s);
-  const entra = nuova => { history.pushState(1, ''); if (nuova) { mettiDaParte(); st = nuovoStato($('nome').value.trim()); } else { mia = crudo(); st = leggi() || st; } inizia(nuova); };
-  $('bContinua').onclick = () => entra(false); $('bInstalla').onclick = chiediInstalla;
-  let armatoA = 0; $('bNuova').onclick = e => { if (!conferma) { conferma = true; armatoA = e.timeStamp; $('lNome').hidden = false; $('bNuova').textContent = 'Cancella la vecchia partita e inizia'; return; } if (e.timeStamp - armatoA > 900) entra(true); };
+  $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
+  $('bNuova').onclick = () => { vistaTitolo('vNome'); $('nome').focus(); }; $('bCambia').onclick = elencoGiocatori; $('bAnnulla').onclick = $('bIndietro').onclick = () => schermataIniziale(leggi());
+  $('bInizia').onclick = () => nuovoGiocatore(false); $('bSovrascrivi').onclick = () => performance.now() - chiestoA > 600 && nuovoGiocatore(true); // un doppio tocco non deve sovrascrivere
+  $('nome').addEventListener('input', () => { $('nAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }); $('nome').addEventListener('keydown', e => { if (e.key === 'Enter') nuovoGiocatore(false); });
+  $('elenco').onclick = e => { const b = e.target.closest('button'), g = b && giocatori().find(x => x.chiave === b.dataset.g); if (!g) return; if (passaA(normalizza(JSON.parse(g.t)), false)) entra(false); else $('eAvviso').textContent = 'Il telefono non ha spazio per cambiare giocatore.'; };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e)); }
 }

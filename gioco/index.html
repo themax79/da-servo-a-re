@@ -33,6 +33,7 @@ svg{display:block}
 #titolo p{font-size:18px}
 #titolo input{width:100%;min-height:50px;border-radius:10px;border:2px solid #6c82cc;background:#0d1840;padding:0 14px;font-size:17px;user-select:text;-webkit-user-select:text}
 #titolo label{display:grid;gap:4px;font-size:15px}
+.vista{display:grid;gap:10px}#nAvviso{font-size:16px}#nAvviso:empty,#eAvviso:empty{display:none}@media (max-height:500px){#titolo:has(#vContinua[hidden]):has(#bAnnulla:not([hidden])) :is(#intro,#bInstalla){display:none}}.pericolo{background:var(--rosso);font-weight:800}.fianco{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.fianco button{line-height:1.15;padding:8px 10px}#avvio small{display:block;font-size:14px;font-weight:500}#elenco{display:grid;gap:8px;max-height:min(44dvh,320px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}#elenco button{justify-content:flex-start;text-align:left;line-height:1.2;overflow-wrap:anywhere}#bContinua span{overflow-wrap:anywhere}
 #barra{height:10px;border-radius:5px;background:#0d1840;overflow:hidden}#barra i{display:block;height:100%;width:0;background:var(--oro)}
 @media(orientation:landscape) and (max-height:520px){#titolo{background:linear-gradient(90deg,#14235a 26%,rgba(20,35,90,.7) 50%,rgba(20,35,90,0) 78%);justify-content:center}#titolo>div{margin-inline:0;max-width:340px;gap:8px}#titolo h1{font-size:44px}#titolo p{font-size:16px}}
 /* gioco */
@@ -155,13 +156,13 @@ svg{display:block}
   <div id="bTasti"><button data-f="sinistra"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg>Sinistra</button><button data-f="inchino"><svg viewBox="0 0 24 24"><path d="M12 5v14m-7-6 7 7 7-7"/></svg>Inchino</button><button data-f="giro"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 3v5h-5"/></svg>Giro</button><button data-f="destra"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-7 7 7-7 7"/></svg>Destra</button></div></div>
 <div id="titolo"><div>
   <h1>Da servo a Re</h1>
-  <p>Versailles, 1685. Entri dalla porta di servizio. Se servi bene, uscirai con la corona.</p>
+  <p id="intro">Versailles, 1685. Entri dalla porta di servizio. Se servi bene, uscirai con la corona.</p>
   <div id="carica"><div id="barra"><i></i></div><p id="stato" style="font-size:15px;margin-top:6px">Accendo le candele</p></div>
   <p id="salvata" role="status" hidden>Partita salvata. Per chiudere il gioco, torna indietro con il tasto o il gesto del telefono.</p>
   <div id="avvio" hidden style="display:grid;gap:10px">
-    <button id="bContinua" class="forte" hidden>Continua la partita</button>
-    <label id="lNome">Il tuo nome<input id="nome" maxlength="18" autocomplete="off" placeholder="Per esempio Jean"></label>
-    <button id="bNuova" class="forte">Inizia a servire</button>
+    <div id="vContinua" class="vista" hidden><div class="fianco"><button id="bContinua" class="forte"></button><button id="bCambia">Cambia giocatore</button></div><button id="bNuova">Nuova partita</button></div>
+    <div id="vNome" class="vista" hidden><label id="lNome">Nome del giocatore<input id="nome" maxlength="18" autocomplete="off" placeholder="Per esempio Jean"></label><p id="nAvviso" role="status"></p><button id="bSovrascrivi" class="pericolo" hidden>Sovrascrivi</button><button id="bInizia" class="forte">Inizia a servire</button><button id="bAnnulla" hidden>Annulla</button></div>
+    <div id="vElenco" class="vista" hidden><p>Chi vuole giocare?</p><div id="elenco"></div><p id="eAvviso" role="status"></p><button id="bIndietro">Indietro</button></div>
     <button id="bInstalla" hidden>Installa sul telefono</button>
   </div>
 </div></div>
