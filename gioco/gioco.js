@@ -215,7 +215,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.4';
+const VERSIONE_GIOCO = '1.2.5';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
@@ -225,6 +225,7 @@ async function controllaVersione() {
 const ICONE = Object.fromEntries(Object.entries({
   aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', senzaMusica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM3 3l18 18', musica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
   sguardo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', aiuto: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.800v.1', copia: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  apri: 'M3 19V5h6l2 3h10v11zM12 17v-6m-3 3 3-3 3 3',
   casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 function apriMenu() {
@@ -250,14 +251,15 @@ function aiuto() {
   pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
-  const cod = codifica(st), prima = localStorage.getItem(CHIAVE + '-prima');
-  pannello(`<h2>Copia di sicurezza</h2><p>I progressi stanno su questo telefono e si perdono se cancelli i dati del browser. Salva questo codice in un messaggio o in una nota per poterli recuperare, anche su un altro telefono.</p><textarea id="codice" readonly aria-label="Codice dei tuoi progressi">${cod}</textarea><button class="forte" data-c="copia">Copia il codice</button><button data-c="file">Scarica come file</button><h3>Ripristina</h3><textarea id="incolla" aria-label="Incolla qui un codice" placeholder="Incolla qui un codice salvato"></textarea><button data-c="ripristina">Ripristina questi progressi</button>${buono(prima) ? `<button data-c="prima">Torna alla partita precedente (${esc(JSON.parse(prima).nome)}, ${Number(JSON.parse(prima).punti)} punti)</button>` : ''}<p id="esito" role="status"></p>${CHIUDI}`, async b => {
+  const prima = localStorage.getItem(CHIAVE + '-prima'), riga = q => `${esc(q.nome)}, ${q.re ? 'Re di Francia' : GRADI[gradoDi(q.punti)][0]}, ${Number(q.punti)} punti`;
+  const chiedi = q => pannello(`<h2>Ripristinare questa partita?</h2><p>Nel file: <b>${riga(q)}</b>.</p><p>Prende il posto di quella di adesso: ${riga(st)}. Se cambi idea, puoi tornare alla partita precedente da questa stessa pagina.</p><div class="opz"><button class="forte" data-si="1">Ripristina</button>${CHIUDI}</div>`, b => { if (!b.dataset.si) return; mettiDaParte(); st = q; inizia(false); avviso('Progressi ripristinati', 'bene'); });
+  pannello(`<h2>Copia di sicurezza</h2><p>I progressi stanno su questo telefono e si perdono se cancelli i dati del browser. Salva un file per poterli recuperare, anche su un altro telefono.</p><div class="opz"><button class="forte" data-c="salva">${ICONE.aggiorna}Salva il file</button><button data-c="apri">${ICONE.apri}Ripristina da un file</button>${buono(prima) ? `<button data-c="prima">${ICONE.nuova}Torna alla partita precedente (${esc(JSON.parse(prima).nome)}, ${Number(JSON.parse(prima).punti)} punti)</button>` : ''}</div><input type="file" id="fileCopia" accept=".txt,text/plain" hidden><p id="esito" role="status"></p>${CHIUDI}`, b => {
     const k = b.dataset.c;
-    if (k === 'copia') { try { await navigator.clipboard.writeText(cod); } catch (e) { $('codice').select(); document.execCommand('copy'); } $('esito').textContent = 'Codice copiato.'; }
-    if (k === 'file') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cod], { type: 'text/plain' })); a.download = 'da-servo-a-re-progressi.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('esito').textContent = 'File pronto nella cartella Download.'; }
-    if (k === 'prima') { const s = normalizza(JSON.parse(prima)); mettiDaParte(); st = s; inizia(false); return; }
-    if (k === 'ripristina') { try { const s = decodifica($('incolla').value); mettiDaParte(); st = s; inizia(false); avviso('Progressi ripristinati', 'bene'); } catch (e) { $('esito').textContent = 'Il codice non è completo o non è valido. Copialo di nuovo per intero.'; } }
+    if (k === 'salva') { const a = document.createElement('a'), d = new Date(), n = v => String(v).padStart(2, '0'); a.href = URL.createObjectURL(new Blob([codifica(st)], { type: 'text/plain' })); a.download = `da-servo-a-re-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('esito').textContent = `Cerca ${a.download} nella cartella Download.`; }
+    if (k === 'apri') $('fileCopia').click();
+    if (k === 'prima') { const q = normalizza(JSON.parse(prima)); mettiDaParte(); st = q; inizia(false); }
   });
+  $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); chiedi(decodifica(await f.text())); } catch (x) { if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
 }
 function apriMappa() {
   pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. Trascina per spostarti. Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);

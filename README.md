@@ -13,7 +13,7 @@ e sali di grado fino alla corona.
 3. Avvialo dall'icona: dopo la prima apertura funziona anche senza rete.
 
 La partita si salva da sola sul telefono. Se cancelli i dati di Chrome si perde:
-dal menu del gioco puoi copiare un codice per recuperarla o spostarla altrove.
+dal menu del gioco puoi salvare un file per recuperarla o spostarla altrove.
 
 ## Provarlo sul computer
 
