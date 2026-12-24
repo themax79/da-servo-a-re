@@ -9,7 +9,7 @@ const ABITI = [ // nell'ordine di GRADI
   { nome: 'abito viola da duca, con la fascia azzurra', abito: 0x5a2f6e, dettagli: 0xf0c65c, gile: 0xf4e8cc, capelli: 0x33200f, grande: true, baffi: true, fascia: 0x4a86c8 },
   { nome: 'abito bianco e oro da principe', abito: 0xe4dccb, dettagli: 0xe0ad45, gile: 0xc9a24c, brache: 0xcfc4ae, capelli: 0x2a170c, grande: true, baffi: true, fascia: 0x2f62b0, cappello: 0xe8e0d0, piuma: 0xb3202f },
   { nome: 'abito rosso del Re, con il mantello di gigli e la corona', abito: 0xb3202f, capelli: 0x2a170c, grande: true, baffi: true, mantello: true, corona: true }
-].map(a => ({ ...a, pelle: 0xdfa987, occhi: 0x5a3418, mani: [0.4, 0.75] }));
+].map(a => ({ ...a, pelle: 0xdfa987, occhi: 0x5a3418, viso: { eta: 0, pieno: 0, scavato: 0.15, naso: 0.98, nasoL: 0.95, gobba: 0.15, punta: 0, largo: 1, mascella: 1.04, mento: 1, sopra: 1, labbra: 0.9, guance: 0.6, sorriso: 0.7, ciglio: 1, arco: 1, ispido: 0.12, rosso: 0.15, occhi: 1.36 }, mani: [0.4, 0.75] }));
 const IO = { g: null, grado: -1, corpo: null, cantiere: null, piani: [], posti: [], cose: [], alta: 0, bassa: 0 };
 const abitoMio = () => ABITI[gradoDi(st.punti)] || ABITI[0];
 

@@ -92,7 +92,7 @@ const FERMI = [
   ['La guardia ti squadra: «Dove corri così?»', ['«Mi aspettano, e nessuno ama aspettare»', '«Scappo!»', '«Non sto correndo, sei tu che sei lento»'], 0],
   ['La guardia allunga la mano: «Fammi vedere»', ['«Mai!»', '«È una spia, inseguitela!»', '«Se vedi il sigillo, poi devi spiegarlo al Re»'], 2]
 ];
-function creaGuardie() { for (const r of RONDE) { const g = persona({ ...PERSONE.guardia.asp, abito: r[0][1] < -30 || r[0][1] > 30 ? 0x23408f : 0xb3202f, brache: r[0][1] < -30 || r[0][1] > 30 ? 0xb3202f : 0x23408f }); scena.add(g); ronda.push({ g, x: r[0][0], z: r[0][1], ry: 0, giro: r, verso: 0, tappe: [], via: [], pausa: 0, vista: 0, riposo: 0 }); } }
+function creaGuardie() { for (const r of RONDE) { const g = persona({ ...PERSONE.guardia.asp, viso: undefined, seme: RONDE.indexOf(r) + 1, capelli: [0x9a7a4a, 0x3a2414, 0x6b4a2c, 0x1c120c][RONDE.indexOf(r) % 4], abito: r[0][1] < -30 || r[0][1] > 30 ? 0x23408f : 0xb3202f, brache: r[0][1] < -30 || r[0][1] > 30 ? 0xb3202f : 0x23408f }); scena.add(g); ronda.push({ g, x: r[0][0], z: r[0][1], ry: 0, giro: r, verso: 0, tappe: [], via: [], pausa: 0, vista: 0, riposo: 0 }); } }
 function muoviGuardie(dt) {
   const p = passoOra();
   for (const o of ronda) {
