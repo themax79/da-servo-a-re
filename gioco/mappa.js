@@ -42,6 +42,7 @@ stanza('scalaRegina', 'Scala della Regina', 18, 28, 16, 32, { y: 0, h: 10, muro:
 // ---- Esterni ----
 const EST = { fuori: true, h: 15 };
 // la parte di marmo sta piu' in alto: cinque gradini fra x 12 e x 13.6
+stanza('balcone', 'Balcone del Re', -4, -1.5, -7, 7, { ...EST, y: 3, balcone: true }); // sta sopra la corte: va scritto prima, cosi' chi e' qui non risulta di sotto
 stanza('corte', 'Corte di Marmo', -4, 44, -16, 16, { ...EST, rampa: { asse: 'x', da: 13.6, al: 12, y0: 0, y1: 0.6, gradini: 5 }, pav: 'ciottoli', bordi: { n: 'mattoni', s: 'mattoni', o: 'mattoni', e: 'niente' } });
 stanza('onore', "Corte d'Onore", 44, 74, -26, 26, { ...EST, pav: 'ciottoli', bordi: { n: 'mattoni', s: 'mattoni', o: 'mattoni', e: 'cancello' } });
 stanza('piazza', "Piazza d'Armi", 74, 92, -26, 26, { ...EST, pav: 'ghiaia', bordi: { n: 'siepe', s: 'siepe', o: 'cancello', e: 'mattoni' } });
@@ -52,14 +53,16 @@ stanza('giardino', 'Giardini di Le Nôtre', -130, -40, -62, 62, { ...EST, pav: '
 
 // ---- Servizi e ospiti (piano terra) ----
 stanza('scuderia', 'Grande Scuderia', 92, 120, -14, 14, { h: 7, muro: 'pietra', pav: 'terra', sof: 'travi' });
-stanza('cucina', 'Cucine reali', 44, 58, 26, 42, { h: 5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
-stanza('forno', 'Forno del pane', 58, 66, 26, 42, { h: 5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
-stanza('dispensa', 'Dispensa e cantina', 66, 74, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
-stanza('servitu', 'Alloggi della servitù', 74, 84, 26, 42, { h: 4.5, muro: 'intonaco', pav: 'assi', sof: 'travi' });
-stanza('lavanderia', 'Lavanderia', 84, 92, 26, 42, { h: 4.5, muro: 'pietra', pav: 'cotto', sof: 'travi' });
-stanza('villaggio', 'Villaggio di Versailles', 92, 150, 14, 66, { fuori: true, h: 5, borgo: true, pav: 'ciottoli', bordi: { n: 'pietraMuro', s: 'pietraMuro', o: 'pietraMuro', e: 'pietraMuro' } });
-stanza('mulino', 'Mulino a vento', 150, 162, 30, 44, { h: 7, muro: 'pietra', pav: 'assi', sof: 'travi' });
-stanza('locanda', 'Locanda del Cavallo Bianco', 104, 118, 66, 78, { h: 4.5, muro: 'intonaco', pav: 'cotto', sof: 'travi' });
+stanza('cucina', 'Cucine reali', 44, 58, 26, 42, { h: 5, muro: 'intonaco', pav: 'cottoV', sof: 'travi' });
+stanza('forno', 'Forno del pane', 58, 66, 26, 42, { h: 5, muro: 'intonaco', pav: 'cottoV', sof: 'travi' });
+stanza('dispensa', 'Dispensa e cantina', 66, 74, 26, 42, { h: 4.5, muro: 'pietra', pav: 'lastre', sof: 'travi' });
+stanza('servitu', 'Alloggi della servitù', 74, 84, 26, 42, { h: 4.5, muro: 'intonaco', pav: 'tavole', sof: 'travi' });
+stanza('lavanderia', 'Lavanderia', 84, 92, 26, 42, { h: 4.5, muro: 'pietra', pav: 'lastre', sof: 'travi' });
+stanza('chiesa', 'Chiesa di Notre-Dame', 136, 148, 57, 82, { h: 8.6, muro: 'pietra', pav: 'lastre', sof: 'travi', rampa: { asse: 'z', da: 74.9, al: 75.7, y0: 0, y1: 0.32 } }); // sta in parte dentro il villaggio: va registrata prima, cosi' stanzaIn trova lei
+stanza('villaggio', 'Villaggio di Versailles', 92, 150, 14, 66, { fuori: true, h: 5, borgo: true, pav: 'ciottoli', bordi: { n: 'conci', s: 'conci', o: 'conci', e: 'conci' } });
+stanza('mulino', 'Mulino a vento', 150, 162, 30, 44, { h: 7, muro: 'pietra', pav: 'tavole', sof: 'travi' });
+stanza('locanda', 'Locanda del Cavallo Bianco', 104, 118, 66, 78, { h: 4.5, muro: 'intonaco', pav: 'cottoV', sof: 'travi' });
+stanza('prigione', 'Prigione del villaggio', 122, 136, 66, 76, { h: 3.7, muro: 'pietra', pav: 'lastre', sof: 'travi' });
 stanza('corridoio', 'Corridoio degli ospiti', 44, 74, -32, -26, { h: 5, muro: 'boiserie', pav: 'marmo', sof: 'semplice' });
 stanza('blu', 'Stanza Blu', 44, 54, -42, -32, { h: 5, muro: 'damascoBlu', pav: 'parquet', sof: 'semplice', ospiti: true });
 stanza('verde', 'Stanza Verde', 54, 64, -42, -32, { h: 5, muro: 'damascoVerde', pav: 'parquet', sof: 'semplice', ospiti: true });
@@ -97,13 +100,16 @@ porta('galleria', 'consiglio', -16, -12.6, 'x', 1.8, 3.3);
 porta('galleria', 'anticamera', -16, 12.6, 'x', 1.8, 3.3);
 porta('consiglio', 'camera', -10, -6, 'z', 1.8, 3.2);
 porta('camera', 'anticamera', -10, 6, 'z', 1.8, 3.2);
+porta('camera', 'balcone', -4, 0, 'x', 1.9, 4.5, { balcone: true });
 porta('galleria', 'terrazza', -26, 0, 'x', 2.8, 5);
 porta('corte', 'onore', 44, 0, 'x', 32, 15, { aperto: true });
 porta('onore', 'piazza', 74, 0, 'x', 9, 7, { aperto: true });
 porta('piazza', 'scuderia', 92, 0, 'x', 4.4, 5);
 porta('piazza', 'villaggio', 92, 20, 'x', 4.4, 4.6);
 porta('villaggio', 'mulino', 150, 37, 'x', 2.2, 3);
+porta('villaggio', 'chiesa', 142, 57, 'z', 2.4, 3.4);
 porta('villaggio', 'locanda', 111, 66, 'z', 2.2, 3);
+porta('villaggio', 'prigione', 130.5, 66, 'z', 1.9, 2.9);
 porta('onore', 'cucina', 51, 26, 'z', 2.2, 3.2);
 porta('onore', 'forno', 62, 26, 'z', 2, 3.2);
 porta('cucina', 'forno', 58, 32, 'x', 1.8, 2.8);

@@ -63,21 +63,44 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/dati.js` | personaggi, compiti, dettagli e video |
 | `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
 | `gioco/avventura.js` | scene, scelte, cucina, indagini e pedinamenti |
+| `gioco/animali.js` | gli animali (galline, gatti, cani, conigli, topi, uccelli) ed Evo, il pinscher del protagonista: ti segue, capisce i comandi, riporta il ramo |
+| `gioco/balcone.js` | il balcone della Camera del Re, da cui si esce all'aperto |
+| `gioco/cancello.js` | il cancello dorato all'ingresso della reggia |
+| `gioco/chiesa.js` | la chiesa di Notre-Dame, fuori e dentro |
+| `gioco/dissolvi.js` | il passaggio graduale fra versione semplice e ricca di un oggetto: niente cambi di colpo |
+| `gioco/falconiere.js` | Guillaume, il falco Aurora, il guanto e la prova facoltativa |
+| `gioco/finestre.js` | le finestre viste da fuori, con il vano, il vetro e la mostra di pietra |
+| `gioco/fontane.js` | l'acqua delle fontane: getti, veli, schiuma e superficie |
+| `gioco/pasto.js` | il pasto a pagamento alla Locanda del Cavallo Bianco |
+| `gioco/profili.js` | testate, tetti e cornicioni: case e reggia viste di fianco e da dietro |
+| `gioco/uomini.js` | i visi, le barbe e le corporature degli uomini |
 | `gioco/attivita.js` | impasto, carte, bilancia, registri, consegne di corsa |
 | `gioco/musicista.js` | la sfida di Lully: suonare il clavicembalo e il violino, sul telefono e con le mani nel visore |
 | `gioco/mani.js` | il modello delle mani di tutti i personaggi |
+| `gioco/candele.js` | candele della Galleria: si spengono e si accendono nei compiti, luce della sera, copie semplici di quello che è lontano |
+| `gioco/trofei.js` | trofei, putti e gruppi dorati della Galleria |
+| `gioco/arredi_galleria.js` | torciere a figura, sgabelli e lampadari di mezzo della Galleria degli Specchi |
 | `gioco/biliardo.js`, `lampadari.js`, `cavalli.js`, `mercato.js` | biliardo, lampadari di cristallo e poveri, cavalli (forma scritta da `strumenti/cavallo.js`), bancarelle |
 | `gioco/borgo.js` | villaggio, mulino, locanda e cunicolo del grano |
 | `gioco/capitolo1.js` | storia, capitolo 1: La porta di servizio |
+| `gioco/sarto.js` | il sarto: i punti fanno meritare un grado, l'abito comprato con le monete lo fa ottenere |
 | `gioco/spesa.js` | la spesa al mercato: soldi, prezzi, contrattazione, regali |
 | `gioco/capitolo2.js` | storia, capitolo 2: Il profumo del pane |
+| `gioco/capitolo3.js` … `capitolo10.js` | storia, capitoli dal 3 (Il primo ballo) al 10 (La corona) |
+| `gioco/storia.js` | attrezzi comuni ai capitoli dal 3 in poi |
+| `gioco/comparse.js` | musicisti, invitati, detenuti: chi riempie le scene solo quando la storia lo vuole |
+| `gioco/prigione.js` | la prigione del villaggio |
+| `gioco/servitu.js`, `servizi.js`, `alloggi.js` | alloggi, lavanderia, cucine, forno e dispensa |
+| `gioco/corti.js`, `aiuole.js`, `campagna.js`, `case.js`, `paese.js` | cortili, parterre, grano e mulino, case, locanda e scuderia |
+| `gioco/scale.js`, `segreti.js`, `quadri.js`, `sedili.js`, `tappeti.js` | scaloni, passaggi segreti, quadri, poltrone e tappeti |
 | `gioco/diario.js` | diario da sfogliare |
 | `gioco/programmi.js`, `gioco/programmi.json` | prepara insieme, all'avvio, i programmi della scheda grafica e carica in anticipo le stanze vicine; l'elenco lo scrive `strumenti/programmi.js` (da rilanciare se cambiano i materiali) |
 | `gioco/operai.js`, `gioco/operaio.js` | gli altri fili del processore: persone dettagliate, affreschi e rilievi |
 | `gioco/suoni.js` | musica ed effetti |
+| `gioco/ambiente.js` | suoni del posto: passi, brusio, fontane, candele; ogni stanza dice che cosa si sente |
 | `gioco/gioco.js` | regole, comandi e salvataggi |
 | `gioco/sw.js` | uso senza rete |
-| `gioco/prova/` | pagina che misura la fluidità della Galleria sul visore, con i file del gioco pubblicato |
+| `gioco/prova/` | pagina che misura la fluidità della Galleria sul visore, dal centro e da un capo, con i file del gioco pubblicato |
 
 A ogni modifica dei file in `gioco/` va aumentata la versione (per esempio da 1.2.3 a 1.2.4) in `VERSIONE` di
 `gioco/sw.js` e di `VERSIONE_GIOCO` in `gioco/gioco.js`, altrimenti i telefoni continuano a usare la versione vecchia.

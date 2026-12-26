@@ -233,18 +233,23 @@ function facciata(tipo) {
 
 let TRAMA = {};
 const RICETTE = {
+  // il parquet di Versailles: riquadri di rovere color miele posati in diagonale, ognuno con la cornice e le liste intrecciate, una sopra e una sotto
   parquet: () => tela(512, 512, (g, w) => {
-    const legno = () => `hsl(${rnd(24, 33)},${rnd(48, 60)}%,${rnd(31, 45)}%)`;
-    const n = 2, s = w / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      g.save(); g.translate(i * s, j * s); g.beginPath(); g.rect(0, 0, s, s); g.clip(); g.fillStyle = '#5a3516'; g.fillRect(0, 0, s, s);
-      g.save(); g.translate(s / 2, s / 2); g.rotate(Math.PI / 4);
-      for (let a = -5; a < 5; a++) for (let b = -5; b < 5; b++) { g.fillStyle = legno(); if ((a + b) % 2) g.fillRect(a * 40 + 1, b * 40 + 1, 38, 38); else { g.fillRect(a * 40 + 1, b * 40 + 1, 38, 18); g.fillStyle = legno(); g.fillRect(a * 40 + 1, b * 40 + 21, 38, 18); } }
-      g.restore();
-      for (let k = 0; k < 4; k++) { g.fillStyle = legno(); if (k < 2) g.fillRect(0, k * (s - 24), s, 23); else g.fillRect((k - 2) * (s - 24), 24, 23, s - 49); }
-      g.restore();
-    }
-    rumore(g, w, w, 2500, ['#2a1606', '#e6b87a'], 0.12, 5);
+    const lato1 = w / Math.SQRT2, c = lato1 * 0.085, d = (lato1 - 2 * c) / Math.SQRT2 / 2, b = d * 0.34; // lato del riquadro, cornice, passo e larghezza delle liste
+    const asse = (x, y, l, h, scuro1 = 0) => { // una lista di legno con le sue venature nel verso lungo
+      const t = rnd(29, 35), s = rnd(38, 47), k = rnd(50, 57) - scuro1, lungo = l > h; g.fillStyle = `hsl(${t},${s}%,${k}%)`; g.fillRect(x, y, l, h);
+      for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? `hsla(${t},${s}%,${k - 9}%,.3)` : `hsla(${t + 3},${s}%,${k + 8}%,.28)`; const p = rnd(0.05, 0.9), q = rnd(0.03, 0.09); lungo ? g.fillRect(x, y + h * p, l, h * q) : g.fillRect(x + l * p, y, l * q, h); }
+      g.strokeStyle = 'rgba(70,40,16,.55)'; g.lineWidth = 0.9; g.strokeRect(x, y, l, h);
+    };
+    const riquadro1 = () => { // disegnato dritto, con le liste a 45 gradi rispetto alla cornice
+      const m = lato1 / 2, i = m - c; g.save(); g.beginPath(); g.rect(-i, -i, 2 * i, 2 * i); g.clip(); g.rotate(Math.PI / 4); const N = 3;
+      for (let u = -N; u < N; u++) for (let v = -N; v < N; v++) { const x = u * d + b / 2, y = v * d + b / 2, l = d - b; if ((u + v) % 2) asse(x, y, l, l, 3); else { asse(x, y, l, l / 2, 3); asse(x, y + l / 2, l, l / 2, 3); } }
+      for (let u = -N; u <= N; u++) asse(u * d - b / 2, -N * d, b, 2 * N * d); for (let v = -N; v <= N; v++) for (let u = -N; u < N; u++) { const da = (u + v) % 2 ? u * d + b / 2 : u * d - b / 2, a = (u + 1 + v) % 2 ? (u + 1) * d + b / 2 : (u + 1) * d - b / 2; asse(da, v * d - b / 2, a - da, b); }
+      g.restore(); asse(-m, -m, lato1, c); asse(-m, m - c, lato1, c); asse(-m, c - m, c, lato1 - 2 * c); asse(m - c, c - m, c, lato1 - 2 * c);
+    };
+    g.fillStyle = '#8a6238'; g.fillRect(0, 0, w, w); const s0 = seme;
+    for (const [x, y, k] of [[0, 0, 1], [w, 0, 1], [0, w, 1], [w, w, 1], [w / 2, w / 2, 2]]) { seme = s0 + k * 977; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); riquadro1(); g.restore(); } // i quattro angoli sono lo stesso riquadro
+    rumore(g, w, w, 1400, ['#5a3a1a', '#f0d2a0'], 0.07, 5);
   }),
   marmo: () => tela(512, 512, (g, w) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) venature(g, i * 128, j * 128, 128, 128, (i + j) % 2 ? '#f0ebe0' : '#6f2f2a', (i + j) % 2 ? ['#b9ab94', '#8f8577'] : ['#d9a594', '#421411'], 9); g.strokeStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i <= 4; i++) { g.strokeRect(i * 128, -2, 0.5, w + 4); g.strokeRect(-2, i * 128, w + 4, 0.5); } }),
   corteMarmo: () => tela(512, 512, g => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) venature(g, i * 128, j * 128, 128, 128, (i + j) % 2 ? '#f2efe8' : '#23252b', (i + j) % 2 ? ['#a9a49a'] : ['#d0d0d5'], 7); }),
@@ -304,7 +309,7 @@ const RICETTE = {
   marmoBianco: () => PARETI.marmo('#ece4d3', ['#bfae92', '#9d8d78'], '#cfe0d2', ['#5f8a73', '#8fb59f', '#fff']),
   marmoVerde: () => PARETI.marmo('#e9e0cd', ['#b7a68a'], '#4c7560', ['#a9cbb5', '#1f3f30']),
   marmoRosso: () => PARETI.marmo('#ebe2cf', ['#b7a68a'], '#94473b', ['#e3b09c', '#54180f']),
-  marmoScala: () => PARETI.marmo('#e7d9bd', ['#a8946d'], '#a8674f', ['#efd0ba', '#5f2a1c', '#fff']),
+  marmoScala: () => PARETI.marmo('#e9e3d6', ['#a9a090', '#8d8678'], '#96584a', ['#d9b0a0', '#5a2a20', '#f3e6dc']),
   boiserie: () => PARETI.boiserie(false),
   boiserieOro: () => PARETI.boiserie(true),
   pietraMuro: () => PARETI.pietra(),
@@ -320,4 +325,37 @@ const RICETTE = {
   sof_regina: () => SOFFITTO(['#fbe6d2', '#9cc0dc'], '#a4666f'),
   sof_semplice: () => tela(512, 512, (g, w, h) => { g.fillStyle = '#f5f0e4'; g.fillRect(0, 0, w, h); cornice(g, 14, 14, w - 28, h - 28, 20); cornice(g, 60, 60, w - 120, h - 120, 6); for (const [x, y] of [[90, 90], [422, 90], [90, 422], [422, 422]]) giglio(g, x, y, 22, ORO); g.lineWidth = 12; g.strokeStyle = ORO; g.beginPath(); g.arc(256, 256, 74, 0, 7); g.stroke(); motivoDamasco(g, 256, 256, 58, ORO); }, { fermo: true })
 };
+// intonaco a calce steso a mano: toni larghi e sfumati, consumato e umido in basso
+RICETTE.calce = () => tela(512, 1024, (g, w, h) => {
+  g.fillStyle = '#dfd3ba'; g.fillRect(0, 0, w, h);
+  const chiazza = (x, y, r, c, a) => { for (const k of [-w, 0, w]) { const q = g.createRadialGradient(x + k, y, 0, x + k, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(0.55, `rgba(${c},${a * 0.55})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x + k - r, y - r, r * 2, r * 2); } };
+  for (let i = 0; i < 90; i++) chiazza(rnd(w), rnd(h), rnd(50, 170), ['255,250,236', '196,180,148', '232,214,180', '206,196,176'][i % 4], rnd(0.05, 0.16));
+  for (let i = 0; i < 420; i++) { const x = rnd(w), y = rnd(h), l = rnd(20, 90), a = rnd(-0.5, 0.5); g.strokeStyle = `rgba(${rnd() < 0.5 ? '255,252,240' : '150,130,98'},${rnd(0.02, 0.07)})`; g.lineWidth = rnd(2, 9); g.lineCap = 'round'; for (const k of [-w, 0, w]) { g.beginPath(); g.moveTo(x + k, y); g.quadraticCurveTo(x + k + l / 2, y + a * 30, x + k + l, y + a * 40); g.stroke(); } }
+  for (let i = 0; i < 60; i++) chiazza(rnd(w), h - rnd(0, 150) * rnd(0.3, 1), rnd(30, 100), ['120,98,70', '140,120,92', '104,88,66'][i % 3], rnd(0.05, 0.13));
+  for (let i = 0; i < 2; i++) { let x = rnd(w), y = rnd(h * 0.1, h * 0.6); g.strokeStyle = 'rgba(92,74,52,.13)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += rnd(-9, 9); y += rnd(8, 20); g.lineTo(x, y); } g.stroke(); }
+  ombraParete(g, w, h);
+});
+// assi larghe di quercia, grigie e consumate, con le teste sfalsate e i chiodi
+RICETTE.tavole = () => tela(1024, 1024, (g, w, h) => {
+  const n = 8, W = w / n; for (let i = 0; i < n; i++) {
+    const x = i * W, taglio = rnd(h * 0.1, h * 0.9), T = [rnd(33, 41), rnd(33, 41)]; for (const [y0, y1, t] of [[0, taglio, T[0]], [taglio, h, T[1]]]) { g.save(); g.beginPath(); g.rect(x, y0, W, y1 - y0); g.clip(); g.fillStyle = `hsl(${rnd(27, 33)},${rnd(22, 30)}%,${t}%)`; g.fillRect(x, y0, W, y1 - y0);
+      for (let k = 0; k < 46; k++) { const a = x + rnd(W), b = rnd(-7, 7); g.strokeStyle = rnd() < 0.6 ? `rgba(48,30,16,${rnd(0.05, 0.2)})` : `rgba(226,204,170,${rnd(0.03, 0.12)})`; g.lineWidth = rnd(0.6, 2.6); g.beginPath(); g.moveTo(a, y0); g.bezierCurveTo(a + b, y0 + (y1 - y0) * 0.33, a - b, y0 + (y1 - y0) * 0.66, a + b * 0.3, y1); g.stroke(); }
+      if (rnd() < 0.7) { const a = x + rnd(W * 0.25, W * 0.75), b = rnd(y0 + 20, Math.max(y0 + 21, y1 - 20)); for (let k = 5; k > 0; k--) { g.strokeStyle = 'rgba(44,27,14,.28)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(a, b, k * 2.4, k * 4.4, 0, 0, 7); g.stroke(); } } g.restore(); }
+    g.fillStyle = 'rgba(22,13,7,.85)'; g.fillRect(x - 1.5, 0, 3, h); g.fillRect(x, taglio - 1.5, W, 3); g.fillStyle = 'rgba(30,24,20,.8)'; for (const d of [-14, 14]) for (const q of [0.22, 0.78]) { g.beginPath(); g.arc(x + W * q, taglio + d, 2.6, 0, 7); g.fill(); }
+  } g.fillStyle = 'rgba(22,13,7,.85)'; g.fillRect(w - 1.5, 0, 1.5, h);
+});
+// cotto vecchio: mattonelle irregolari, spente, con lo sporco nelle fughe
+RICETTE.cottoV = () => tela(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#4f4136'; g.fillRect(0, 0, w, h); const n = 10, q = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = i * q, y = j * q, a = () => rnd(1.5, 4); g.save(); g.beginPath(); g.moveTo(x + a(), y + a()); g.lineTo(x + q - a(), y + a()); g.lineTo(x + q - a(), y + q - a()); g.lineTo(x + a(), y + q - a()); g.closePath(); g.fillStyle = `hsl(${rnd(13, 23)},${rnd(24, 35)}%,${rnd(35, 46)}%)`; g.fill(); g.clip();
+    for (let k = 0; k < 26; k++) { g.fillStyle = rnd() < 0.5 ? `rgba(40,26,18,${rnd(0.03, 0.12)})` : `rgba(236,214,186,${rnd(0.03, 0.1)})`; g.beginPath(); g.ellipse(x + rnd(q), y + rnd(q), rnd(2, 22), rnd(2, 14), rnd(3), 0, 7); g.fill(); } g.restore(); }
+});
+// lastre di pietra consumate, di misure diverse, in file sfalsate
+RICETTE.lastre = () => tela(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#5d564b'; g.fillRect(0, 0, w, h); const R = [0, 170, 330, 520, 690, 850, 1024]; for (let r = 0; r < 6; r++) { const T = [0]; while (T[T.length - 1] < w - 260) T.push(T[T.length - 1] + rnd(150, 290)); const s = rnd(120); T.forEach((t, i) => { const l = (i + 1 < T.length ? T[i + 1] : w) - t, tinta = `hsl(${rnd(34, 44)},${rnd(9, 17)}%,${rnd(48, 60)}%)`, y = R[r] + 3, a = R[r + 1] - R[r] - 6, M = Array.from({ length: 24 }, () => [rnd(l), rnd(a), rnd(6, 46), rnd(5, 24), rnd(3), rnd() < 0.5, rnd(0.03, 0.1)]); for (const o of [0, -w]) { const x = t + s + o + 3; g.save(); g.beginPath(); g.rect(x, y, l - 6, a); g.clip(); g.fillStyle = tinta; g.fillRect(x, y, l, a); for (const [u, v, e, f, z, c, k] of M) { g.fillStyle = c ? `rgba(52,44,34,${k})` : `rgba(250,242,224,${k})`; g.beginPath(); g.ellipse(x + u, y + v, e, f, z, 0, 7); g.fill(); } g.restore(); } }); }
+});
+// muro di cantina: conci chiari di pietra con fughe sottili, umido in basso
+RICETTE.conci = () => tela(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#b3a78e'; g.fillRect(0, 0, w, h); const n = 12, a = h / n; for (let r = 0; r < n; r++) { const T = [0]; while (T[T.length - 1] < w - 210) T.push(T[T.length - 1] + rnd(110, 230)); const s = rnd(140); T.forEach((t, i) => { const l = (i + 1 < T.length ? T[i + 1] : w) - t, tinta = `hsl(${rnd(36, 43)},${rnd(18, 27)}%,${rnd(64, 73)}%)`, M = Array.from({ length: 16 }, () => [rnd(l), rnd(a), rnd(4, 40), rnd(3, 14), rnd(-0.3, 0.3), rnd() < 0.5, rnd(0.03, 0.1)]); for (const o of [0, -w]) { const x = t + s + o + 1.5, y = r * a + 1.5; g.save(); g.beginPath(); g.rect(x, y, l - 3, a - 3); g.clip(); g.fillStyle = tinta; g.fillRect(x, y, l, a); for (const [u, v, e, f, z, c, k] of M) { g.fillStyle = c ? `rgba(96,78,52,${k})` : `rgba(255,250,236,${k})`; g.beginPath(); g.ellipse(x + u, y + v, e, f, z, 0, 7); g.fill(); } g.restore(); } }); }
+  const q = g.createLinearGradient(0, h, 0, h * 0.72); q.addColorStop(0, 'rgba(70,58,40,.4)'); q.addColorStop(1, 'rgba(70,58,40,0)'); g.fillStyle = q; g.fillRect(0, h * 0.72, w, h * 0.28);
+});
 const NOMI_TRAME = Object.keys(RICETTE);

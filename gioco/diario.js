@@ -18,7 +18,7 @@ function capitoli() {
   };
 }
 
-const corona = () => (st.re ? '' : `<p><b>Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}</b><br>Servono anche ${GRADI[8][1]} punti e il Consiglio del Re.</p>`);
+const corona = () => (st.re ? '' : `<p><b>Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}</b><br>Servono anche ${GRADI[8][1]} punti, l'ultima cena del capitolo 10 e il Consiglio del Re.</p>`);
 // Il registro dei compiti: riusciti e no, punti presi e persi, e la possibilita' di rifarli
 function registro() {
   const ora = st.compito && st.compito.id, righe = Object.keys(st.esiti).filter(id => id !== ora && trovaCompito(id)).map(id => ({ ...st.esiti[id], d: trovaCompito(id) })).sort((a, b) => a.fatto - b.fatto || b.ts - a.ts);

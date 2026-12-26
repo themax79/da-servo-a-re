@@ -1,8 +1,9 @@
 // DATI: personaggi, compiti, dettagli da scoprire. Per aggiungere un compito basta una voce in COMPITI.
 const GRADI = [
-  ['Inserviente', 0], ['Valletto', 800], ['Cameriere', 2000], ['Maggiordomo', 2350], ['Cavaliere', 2700],
-  ['Conte', 3100], ['Duca', 3400], ['Principe', 3700], ['Re di Francia', 4000]
+  ['Inserviente', 0], ['Valletto', 800], ['Cameriere', 2000], ['Maggiordomo', 3200], ['Cavaliere', 4500],
+  ['Conte', 5700], ['Duca', 6800], ['Principe', 7800], ['Re di Francia', 8600]
 ];
+const SOGLIE_PRIMA = [0, 800, 2000, 2350, 2700, 3100, 3400, 3700]; // le soglie fino alla 1.2: chi aveva gia' un grado non lo perde
 const S = Math.PI; // rivolto a nord; 0 = sud, PI/2 = est, -PI/2 = ovest
 
 const PERSONE = {
@@ -49,7 +50,7 @@ const FONTI = {
 const PUNTI = {
   mang1: { nome: 'la prima mangiatoia', x: 97.2, z: -11.6, y: 1.1 }, mang2: { nome: 'la seconda mangiatoia', x: 103.2, z: -11.6, y: 1.1 }, mang3: { nome: 'la terza mangiatoia', x: 109.2, z: -11.6, y: 1.1 },
   abbeveratoio: { nome: "l'abbeveratoio", x: 112.6, z: 0, y: 1 }, couvert: { nome: 'la tavola del Re', x: 12, z: 35.7, y: 4 },
-  luce1: { nome: 'il primo candelabro', x: -18, z: -14.6, y: 4.7 }, luce2: { nome: 'il secondo candelabro', x: -18, z: -6.3, y: 4.7 }, luce3: { nome: 'il terzo candelabro', x: -18, z: 10.4, y: 4.7 }, luce4: { nome: 'il quarto candelabro', x: -18, z: 18.9, y: 4.7 },
+  luce1: { nome: 'il primo candelabro', x: -17.7, z: -18.9, y: 5.4 }, luce2: { nome: 'il secondo candelabro', x: -17.7, z: -10.5, y: 5.4 }, luce3: { nome: 'il terzo candelabro', x: -17.7, z: 6.3, y: 5.4 }, luce4: { nome: 'il quarto candelabro', x: -17.7, z: 14.7, y: 5.4 },
   marte1: { nome: 'il candelabro di sinistra', x: 5.8, z: -40.2, y: 4.7 }, marte2: { nome: 'il candelabro di destra', x: 14.2, z: -40.2, y: 4.7 },
   vaso: { nome: 'il vaso della Delfina', x: -10, z: 40.1, y: 4.3 }, caminoRe: { nome: 'il camino della camera', x: -6.6, z: -4.6, y: 3.9 }, trono: { nome: 'il trono', x: -11.8, z: -34.9, y: 4.2 }
 };
@@ -69,7 +70,7 @@ const COMPITI = [
   { id: 'cena', g: 1, da: 'gaspard', titolo: 'La cena del Re', premio: 65, testo: 'È l\'ora del Gran Coperto. Porta il fagiano arrosto alla tavola del Re, poi torna in cantina per il vino di Borgogna. Prima il piatto, poi il vino.', passi: [pr('cucina', 'fagiano arrosto', 'Prendi il piatto dal tavolo delle cucine'), us(['couvert'], 'fagiano arrosto', 'Servi il piatto nella Sala del Gran Coperto', 'Il piatto è in tavola.'), pr('vini', 'vino di Borgogna', 'Scendi in cantina a prendere il vino'), us(['couvert'], 'vino di Borgogna', 'Servi il vino alla tavola del Re', 'Il calice è pieno. La cena può cominciare.')] },
   { id: 'doge', g: 1, da: 'bontemps', titolo: "L'arrivo del Doge", premio: 65, testo: 'È arrivato il Doge di Genova. Accoglilo al cancello d\'onore con il dovuto rispetto e accompagnalo nella Stanza Blu, nel corridoio degli ospiti. Blu, mi raccomando.', passi: [dom('ospite:doge', 'Come saluti il Doge?', ['Con un inchino e «Vostra Serenità»', 'Con una pacca sulla spalla', 'Chiedendogli se ha una moneta'], 0, 'Il Doge ricambia con un cenno.', 'Il Doge alza un sopracciglio. A un doge si dice «Vostra Serenità».'), ...ac('doge', 'blu')] },
   { id: 'fiori', g: 1, da: 'delfina', titolo: 'Fiori per la Delfina', premio: 60, testo: 'Vorrei dei gelsomini per il vaso vicino alla finestra. Li trovi nell\'aiuola a nord dei giardini. Niente tuberose: il profumo mi dà alla testa.', passi: [pr('aiuola', 'gelsomini', "Cogli i fiori nell'aiuola dei giardini, a nord"), us(['vaso'], 'gelsomini', 'Metti i fiori nel vaso della Camera della Regina', 'La stanza profuma di primavera.')] },
-  { id: 'luci', g: 1, da: 'mansart', titolo: 'Luce nella Galleria', premio: 65, testo: 'Stasera la Galleria deve brillare. Prendi in dispensa le candele di cera d\'api: quelle di sego fumano e anneriscono i soffitti. Poi accendi quattro candelabri lungo gli specchi.', passi: [pr('candele', 'candele di cera', 'Prendi le candele in dispensa'), us(['luce1', 'luce2', 'luce3', 'luce4'], 'candele di cera', 'Accendi i quattro candelabri della Galleria', 'Gli specchi moltiplicano la luce.')] },
+  { id: 'luci', g: 1, da: 'mansart', titolo: 'Luce nella Galleria', premio: 65, testo: 'Stasera la Galleria deve brillare. Prendi in dispensa le candele di cera d\'api: quelle di sego fumano e anneriscono i soffitti. Poi accendi quattro candelabri lungo gli specchi.', passi: [pr('candele', 'candele di cera', 'Prendi le candele in dispensa'), { ...us(['luce1', 'luce2', 'luce3', 'luce4'], 'candele di cera', 'Accendi i quattro candelabri della Galleria', 'Gli specchi moltiplicano la luce.'), azione: 'Accendi il candelabro', notte: true }] },
 
   { id: 'lettera', g: 2, da: 're', titolo: 'Una lettera riservata', premio: 65, testo: 'Sul tavolo del Consiglio c\'è una lettera con il sigillo rosso. Consegnala a Madame de Maintenon, nel Salone della Pace. E non leggerla.', passi: [pr('scrivania', 'lettera con sigillo rosso', 'Prendi la lettera nel Gabinetto del Consiglio'), dom('nessuno', 'La lettera è chiusa male. Che cosa fai?', ['La consegno senza guardare', 'Do solo una sbirciatina', 'La leggo a voce alta'], 0, 'La discrezione vale più dell\'oro.', 'Una guardia ti ha visto. A corte le voci corrono.'), co('maintenon', 'lettera con sigillo rosso', 'Consegna la lettera a Madame de Maintenon', 'Grazie. Di questa lettera non parlerete con nessuno.')] },
   { id: 'arance', g: 2, da: 'liselotte', titolo: "Arance dell'Orangerie", premio: 65, testo: 'Ho una voglia matta di arance fresche. Vai nei giardini, dalla parte sud, e coglile dagli alberi in vaso. Arance, non limoni!', passi: [pr('orangerie', 'arance', "Cogli i frutti all'Orangerie, a sud dei giardini"), co('liselotte', 'arance', 'Porta la frutta a Liselotte, nel Salone di Diana', 'Che meraviglia! Queste non finiranno in una lettera, le mangio subito.')] },
@@ -133,8 +134,8 @@ const SEGRETI = {
 };
 // Passanti: camminano avanti e indietro tra due punti
 const PASSANTI = [
-  { asp: { donna: true, abito: 0x8a4bb0, sotto: 0xf3e6c8, pettine: 'fontange', ricco: 1, capelli: 0x7a5230 }, a: [-22.4, -26], b: [-22.4, 26] }, { asp: { abito: 0xb98a2c, capelli: 0x5a3a20, cappello: 0x4a2c18, piuma: 0xffffff }, a: [-19.7, 24], b: [-19.7, -22] },
-  { asp: { abito: 0x2c6a7c, capelli: 0x2a1a10, cappello: 0x1c2a3a, piuma: 0xb3202f }, a: [2, -8], b: [40, -7] }, { asp: { donna: true, abito: 0xd9a05a, sotto: 0xfaf4e6, pettine: 'ricciolini', ricco: 1, capelli: 0x3a2414 }, a: [41, 6.5], b: [4, 9] },
-  { asp: { donna: true, abito: 0x5a8a6c, sotto: 0xfaf4e6, pettine: 'cascata', ricco: 1, fiori: [0xf2b8c4, 0xfaf4ea, 0xd9566a], capelli: 0xb5905a }, a: [-46, 11.4], b: [-104, 11.4] }, { asp: { abito: 0x7c2a3a, capelli: 0x8a7a68, bastone: true }, a: [-104, -11.4], b: [-46, -11.4] },
-  { asp: { abito: 0x4a5a3a, brache: 0x5a4a3a, corti: true, capelli: 0x5a3a20, grembiule: true }, a: [50.8, 18], b: [70, 16] }
+  { asp: { donna: true, abito: 0x8a4bb0, sotto: 0xf3e6c8, pettine: 'fontange', ricco: 1, capelli: 0x7a5230 }, a: [-22.4, -26], b: [-22.4, 26] }, { asp: { tipo: 'damerino', abito: 0xb98a2c, capelli: 0x5a3a20, cappello: 0x4a2c18, piuma: 0xffffff }, a: [-19.7, 24], b: [-19.7, -22] },
+  { asp: { tipo: 'togato', abito: 0x2c6a7c, capelli: 0x2a1a10, cappello: 0x1c2a3a, piuma: 0xb3202f }, a: [2, -8], b: [40, -7] }, { asp: { donna: true, abito: 0xd9a05a, sotto: 0xfaf4e6, pettine: 'ricciolini', ricco: 1, capelli: 0x3a2414 }, a: [41, 6.5], b: [4, 9] },
+  { asp: { donna: true, abito: 0x5a8a6c, sotto: 0xfaf4e6, pettine: 'cascata', ricco: 1, fiori: [0xf2b8c4, 0xfaf4ea, 0xd9566a], capelli: 0xb5905a }, a: [-46, 11.4], b: [-104, 11.4] }, { asp: { tipo: 'gottoso', abito: 0x7c2a3a, capelli: 0x8a7a68, bastone: true }, a: [-104, -11.4], b: [-46, -11.4] },
+  { asp: { tipo: 'garzone', abito: 0x4a5a3a, brache: 0x5a4a3a, corti: true, capelli: 0x5a3a20, grembiule: true }, a: [50.8, 18], b: [70, 16] }
 ];

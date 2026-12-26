@@ -2,13 +2,13 @@
 // Una candela costa due triangoli: meno di prima. Il colore del vertice porta altezza, larghezza e un numero a caso.
 function materiaFuoco() {
   if (MAT.fuoco) return;
-  MAT.fuoco = new THREE.ShaderMaterial({ uniforms: { uT: FUORI.uni.uT }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `varying vec2 vU; varying vec3 vF;
+  MAT.fuoco = new THREE.ShaderMaterial({ uniforms: { uT: FUORI.uni.uT, cZ: CANDELE.uni.cZ, cR: CANDELE.uni.cR }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: CANDELE.GLSL + `varying vec2 vU; varying vec3 vF;
 void main() {
   vU = uv; vF = color * vec3(4.0, 4.0, 1.0); vec4 c = modelMatrix * vec4(position, 1.0);
   vec3 a = normalize(cameraPosition - c.xyz), d = normalize(vec3(a.z, 0.0, -a.x) + vec3(1e-5, 0.0, 0.0)), s = normalize(mix(vec3(0.0, 1.0, 0.0), cross(a, d), 0.45));
   c.xyz += d * (uv.x - 0.5) * vF.y + s * uv.y * vF.x;
-  gl_Position = projectionMatrix * viewMatrix * c;
+  gl_Position = accesa(c.xyz) < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * c;
 }`,
     fragmentShader: `uniform float uT; varying vec2 vU; varying vec3 vF;
 float caso(vec2 p) { p = mod(p, 97.0); vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

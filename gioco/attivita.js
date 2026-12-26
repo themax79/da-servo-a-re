@@ -92,10 +92,10 @@ function muoviCorsa(p, dt) {
   const c = corsaPane, q = p.soste[c.i];
   if (Math.hypot(G.x - q[0], G.z - q[1]) < 2.8 && stanzaIn(q[0], q[1]) === stanzaOra) {
     c.i++; if (c.i === p.soste.length) { corsaPane = null; avviso(p.r || 'Arrivato in tempo!', 'bene'); return avanti(); }
-    if (c.i === 1) { let d = 0; for (let k = 1; k < p.soste.length; k++) { const r = percorso(...p.soste[k - 1], ...p.soste[k], new Set()); if (r) d += r.dist; } c.t = d / VEL * 1.55 * c.extra + 5; avviso(`Via! Il pane resta caldo ${Math.ceil(c.t)} secondi`); } else { SUONI.effetto('prendi'); avviso('Avanti così!', 'bene'); }
+    if (c.i === 1) { let d = 0; for (let k = 1; k < p.soste.length; k++) { const r = percorso(...p.soste[k - 1], ...p.soste[k], new Set()); if (r) d += r.dist; } c.t = d / VEL * 1.55 * c.extra + 5; avviso(`${(p.via || ['Via! Il pane resta caldo'])[0]} ${Math.ceil(c.t)} ${(p.via || ['', 'secondi'])[1]}`); } else { SUONI.effetto('prendi'); avviso('Avanti così!', 'bene'); }
   }
   if (c.t === null) return; c.t -= dt * (VR.attiva ? 0.75 : 1); // i secondi si vedono nella striscia in alto
-  if (c.t <= 0) { const e = c.extra + 0.3; corsaPane = { p, i: 0, t: null, extra: e }; if (st.compito) st.compito.tempo += 60; sbaglio('Il pane si è raffreddato: torna alla partenza', 6); hud(); }
+  if (c.t <= 0) { const e = c.extra + 0.3; corsaPane = { p, i: 0, t: null, extra: e }; if (st.compito) st.compito.tempo += 60; sbaglio(p.perso || 'Il pane si è raffreddato: torna alla partenza', 6); hud(); }
 }
 
 const ATTIVITA = { ordine: ['Comincia', apriOrdine], cuoco: ['Cucina', apriCucina], impasto: ['Impasta', apriImpasto], carte: ['Gioca a carte', apriCarte], bilancia: ['Usa la bilancia', apriBilancia], registro: ['Leggi il registro', apriRegistro], indizi: ['Metti insieme gli indizi', apriIndizi] };

@@ -1,11 +1,11 @@
 // BOT di prova: gioca davvero, camminando con la levetta e premendo i pulsanti.
 window.bot = async (opz = {}) => {
-  ciclo = () => {}; localStorage.clear(); mia = null; st = nuovoStato('Bot'); if (opz.partenza) opz.partenza(st); inizia(false); const reg = [], err = [], DT = 1 / 20;
+  ciclo = () => {}; localStorage.clear(); mia = null; st = nuovoStato('Bot'); if (opz.partenza) { opz.partenza(st); st.abito = Math.max(st.abito, meritoDi(st.punti)); } inizia(false); if (PRIGIONE.chiusa()) [G.x, G.z] = PRIGIONE.dentro; const reg = [], err = [], DT = 1 / 20;
   const attesa = ms => new Promise(r => setTimeout(r, ms));
   const passi = n => { for (let i = 0; i < n; i++) if (modo === 'gioco') { passoGioco(DT); porteEVista(DT); } };
   const P = .3, X0 = -131, Z0 = -63, W = 1000, H = 475; let griglia, chiave;
-  const mappaG = () => { const k = st.segreti.join() + Object.values(PERSONE).map(q => q.x).join(); if (k === chiave) return; chiave = k; griglia = new Int8Array(W * H).fill(-1); };
-  const libero = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return 0; const n = j * W + i; if (griglia[n] < 0) griglia[n] = puoStare(X0 + i * P, Z0 + j * P, .4) ? 1 : 0; return griglia[n]; };
+  const mappaG = () => { const k = st.segreti.join() + Object.values(PERSONE).map(q => q.x).join() + [...COMPARSE.vive.values()].map(q => q.x.toFixed(1)).join(); if (k === chiave) return; chiave = k; griglia = new Int8Array(W * H).fill(-1); };
+  const libero = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return 0; const n = j * W + i; if (griglia[n] < 0) griglia[n] = puoStare(X0 + i * P, Z0 + j * P, .4) && ![...COMPARSE.vive.values()].some(q => Math.hypot(q.x - X0 - i * P, q.z - Z0 - j * P) < .75) ? 1 : 0; return griglia[n]; };
   const conta = { guardie: 0, ladri: 0, balli: [] };
   const guardia = () => { if (modo === 'pausa' && $('pannello').textContent.includes('Guardia di ronda')) { conta.guardie++; $('pannello').querySelector('[data-i="0"]').click(); return true; } return false; };
   const vai = (o, r, stessa) => {
@@ -22,14 +22,14 @@ window.bot = async (opz = {}) => {
   const clic = sel => { const b = $('pannello').querySelector(sel); if (!b) { err.push('manca ' + sel + ' in: ' + $('pannello').textContent.slice(0, 60)); return; } b.click(); };
   const t0 = performance.now(); let giri = 0;
   while (!st.re && giri++ < (opz.max || 40) && performance.now() - t0 < (opz.ms || 50000)) {
-    if (st.finale) { passi(40); conta.finali = (conta.finali || 0) + 1; clic('[data-ok]'); } if (!$('velo').hidden) chiudi(); passi(3); const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => (off[b].id.startsWith(opz.prima || '-') - off[a].id.startsWith(opz.prima || '-')) || off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
+    if (st.finale) { passi(40); conta.finali = (conta.finali || 0) + 1; clic('[data-ok]'); } if (!$('velo').hidden) chiudi(); passi(3); if (SARTO.pronto()) { const g = SARTO.prossimo(), h = st.soldi; if (!vai(PERSONE.sarto, 1.6, true) || !premi('Parla con')) { err.push('sarto'); break; } clic('[data-abito]'); passi(3); (conta.abiti = conta.abiti || []).push(`${GRADI[g][0]} a ${st.punti}p, ${st.conta} compiti, ${h} soldi`); if (st.abito !== g) { err.push('abito non comprato'); break; } continue; } const off = offerte(), chi = off.re && off.re.speciale ? 're' : Object.keys(off).sort((a, b) => (off[b].id.startsWith(opz.prima || '-') - off[a].id.startsWith(opz.prima || '-')) || off[a].g - off[b].g)[0]; if (!chi) { err.push('nessuna offerta'); break; }
     if (opz.solo && !opz.solo.includes(off[chi].id)) opz.solo = null;
     if (!vai(PERSONE[chi], 1.6, true) || !premi('Parla con')) break; clic('[data-ok]'); if (!st.compito) { err.push('compito non accettato ' + off[chi].id); break; }
     const id = st.compito.id, tot = st.compito.totale; let n = 0, ultimoTempo = 0, sbagliato = false;
     while (st.compito && st.compito.id === id && n++ < 60) {
       const p = passoOra(); ultimoTempo = st.compito.tempo;
       if (guardia()) continue; if (st.compito.rubato) { passi(40); continue; }
-      if (p.luogo && p.t !== 'prendi' && !alPosto(p)) { vai({ x: p.luogo[0], z: p.luogo[1] + 3 }, 1); passi(5); continue; }
+      if (p.luogo && p.t !== 'prendi' && !alPosto(p)) { { const r = stanzaIn(p.luogo[0], p.luogo[1]); vai({ x: Math.max(r.x0 + 1.5, Math.min(r.x1 - 1.5, p.luogo[0] + (n % 3 - 1) * 2)), z: p.luogo[1] + 3 < r.z1 - 1.2 ? p.luogo[1] + 3 : p.luogo[1] - 3 }, 1.2); passi(5); } continue; }
       if (p.t === 'scena' || p.t === 'scelta') {
         if ($('velo').hidden) { if (p.chi === 'nessuno') { passi(20); if ($('velo').hidden) break; continue; } const o = PERSONE[p.chi]; if (dista(o) < 5) { await attesa(800); } if ($('velo').hidden) { vai(o, 1.6, true); premi('Parla'); } }
         let g = 0; while (!$('velo').hidden && g++ < 12) { const b = $('pannello').querySelector('[data-ok]') || $('pannello').querySelector(`[data-i="${opz.scelta || 0}"]`); if (!b) break; b.click(); } continue; }
@@ -41,10 +41,11 @@ window.bot = async (opz = {}) => {
       if (p.t === 'indizi') { vai(PUNTI[p.punto], 2.2, true); premi(p.azione || 'indizi'); p.domande.forEach((q, i) => clic(`[data-d="${i}"][data-j="${q[2]}"]`)); clic('[data-ok]'); continue; }
       if (p.t === 'corri') { let k = 0; while (passoOra() === p && k++ < 40) { const i = corsaPane && corsaPane.p === p ? corsaPane.i : 0; if (!vai({ x: p.soste[i][0], z: p.soste[i][1] }, 2.3, true)) break; if (corsaPane && corsaPane.t !== null) (conta.corsa = conta.corsa || []).push(id + ':' + i + ':' + Math.round(corsaPane.t)); passi(2); } continue; }
       if (p.t === 'cuoco') { vai(PUNTI[p.punto], 2.2, true); premi('Cucina'); clic('[data-ok]'); for (const v of p.giusti) clic(`[data-v="${v}"]`); clic('[data-ok]'); for (let k = 0; k < 3; k++) mestolo(.5); continue; }
+      if (p.t === 'spesa') { let g = 0; while (passoOra() === p && g++ < 40) { if (!$('velo').hidden && !$('pannello').querySelector('[data-m],[data-z],[data-o],[data-aiuta]')) chiudi(); const m = mancaSpesa(p)[0], k = bancoCon(m); if ($('velo').hidden) { vai(BANCHI[k].qui, 1.1, true); passi(1); const z = azioni().find(q => q.testo.startsWith('Compra da ' + PERSONE[k].nome)); if (!z) { err.push('niente banco per ' + m); break; } z.f(); } const b = $('pannello').querySelector(`[data-m="${m}"]`) || $('pannello').querySelector('[data-z="0"]') || $('pannello').querySelector('[data-o]') || $('pannello').querySelector('[data-aiuta]'); if (b) b.click(); else chiudi(); } if (!$('velo').hidden) chiudi(); if (passoOra() === p) break; continue; }
       if (p.t === 'cerca') { const i = [...p.posti.keys()].find(k => !st.compito.usati.includes(k) && (k !== p.giusto || st.compito.usati.length === p.posti.length - 1)); vai(p.posti[i], 2.1, true); if (premi('Cerca')) { if (!$('velo').hidden) clic('[data-ok]'); } else break; continue; }
       if (p.t === 'insegui') { let g = 0; while (passoOra() === p && g++ < 200) { if (!attore) passi(1); if (attore && attore.volo >= 1) { if (!vai({ x: p.soste[attore.i][0], z: p.soste[attore.i][1] }, 4.5)) break; passi(1); } else passi(5); } continue; }
       if (p.t === 'segui') { let g = 0; if (!attore) { vai({ x: PERSONE[p.chi].casa[0], z: PERSONE[p.chi].casa[1] }, 6, true); passi(2); } while (passoOra() === p && attore && g++ < 6000) { if (attore.voltato > 0 || dista(attore) < 9) { passi(1); continue; } const io = { x: G.x, z: G.z, ry: 0 }; mandaA(io, attore.x, attore.z); for (let k = 0; k < 6 && attore && attore.voltato <= 0; k++) { passoVerso(io, 3.4, DT); G.x = io.x; G.z = io.z; passi(1); } } if (passoOra() === p) { conta.persi = (conta.persi || 0) + 1; passi(80); } continue; }
-      if (p.t === 'origlia' && $('velo').hidden) { vai(PUNTI[p.punto], 2.4, true); premi('Origlia'); clic('[data-ok]'); continue; }
+      if (p.t === 'origlia' && $('velo').hidden) { vai(PUNTI[p.punto], 2.4, true); premi('Origlia'); let g = 0; while (!$('velo').hidden && g++ < 20) clic('[data-ok]'); continue; }
       if (p.t === 'ballo') { vai(PISTA, 3, true); premi('Apri le danze'); clic(`[data-chi="${opz.cuore || 'isabelle'}"]`); clic('[data-ok]'); let g = 0; while (ballo && g++ < 2000) { const b = ballo; if (b.k >= 0 && b.k < b.n && !b.dato && (b.t - b.inizio) / durata(b.k) > .6) rispondi(b.figura); if (b.k >= b.n) conta.balli.push(b.voto); fotogramma(DT); } conta.balli = [...new Set(conta.balli)]; continue; }
       if (p.t === 'ladro') { let g = 0; while (passoOra() === p && g++ < 400 && modo === 'gioco') { if (ladroVivo()) { const io = { x: G.x, z: G.z, ry: 0 }; mandaA(io, ladro.x, ladro.z); for (let k = 0; k < 12 && ladroVivo(); k++) { passoVerso(io, VEL, DT); G.x = io.x; G.z = io.z; passi(1); } const a = azioni().find(q => q.testo.startsWith('Ferma')); if (a) { a.f(); conta.ladri++; } } else passi(20); } continue; }
       if (!$('velo').hidden) { if (p.t === 'domanda') clic(`[data-i="${p.ok}"]`); else chiudi(); continue; }

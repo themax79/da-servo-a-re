@@ -1,14 +1,14 @@
 // GALLERIA: le pareti della Galleria degli Specchi come quelle vere. Marmo bianco venato e riquadri verdi, pilastri bruni
 // con base e capitello dorati, archi di marmo, finestre incassate con le rosette e un cornicione d'oro tutto intorno.
-const GAL = { E: 0.27, O: 0.55, N: 0.17, passo: 4.2, bianco: 0xffffff, sotto: 0xe4ddd2, R: 1.2 }; // quanto sporge ogni parete e raggio degli archi
+const GAL = { E: 0.27, O: 0.55, N: 0.17, passo: 4.2, bianco: 0xffffff, sotto: 0xdcdde0, R: 1.2 }; // quanto sporge ogni parete e raggio degli archi
 Object.assign(PASSO_FINE, { mBianco: 0.42, mVerde: 0.5, mBruno: 0.55 });
 function trameGalleria() {
   const macchie = (g, w, h, n, col, a, r0, r1) => { for (let i = 0; i < n; i++) { const x = rnd(w), y = rnd(h), r = rnd(r0, r1), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col[i % col.length]); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = q; for (const a1 of [-w, 0, w]) for (const b1 of [-h, 0, h]) { g.save(); g.translate(a1, b1); g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); } } g.globalAlpha = 1; };
   const vena = (g, w, h, n, cols, larghe, a) => { for (let i = 0; i < n; i++) { let x = rnd(w), y = rnd(h), d = rnd(-0.9, 0.9) + (rnd() < 0.5 ? 0.7 : 2.3); g.strokeStyle = cols[i % cols.length]; for (let k = 0; k < 9; k++) { const X = x + Math.cos(d) * rnd(12, 40), Y = y + Math.sin(d) * rnd(12, 40); g.lineWidth = rnd(0.4, larghe); g.globalAlpha = rnd(a * 0.4, a); for (const a1 of [-w, 0, w]) for (const b1 of [-h, 0, h]) { g.beginPath(); g.moveTo(x + a1, y + b1); g.lineTo(X + a1, Y + b1); g.stroke(); } x = X; y = Y; d += rnd(-0.55, 0.55); } } g.globalAlpha = 1; };
   return {
-    bianco: tela(512, 512, (g, w, h) => { g.fillStyle = '#ebe6de'; g.fillRect(0, 0, w, h); macchie(g, w, h, 40, ['#cfc8c4', '#d9cfc6', '#bdb8ba'], 0.4, 30, 110); vena(g, w, h, 46, ['#8d8890', '#a59c9c', '#77747f', '#c2ab98'], 2.4, 0.5); }),
-    verde: tela(512, 512, (g, w, h) => { g.fillStyle = '#7f958c'; g.fillRect(0, 0, w, h); macchie(g, w, h, 46, ['#566f69', '#9db1a8', '#6b827c', '#48605c'], 0.5, 30, 100); vena(g, w, h, 90, ['#dfe8e2', '#c4d2cb', '#f2f5f0', '#3f5650'], 3, 0.62); }),
-    bruno: tela(512, 512, (g, w, h) => { g.fillStyle = '#5b3833'; g.fillRect(0, 0, w, h); macchie(g, w, h, 60, ['#7a4e46', '#40241f', '#8a6058', '#38201e'], 0.55, 20, 80); vena(g, w, h, 80, ['#c9b3aa', '#a07d74', '#2c1614', '#8f8a8c', '#e0d2ca'], 2.6, 0.5); rumore(g, w, h, 1500, ['#d8c4ba', '#2c1614'], 0.16, 4); }),
+    bianco: tela(512, 512, (g, w, h) => { g.fillStyle = '#dfe2e6'; g.fillRect(0, 0, w, h); macchie(g, w, h, 26, ['#c9cdd3', '#eef0f2', '#c3c8d0'], 0.26, 70, 190); vena(g, w, h, 60, ['#80848e', '#9a9da6', '#6d727e', '#b3b2b4'], 2.6, 0.5); }),
+    verde: tela(512, 512, (g, w, h) => { g.fillStyle = '#7f958c'; g.fillRect(0, 0, w, h); macchie(g, w, h, 46, ['#6c837c', '#93a89f', '#758b84', '#647b75'], 0.35, 60, 170); vena(g, w, h, 90, ['#dfe8e2', '#c4d2cb', '#f2f5f0', '#3f5650'], 3, 0.62); }),
+    bruno: tela(512, 512, (g, w, h) => { g.fillStyle = '#665052'; g.fillRect(0, 0, w, h); macchie(g, w, h, 60, ['#786163', '#584649', '#7f696b', '#544346'], 0.3, 60, 170); vena(g, w, h, 80, ['#c9bdbd', '#a08e90', '#33262a', '#8f8c92', '#ded6d6'], 2.6, 0.5); rumore(g, w, h, 1500, ['#d8c4ba', '#2c1614'], 0.16, 4); }),
     fregio: tela(1024, 256, (g, w, h) => { // girali d'acanto dorati con gigli e corone
       g.fillStyle = '#7a5418'; g.fillRect(0, 0, w, h); for (let k = 0; k < 2; k++) { const x0 = k * 512; g.lineCap = 'round';
         for (const s of [-1, 1]) for (const [c, l] of [[ORO_S, 26], [ORO, 18], [ORO_L, 6]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.moveTo(x0 + 256 + s * 40, 200); g.bezierCurveTo(x0 + 256 + s * 110, 220, x0 + 256 + s * 120, 50, x0 + 256 + s * 170, 60); g.bezierCurveTo(x0 + 256 + s * 236, 70, x0 + 256 + s * 226, 180, x0 + 256 + s * 170, 172); g.bezierCurveTo(x0 + 256 + s * 134, 166, x0 + 256 + s * 146, 110, x0 + 256 + s * 176, 118); g.stroke(); }
@@ -86,7 +86,7 @@ function paretiGalleria(L, r) {
       const m = terrazza ? 1.5 : GAL.R; for (const s of [-1, 1]) zoccoloVero(L, l, s < 0 ? u - 1.66 : u + m + 0.18, s < 0 ? u - m - 0.18 : u + 1.66, y, D);
     }
     for (let k = -7; k < 7; k++) pilastroVero(L, l, suLato(l, 0, 2.1 + k * GAL.passo), y, D);
-    for (const s of [-1, 1]) { const a = suLato(l, 0, s * 27.3), b = suLato(l, 0, s * 30), u0 = Math.min(a, b), u1 = Math.max(a, b), c = suLato(l, 0, s * 28.85); riquadro(L, 'mBianco', l, u0, u1, y, y + 6.4, D); lastra(L, l, c, y + 1.35, D, 1.3, 4.6); trofeo(L, l, c, y + 3.5, D, 1.15); zoccoloVero(L, l, Math.min(suLato(l, 0, s * 27.76), b), Math.max(suLato(l, 0, s * 27.76), b), y, D); }
+    for (const s of [-1, 1]) { const a = suLato(l, 0, s * 27.3), b = suLato(l, 0, s * 30), u0 = Math.min(a, b), u1 = Math.max(a, b), c = suLato(l, 0, s * 28.85); riquadro(L, 'mBianco', l, u0, u1, y, y + 6.4, D); lastra(L, l, c, y + 1.35, D, 1.3, 4.6); TROFEI.appendi(L, l, c, y + 3.65, D + 0.01, 1, 'grande'); zoccoloVero(L, l, Math.min(suLato(l, 0, s * 27.76), b), Math.max(suLato(l, 0, s * 27.76), b), y, D); }
     cornicioneVero(L, l, y, D, false);
   }
   fondoGalleria(L, r);

@@ -86,7 +86,7 @@ function fondoGalleria(L, r) {
   for (const e of 'ns') {
     const l = lato(r, e), D = GAL.N, c = l.len / 2, n = e === 'n' ? 0 : 1, q = (u, h, d) => pt(l, c + u, y + h, d);
     riquadro(L, 'mBianco', l, 0, c - 1.5, y, y + 6.4, D); riquadro(L, 'mBianco', l, c + 1.5, l.len, y, y + 6.4, D); riquadro(L, 'mBianco', l, c - 1.5, c + 1.5, y + 4.4, y + 6.4, D);
-    for (const s of [-1, 1]) { pilastroVero(L, l, c + s * 2.2, y, D); pilastroVero(L, l, c + s * 3.15, y, D); const u = c + s * 4.12; lastra(L, l, u, y + 1.3, D, 0.74, 2.3); trofeo(L, l, u, y + 2.35, D, 0.6); lastra(L, l, u, y + 3.95, D, 0.74, 0.5); vasoOro(L, l, u, y + 4.22, D, 0.36); lastra(L, l, u, y + 4.8, D, 0.74, 1.3); trofeo(L, l, u, y + 5.35, D, 0.33); zoccoloVero(L, l, s < 0 ? u - 0.5 : u - 0.48, s < 0 ? u + 0.48 : u + 0.5, y, D); }
+    for (const s of [-1, 1]) { pilastroVero(L, l, c + s * 2.2, y, D); pilastroVero(L, l, c + s * 3.15, y, D); const u = c + s * 4.12; lastra(L, l, u, y + 1.3, D, 0.74, 2.3); TROFEI.appendi(L, l, u, y + 2.45, D + 0.01, 0.5, 'grande'); lastra(L, l, u, y + 3.95, D, 0.74, 0.5); vasoOro(L, l, u, y + 4.22, D, 0.36); lastra(L, l, u, y + 4.8, D, 0.74, 1.3); TROFEI.appendi(L, l, u, y + 5.4, D + 0.01, 0.52, 'putti'); zoccoloVero(L, l, s < 0 ? u - 0.5 : u - 0.48, s < 0 ? u + 0.48 : u + 0.5, y, D); }
     // sopra la porta: l'arco di marmo con la lunetta di vetro scuro e il mascherone
     const R = 1.2, yA = y + 4.93, C = contorno(l, c, R, yA, y + 4.86); L.griglia('tinta', 20, 1, (t, v) => { const w = Math.PI * (1 - t); return pt(l, c + Math.cos(w) * R, v ? yA + Math.sin(w) * R : yA - 0.07, D + 0.012); }, 0x26282c);
     const P = [[0, D + 0.01], [0, D + 0.05], [0.04, D + 0.07], [0.12, D + 0.07], [0.15, D + 0.05], [0.16, D]]; for (let j = 0; j + 1 < P.length; j++) L.griglia('mBruno', ARCHI + 2, 1, (t, v) => C(t, P[j + v][0], P[j + v][1]), GAL.bianco); L.griglia('oro', ARCHI + 2, 4, (t, v) => { const w = (v - 0.5) * Math.PI; return C(t, -0.02 * Math.sin(w), D + 0.04 + 0.03 * Math.cos(w)); }, OROC);
@@ -100,7 +100,7 @@ function fondoGalleria(L, r) {
     // il cartiglio d'oro posato sul cornicione
     const K = 0.62, g = (u, h, d = 0) => pt(l, c + u, y + 7.14 + h, K + d); L.griglia('mBianco', 12, 1, (t, k) => g((t - 0.5) * 1.7, k ? 0.3 + 0.24 * Math.cos((t - 0.5) * 3) : 0.02), 0xe9d9ae); tuboL(L, 'oro', [[-1.15, 0.12], [-0.95, 0.3], [-0.6, 0.36], [0, 0.58], [0.6, 0.36], [0.95, 0.3], [1.15, 0.12]].map(([u, h]) => g(u, h, 0.02)), 0.045, OROC, 22, 7); tuboL(L, 'oro', [[-1.15, 0.12], [-0.8, 0.03], [0, 0.02], [0.8, 0.03], [1.15, 0.12]].map(([u, h]) => g(u, h, 0.02)), 0.04, OROC, 16, 7); for (const s of [-1, 1]) L.add('oro', 'palla', OROC, g(s * 1.13, 0.16, 0.03), [0.11, 0.11, 0.06]);
     // trofei negli angoli, dove la volta tocca il cornicione
-    for (const s of [-1, 1]) { const u = c + s * (a - 0.95); L.add('oro', 'sfera', OROC, pt(l, u, y + 7.55, 0.85), [0.3, 0.38, 0.12]); L.add('oro', 'palla', OROC, pt(l, u, y + 7.55, 0.95), [0.16, 0.2, 0.06]); for (let i = 0; i < 7; i++) { const w = (i - 3) * 0.36; foglia(L, l, u + Math.sin(w) * 0.26, y + 7.62 + Math.cos(w) * 0.2, 0.2, 0.42, 0.84, 0.12); } }
+    for (const s of [-1, 1]) { const u = c + s * (a - 0.95); TROFEI.appendi(L, l, u, y + 7.14, 0.8, 1, 'cornicione'); }
   }
 }
 // una fotografia a 360 gradi si fa grande il doppio e poi si rimpicciolisce: cosi' nei riflessi le linee dritte non hanno scalini

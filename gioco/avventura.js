@@ -13,9 +13,9 @@ const haScelto = (id, k) => st.scelte[id] === k;
 // ---------------- Corona ----------------
 // Servono quasi tutti i compiti (diversi: le ripetizioni non contano), i punti e il Consiglio del Re.
 const compitiTotali = () => COMPITI.filter(c => !c.cuore).length + 3; // i tre del cuore esistono solo dopo il primo ballo
-const quotaCorona = () => Math.floor(compitiTotali() * 0.87);
+const quotaCorona = () => Math.floor(compitiTotali() * 0.75);
 const compitiFatti = () => COMPITI.filter(c => st.fatti[c.id]).length;
-const prontoRe = () => !st.re && st.punti >= GRADI[8][1] && compitiFatti() >= quotaCorona();
+const prontoRe = () => !st.re && st.abito >= 7 && st.punti >= GRADI[8][1] && compitiFatti() >= quotaCorona() && !!st.fatti.c10_8;
 
 // ---------------- Dialoghi ----------------
 function apriPasso(p) { return p.t === 'scena' ? apriScena(p) : p.t === 'scelta' ? apriScelta(p) : apriDomanda(p); }

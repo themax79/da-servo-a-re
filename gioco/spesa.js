@@ -107,7 +107,7 @@ function apriDono(id) {
     st.cesto.splice(st.cesto.indexOf(m), 1); parola(PERSONE[id].nome.split(',')[0], G0[1], id); if (st.doni[id]) { SUONI.effetto('bene'); salva(); } else { st.doni[id] = 1; st.amici[id] = (st.amici[id] || 0) + 1; punti(10, `Il regalo giusto per ${PERSONE[id].nome.split(',')[0]}`); }
   });
 }
-const borsaDiario = () => [`<p><b>Nella borsa: ${soldi(st.soldi)}</b>${st.cesto.length ? `<br>Nel cesto: ${esc(st.cesto.join(', '))}. Regalali a chi li desidera.` : ''}</p>`];
+const borsaDiario = () => [`<p><b>Nella borsa: ${soldi(st.soldi)}</b>${SARTO.prossimo() ? `<br>Il sarto ha il tuo abito da ${GRADI[SARTO.prossimo()][0]}: ${soldi(SARTO.PREZZI[SARTO.prossimo()])}.` : ''}${st.cesto.length ? `<br>Nel cesto: ${esc(st.cesto.join(', '))}. Regalali a chi li desidera.` : ''}</p>`];
 
 // ---------------- Compiti ----------------
 const spesa = (lista, cosa, paga, testo) => ({ t: 'spesa', lista, cosa, soldi: paga, testo, piu: 45 * lista.length });

@@ -6,6 +6,8 @@ const VR_TEMPO = 0.6; // in VR si cammina piu' piano: il tempo dei compiti scorr
 const VR_FOLLA = {
   dama: ['Una dama di corte', ['Avete visto il mio ventaglio? Senza, non posso nemmeno sospirare.', 'Con questi tacchi la Galleria sembra lunga una lega.', 'Si dice che stasera il Re sia di buon umore. Si dice.']],
   signore: ['Un cortigiano', ['Aspetto da tre mesi un cenno del Re. Oggi me lo sento.', 'A Versailles si va ovunque, purché si finga di avere fretta.', 'La mia stanza è una soffitta, ma l\'indirizzo è magnifico.']],
+  paesana: ['Una donna del villaggio', ['Dal castello arriva la musica fin qui. Gratis, per fortuna.', 'Mia figlia vuole fare la cameriera a corte. Le ho detto: prima impara a correre.', 'Se compri le uova, guarda la gallina, non chi te le vende.']],
+  paesano: ['Un uomo del villaggio', ['Quando il Re passa in carrozza, i miei cavoli si coprono di polvere. Ma che polvere elegante!', 'Ho portato pietre al castello per undici anni. Quella finestra lassù è mia, in un certo senso.', 'Piove, non piove. Il grano non legge gli almanacchi.']],
   ronda: ['Guardia di ronda', ['Tutto tranquillo. Per ora.', 'Di notte questi corridoi scricchiolano come una nave.', 'Qui spariscono più cucchiai che cortigiani.']]
 };
 const prossima = f => { if (VR.attiva) VR.coda.push(f); else requestAnimationFrame(f); }; // in VR il browser non chiama requestAnimationFrame
@@ -109,9 +111,12 @@ const vrA = new THREE.Vector3(), vrB = new THREE.Vector3(), vrC = new THREE.Vect
 const vibraVR = (mano, f = 0.3, ms = 40) => { try { mano.src.gamepad.hapticActuators[0].pulse(f, ms); } catch (e) { /* controller senza vibrazione */ } };
 function bersagliVR() {
   const out = []; for (const id in GENTE) out.push({ o: GENTE[id], nome: GENTE[id].dati.nome.split(',')[0], entro: 5, f: () => parla(id) });
-  passanti.forEach((p, i) => out.push({ o: p, folla: PASSANTI[i].asp.donna ? 'dama' : 'signore' })); ronda.forEach(p => out.push({ o: p, folla: 'ronda' })); return out;
+  passanti.forEach((p, i) => out.push({ o: p, folla: follaDi(PASSANTI[i].asp) })); ronda.forEach(p => out.push({ o: p, folla: 'ronda' })); return out;
 }
-function chiacchieraVR(t) { const a = VR.attiva, [nome, frasi] = VR_FOLLA[t.folla], k = a.frasi.get(t.o) || 0; a.frasi.set(t.o, k + 1); VR.con = t.o; a.tCon = 4; SUONI.effetto('prendi'); avviso(`${nome}: «${frasi[k % frasi.length]}»`); }
+function chiacchieraVR(t) { const a = VR.attiva, [nome, frasi] = VR_FOLLA[t.folla], k = a.frasi.get(t.o) || 0; a.frasi.set(t.o, k + 1); VR.con = t.o; a.tCon = 4; SUONI.effetto('prendi'); avviso(`${nome}: «${frasi[k % frasi.length]}»`); if (t.folla !== 'ronda') VOCI.di(t.folla, frasi[k % frasi.length], t.o); }
+// sul telefono: le stesse frasi, con i sottotitoli e il pulsantino accanto a chi parla
+const follaDi = a => (a.cuffia || a.corti ? (a.donna ? 'paesana' : 'paesano') : a.donna ? 'dama' : 'signore'); // chi passeggia in paese dice altre cose
+function chiacchiera(p, folla) { const [nome, frasi] = VR_FOLLA[folla], k = p.frase = ((p.frase === undefined ? -1 : p.frase) + 1) % frasi.length; SUONI.effetto('prendi'); parlato(folla, nome, frasi[k], risposta('A presto', 'data-chiudi="1"'), null, { di: p }); }
 function miraVR(mano, gente, schermi) {
   mano.mira = mano.ui = null; mano.punto.visible = mano.ev.visible = false; if (!mano.src) { mano.raggio.visible = false; return; } mano.raggio.visible = true; let lung = 3, acceso = false;
   mano.m.updateWorldMatrix(true, false); vrA.setFromMatrixPosition(mano.m.matrixWorld); vrB.set(0, 0, -1).transformDirection(mano.m.matrixWorld);
@@ -129,7 +134,7 @@ function miraVR(mano, gente, schermi) {
 }
 function grillettoVR(mano) {
   const u = mano.ui; if (musica) return; if (!$('velo').hidden || ballo) { if (!u) return; vibraVR(mano); if (u.b) return u.b.e.isConnected && u.b.e.click(); if (u.lato !== undefined) giraA(libro.i + (u.lato ? libro.per : -libro.per)); return; }
-  if (modo !== 'gioco') return; vibraVR(mano); const t = mano.mira; if (t && !t.folla && dista(t.o) < t.entro) return t.f(); if (t && t.folla && dista(t.o) < 5 && !(azioneOra && /ladro|guardia/.test(azioneOra.testo))) return chiacchieraVR(t);
+  if (EVO.grillettoVR(mano)) return; if (modo !== 'gioco') return; vibraVR(mano); const t = mano.mira; if (t && !t.folla && dista(t.o) < t.entro) return t.f(); if (t && t.folla && dista(t.o) < 5 && !(azioneOra && /ladro|guardia/.test(azioneOra.testo))) return chiacchieraVR(t);
   if (azioneOra && !(t && !t.folla)) faiVR();
 }
 function faiVR() { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }
@@ -182,7 +187,7 @@ function cicloVR(t, frame) {
   if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); carro.updateMatrixWorld(true);
   a.testa.set(carro.position.x + hx, carro.position.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
-  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); disegnaScena();
+  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); SARTO.passo(dt); disegnaScena();
 }
 // nel ballo contano anche i movimenti veri: un inchino o un passo di lato
 function gestiVR(p) {

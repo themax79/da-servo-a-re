@@ -7,7 +7,9 @@ const giro = async () => { // gira nella pagina: visita tutte le stanze, con le 
   const A = ms => new Promise(r => setTimeout(r, ms)); st = nuovoStato('P'); inizia(false); await A(300); chiudi();
   const tutto = async () => { for (const id in STANZE) { const r = STANZE[id]; Object.assign(G, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, pitch: 0, y: undefined }); stanzaOra = r; for (const y of [0, 1.57, 3.14, 4.71]) { G.yaw = y; fotogramma(0.016); } await A(0); } };
   await tutto(); for (const id in GENTE) { const n = GENTE[id]; Object.assign(G, { x: n.x + 1.3, z: n.z, yaw: Math.PI / 2, y: undefined }); stanzaOra = stanzaIn(G.x, G.z) || stanzaOra; for (let i = 0; i < 12; i++) fotogramma(0.016); await A(0); }
-  scena.traverse(o => { o.userData.cullV = o.frustumCulled; o.frustumCulled = false; }); await tutto(); return true;
+  scena.traverse(o => { o.userData.cullV = o.frustumCulled; o.frustumCulled = false; }); await tutto();
+  // i passaggi graduali fra una finezza e l'altra (dissolvi.js) usano materiali gemelli: si preparano anche quelli
+  for (const q of DISSOLVI.note) for (const n in q.v) { DISSOLVI.mostra(q, n, true); for (const o of DISSOLVI.pezzi(q, n)) DISSOLVI.pesa(o, 0.5); } await tutto(); return true;
 };
 (async () => {
   try {
