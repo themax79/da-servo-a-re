@@ -31,7 +31,7 @@ const VOCI = {
   async prepara() { // l'elenco delle battute, poi i gruppi che servono al punto in cui sei
     if (this.indice || this.cerca) return this.cerca; this.cerca = (async () => { try { const r = await fetch('voci/indice.json'); if (r.ok) this.indice = await r.json(); } catch (e) { /* senza rete: restano i sottotitoli */ } this.cerca = null; })(); await this.cerca; this.scarica(); this.pulisci();
   },
-  scarica() { if (!this.indice || !this.accese()) return; const c1 = Object.keys(st.fatti).filter(k => k.startsWith('c1_')).length; for (const k of ['base', c1 < 11 ? 'capitolo1' : 'capitolo2']) this.pacco(k); },
+  scarica() { if (!this.indice || !this.accese()) return; const c1 = Object.keys(st.fatti).filter(k => k.startsWith('c1_')).length; for (const k of ['base', ...(c1 < 11 ? ['capitolo1'] : ['capitolo2', 'mercato'])]) this.pacco(k); },
   pacco(k) { const f = this.indice.pacchi[k]; if (!f) return Promise.resolve(null); return this.pacchi[k] || (this.pacchi[k] = fetch('voci/' + f).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { delete this.pacchi[k]; return null; })); },
   async pulisci() { try { if (!('caches' in window)) return; const c = await caches.open('voci-reggia'), buoni = new Set(Object.values(this.indice.pacchi)); for (const r of await c.keys()) { const n = r.url.split('/').pop(); if (n.endsWith('.bin') && !buoni.has(n)) c.delete(r); } } catch (e) { /* spazio non disponibile */ } },
   cercaRiga(chi, t) { const R = this.indice.righe, k = x => chi + '|' + improntaVoce(x); return R[k(t)] || (st.nome && t.includes(st.nome) ? R[k(t.split(st.nome).join('{nome}'))] : null); },

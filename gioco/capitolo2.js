@@ -11,7 +11,6 @@ Object.assign(PERSONE, {
 });
 Object.assign(FONTI, {
   farina: { nome: "i sacchi del mulino", x: 159.8, z: 42.2, y: 0.9, cose: ["farina bianca", "farina di segale", "crusca"] },
-  banco: { nome: "il banco della lattaia", x: 104, z: 30.3, y: 1.1, cose: ["latte fresco", "uova", "formaggio"] },
   bancone: { nome: "il bancone della locanda", x: 115.7, z: 74, y: 1.2, cose: ["lievito di birra", "birra scura", "sidro"] },
   fontanella: { nome: "la fontana del villaggio", x: 120, z: 40, y: 1, cose: ["secchio d'acqua"] }
 });
@@ -116,7 +115,7 @@ const CAPITOLO2 = [
   C2("c2_10", "c2_3", "margot", "Il lievito scandaloso", 85, "La Delfina non mangia da tre giorni. Vuole il pane morbido che le facevano da bambina, e l'unico modo è la ricetta alla regina: latte e lievito di birra. Solo che i medici, anni fa, l'hanno chiamato veleno, e a corte qualcuno se lo ricorda ancora. Prima ci serve la benedizione di Madame de Maintenon.", [
     dom("maintenon", "Madame de Maintenon posa il libro: «Lievito di birra per la Delfina? I medici lo condannarono»", ["«I medici sbagliano spesso, Madame»", "«Il Parlamento lo permise nel 1670, Madame. E la Delfina ha fame»", "«Non glielo diremo»"], 1, "«Sei informato. È una qualità rara, e un po' pericolosa. Procedi.»", "«Attento.» Poi riapre il libro. «Il Parlamento però lo permise, nel 1670. Procedi.»"),
     pr("bancone", "lievito di birra", "Vai alla locanda del villaggio a prendere l'ingrediente dello scandalo"), co("margot", "lievito di birra", "Porta il lievito a Margot", "Guardalo come fa le bolle. È vivo!"),
-    pr("banco", "latte fresco", "Torna al mercato del villaggio per il latte"), co("margot", "latte fresco", "Porta il latte a Margot, prima che inacidisca", "Tiepido, perfetto. Mani pulite? Fai vedere."),
+    { t: "spesa", lista: ["latte fresco"], cosa: "latte fresco", soldi: 6, piu: 30, testo: "Compra il latte da Perrine, al mercato del villaggio" }, co("margot", "latte fresco", "Porta il latte a Margot, prima che inacidisca", "Tiepido, perfetto. Mani pulite? Fai vedere."),
     forgia("Pane alla regina", "pagnotta da cuocere", "Impasta il pane alla regina", { mosse: 10, spiega: "Quest'impasto è più vivo dell'altro: scappa, si gonfia, cambia idea. Margot chiama le mosse più in fretta.", r: "Morbido come un orecchio" }), inforna("pagnotta da cuocere", "Il profumo arriva fino alle scuderie. Étienne si affaccia. Casualmente."),
     { t: "corri", testo: "Porta il pane alla Delfina", soste: [FORNO, [52, 14], [25, 14], [23, 29.6], [1, 34.6], [-7.6, 36]], r: "Ancora tiepido. La Delfina ha chiuso gli occhi" },
     sc("delfina", [["delfina", "Aspetta. Non parlare. Questo sapore. Avevo sei anni, a Monaco, e fuori nevicava."], ["delfina", "Da quando sono qui tutti mi portano gioielli. Nessuno mi aveva mai portato la neve."]]),

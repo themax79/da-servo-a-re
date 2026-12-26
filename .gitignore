@@ -2,3 +2,5 @@
 node_modules/
 *.log
 voci-prova/
+catalogo/
+gioco/anteprima.html

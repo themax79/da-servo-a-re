@@ -56,7 +56,8 @@ function pitturaVolta(g, x0, W, H, prima, quante, passo, dipinte) { // una stris
   g.restore();
 }
 RICETTE.volta = () => tela(1024, 1024, (g, w, h) => pitturaVolta(g, 0, w, h, 0, 2, 9.93, true));
-const materiaVolta = () => { const t = telaFine(1, () => tela(2048, 3072, (g, w, h) => { const p = (STANZE.galleria.z1 - STANZE.galleria.z0) / 6; pitturaVolta(g, 0, w / 2, h, 0, 3, p); pitturaVolta(g, w / 2, w / 2, h, 3, 3, p); }, { fermo: true })); return { map: t, emissive: 0x6b6256, emissiveMap: t, roughness: 0.62, metalness: 0 }; };
+DIPINTI.voltaG = () => telaFine(1, () => tela(2048, 3072, (g, w, h) => { const p = (STANZE.galleria.z1 - STANZE.galleria.z0) / 6; pitturaVolta(g, 0, w / 2, h, 0, 3, p); pitturaVolta(g, w / 2, w / 2, h, 3, 3, p); }, { fermo: true }));
+const materiaVolta = () => { const t = tavola('voltaG'); return { map: t, emissive: 0x6b6256, emissiveMap: t, roughness: 0.62, metalness: 0 }; };
 function voltaGalleria(L, r) {
   const yt = r.y + r.h, cx = (r.x0 + r.x1) / 2, a = (r.x1 - r.x0) / 2, len = r.z1 - r.z0, p = len / 6, P = (t, z, d = 0) => { const h = Math.PI * t; return [cx - Math.cos(h) * (a - d), yt + Math.sin(h) * (r.volta - d), Math.max(r.z0 + 0.06, Math.min(r.z1 - 0.06, z))]; }, N = 28;
   for (let m = 0; m < 2; m++) for (let i = 0; i < N; i++) { const za = r.z0 + m * len / 2, zb = za + len / 2, u0 = (m + 0.001 + 0.998 * i / N) / 2, u1 = (m + 0.001 + 0.998 * (i + 1) / N) / 2, Q = (t, z) => { const q = P(t, z); q[2] = z; return q; }; L.quad('voltaG', Q(i / N, za), Q((i + 1) / N, za), Q((i + 1) / N, zb), Q(i / N, zb), [u0, 1, u1, 0]); }
@@ -78,7 +79,8 @@ function lunettaDipinta(g, y0, W, H, n) { // una scala chiara con le dame al cen
   dipingi(g, 4.6, 1.7, 0.56, 'siede', VESTI.ocra, { manto: VESTI.bianco, corona: true }); dipingi(g, 5.45, 1.7, 0.56, 'siede', n ? VESTI.rosso : VESTI.azzurro, { verso: -1, manto: VESTI.viola }); dipingi(g, 5, 1.35, 0.5, 'piedi', VESTI.verde, { ali: true, ramo: true }); dipingi(g, 3.9, 0.75, 0.36, 'vola', VESTI.rosa, { ali: true }); dipingi(g, 6.1, 0.7, 0.36, 'vola', VESTI.bianco, { ali: true, verso: -1, ramo: true });
   g.globalCompositeOperation = 'multiply'; g.fillStyle = '#dcc6aa'; g.fillRect(0, 0, 10, 3.3); const o = g.createRadialGradient(5, 1.9, 0.8, 5, 1.9, 4.8); o.addColorStop(0, '#fff'); o.addColorStop(1, '#7f6e66'); g.fillStyle = o; g.fillRect(0, 0, 10, 3.3); g.restore();
 }
-const materiaLunette = () => { const t = telaFine(1, () => tela(1536, 1024, (g, w, h) => { lunettaDipinta(g, 0, w, h / 2, 0); lunettaDipinta(g, h / 2, w, h / 2, 1); }, { fermo: true })); return { map: t, emissive: 0x6b6256, emissiveMap: t, roughness: 0.6, metalness: 0 }; };
+DIPINTI.lunetteG = () => telaFine(1, () => tela(1536, 1024, (g, w, h) => { lunettaDipinta(g, 0, w, h / 2, 0); lunettaDipinta(g, h / 2, w, h / 2, 1); }, { fermo: true }));
+const materiaLunette = () => { const t = tavola('lunetteG'); return { map: t, emissive: 0x6b6256, emissiveMap: t, roughness: 0.6, metalness: 0 }; };
 function fondoGalleria(L, r) {
   const y = r.y, yt = y + r.h, a = (r.x1 - r.x0) / 2, cx = (r.x0 + r.x1) / 2;
   for (const e of 'ns') {

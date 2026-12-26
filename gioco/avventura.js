@@ -6,7 +6,7 @@ const sc = (chi, battute, opz) => ({ t: 'scena', chi, battute, ...opz });
 const scelta = (chi, testo, opz, altro) => ({ t: 'scelta', chi, testo, opz, ...altro }); // opz: [risposta, reazione, nome della scelta, { amico: punti }]
 const siParla = p => p && ['domanda', 'scena', 'scelta'].includes(p.t);
 // i passi che danno un oggetto: da qui si riparte se lo si sbaglia o lo si perde
-const daCosa = (q, cosa) => { const v = ['prendi', 'cuoco', 'impasto'].includes(q.t) ? q.cosa : q.t === 'scena' || q.t === 'cerca' ? q.zaino : null; return v && (cosa === undefined || v === cosa); };
+const daCosa = (q, cosa) => { const v = ['prendi', 'cuoco', 'impasto', 'spesa'].includes(q.t) ? q.cosa : q.t === 'scena' || q.t === 'cerca' ? q.zaino : null; return v && (cosa === undefined || v === cosa); };
 const amico = id => (st.amici[id] || 0);
 const haScelto = (id, k) => st.scelte[id] === k;
 

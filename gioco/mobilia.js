@@ -249,4 +249,4 @@ const MOBILIA = {
   const prima = FINI.tavolo; FINI.tavolo = function (L, x, y, z, w, d, ...r) { if (Math.abs(x - 160) > 0.01 || Math.abs(z - 31) > 0.01 || y) return prima.call(this, L, x, y, z, w, d, ...r); const R = L.rifai; L.rifai = null; M.tavoloMulino(L, x, z, w, d, 0.8225); L.rifai = R; };
 }
 // tela grezza di lino e lana: niente fiori, a differenza della stoffa di palazzo
-COMUNI.stoffaMob = () => ({ vertexColors: true, roughness: 0.94, metalness: 0, side: THREE.DoubleSide }); RIFLESSO.stoffaMob = 0.35;
+COMUNI.stoffaMob = () => ({ opaco: true, vertexColors: true, roughness: 0.94, metalness: 0, side: THREE.DoubleSide }); RIFLESSO.stoffaMob = 0.35;

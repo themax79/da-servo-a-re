@@ -1,7 +1,7 @@
 // Raccoglie le frasi che ogni personaggio dice nel gioco. Uso: node strumenti/battute.js cartella -> un file <personaggio>.json per ognuno
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const finto = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : finto(), apply: () => finto(), construct: () => finto(), set: () => true });
-const G = path.join(__dirname, '../gioco/'), html = fs.readFileSync(G + 'index.html', 'utf8'), file = [...html.matchAll(/<script[^>]*src="([\w]+\.js)[^"]*"/g)].map(m => m[1]).filter(f => ['trame.js', 'mappa.js', 'dati.js', 'corte.js', 'avventura.js', 'capitolo1.js', 'capitolo2.js', 'borgo.js', 'attivita.js'].includes(f));
+const G = path.join(__dirname, '../gioco/'), html = fs.readFileSync(G + 'index.html', 'utf8'), file = [...html.matchAll(/<script[^>]*src="([\w]+\.js)[^"]*"/g)].map(m => m[1]).filter(f => ['trame.js', 'mappa.js', 'dati.js', 'corte.js', 'avventura.js', 'capitolo1.js', 'capitolo2.js', 'borgo.js', 'attivita.js', 'spesa.js'].includes(f));
 let C; const mancano = new Set(); // cio' che serve solo alla grafica viene sostituito da un oggetto vuoto
 for (let giro = 0, ok = false; !ok && giro < 60; giro++) {
   ok = true; C = vm.createContext({ THREE: finto(), document: finto(), localStorage: finto(), navigator: finto(), addEventListener() {}, matchMedia: finto(), performance, console, setTimeout, Math }); C.window = C; for (const n of mancano) C[n] = n === 'S' ? Math.PI : finto();
@@ -18,6 +18,7 @@ const passo = (p, dove) => { if (!p) return; if (p.t === 'scena') for (const [c,
 const visti = new Set(), giro = (o, dove, n = 0) => { if (!o || typeof o !== 'object' || visti.has(o) || n > 9) return; visti.add(o); if (o.id && o.da && o.testo) dice(o.da, o.testo, o.id); if (typeof o.t === 'string') passo(o, dove); for (const k in o) giro(o[k], o.id || dove, n + 1); };
 for (const n of ['COMPITI', 'STORIE', 'CAPITOLI', 'CAPITOLO1', 'CAPITOLO2', 'AVVENTURA', 'AMORI', 'INTRIGHI', 'GUARDIE', 'LADRI']) giro(v(n), n);
 const OSP = v('OSPITI') || {}; for (const k in OSP) if (OSP[k].frase) (D[k] = D[k] || new Map()).set(OSP[k].frase, OSP[k].frase); // gli ospiti da accompagnare
+const BA = v('BANCHI') || {}, AB = v('AL_BANCO') || {}, GU = v('GUSTI') || {}; for (const k in BA) for (const t of [...['saluto', 'offeso', 'no', 'ultimo', 'torna', 'via', 'si'].map(q => BA[k][q]), ...Object.values(AB)]) dice(k, t, 'mercato'); for (const k in GU) { dice(k, v('PER_ME'), 'regali'); dice(k, GU[k][1], 'regali'); }
 const S = process.argv[2]; if (S) { fs.mkdirSync(S, { recursive: true }); for (const k in D) fs.writeFileSync(path.join(S, k + '.json'), JSON.stringify([...D[k]].map(([testo, voce]) => ({ testo, voce })), null, 1)); }
 console.log(Object.keys(D).map(k => `${k} ${D[k].size}/${[...D[k].values()].join('').length}`).join(', ')); console.log('totale', Object.values(D).reduce((a, s) => a + s.size, 0), 'miste con racconto', Object.entries(narr).map(([k, a]) => k + ' ' + a.length).join(', ')); if (process.argv[3]) for (const k of process.argv[3].split(',')) for (const t of narr[k] || []) console.log(k, '|', t);
 console.log('con parti variabili', JSON.stringify(dubbi).slice(0, 1500));

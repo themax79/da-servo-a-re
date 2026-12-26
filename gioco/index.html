@@ -67,6 +67,9 @@ svg{display:block}
 #bBarra{position:relative;height:16px;border-radius:8px;background:#0b1538;overflow:hidden}#bBarra i{position:absolute;top:0;bottom:0;left:45%;width:40%;background:#a8842e}#bBarra #bCorsa{left:0;width:0;background:none;border-right:5px solid #fff}
 #bTasti{width:min(100%,460px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#bTasti button{flex-direction:column;gap:2px;min-height:84px;padding:8px 2px;font-weight:800;font-size:16px;background:rgba(20,35,90,.94);border:2px solid var(--oro)}#bTasti svg{width:32px;height:32px;fill:none;stroke:var(--oro);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media(orientation:landscape) and (max-height:520px){#bCarta{padding:7px 14px;gap:4px}#bCarta b{font-size:25px}#bTasti button{min-height:64px}#bTasti svg{width:24px;height:24px}}
+#musica{position:fixed;inset:0;touch-action:none}#mTela{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mCarta{position:absolute;top:calc(12px + var(--t));left:calc(12px + var(--l));right:calc(68px + var(--r));display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;pointer-events:none;font-size:15px;text-shadow:0 1px 4px #081030,0 0 10px #081030}#mCarta span{font-weight:800}#mDice{order:3;width:100%;min-height:1.2em;font:400 30px/1.15 Fell,Georgia,serif;color:var(--oro)}#mDice.male{color:#ffb0aa}
+#mEsci{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center}#mEsci svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}.vr #musica{display:none}
 /* pannelli */
 #velo{position:fixed;inset:0;background:rgba(8,14,40,.6);display:flex;align-items:flex-end;justify-content:center;padding:calc(10px + var(--t)) calc(10px + var(--r)) calc(10px + var(--b)) calc(10px + var(--l))}
 #pannello{width:100%;max-width:560px;max-height:100%;overflow:auto;background:var(--blu);border-radius:16px;padding:20px;display:grid;gap:14px;touch-action:pan-y;overscroll-behavior:contain;animation:su .2s;scrollbar-color:var(--blu2) transparent}
@@ -168,6 +171,7 @@ svg{display:block}
 </div>
 <div id="ballo" hidden><div id="bCarta"><b id="bFigura" aria-live="assertive"></b><div id="bBarra"><i></i><i id="bCorsa"></i></div><span id="bEsito"></span></div>
   <div id="bTasti"><button data-f="sinistra"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg>Sinistra</button><button data-f="inchino"><svg viewBox="0 0 24 24"><path d="M12 5v14m-7-6 7 7 7-7"/></svg>Inchino</button><button data-f="giro"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 3v5h-5"/></svg>Giro</button><button data-f="destra"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-7 7 7-7 7"/></svg>Destra</button></div></div>
+<div id="musica" hidden><canvas id="mTela" role="application" aria-label="Le note da suonare"></canvas><div id="mCarta"><span id="mTitolo"></span><b id="mDice" aria-live="polite"></b><span id="mVoto"></span></div><button id="mEsci" aria-label="Smetti di suonare"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div id="titolo"><div>
   <h1>Da servo a Re</h1>
   <p id="intro">Versailles, 1685. Entri dalla porta di servizio. Se servi bene, uscirai con la corona.</p>
@@ -187,14 +191,16 @@ svg{display:block}
 <script src="trame.js"></script>
 <script src="mondo.js"></script>
 <script src="figure.js"></script>
-<script src="bella.js"></script><script src="sale.js"></script><script src="galleria.js"></script><script src="cornici.js"></script><script src="saloni.js"></script><script src="volta.js"></script><script src="guerra.js"></script><script src="fuori.js"></script><script src="natura.js"></script><script src="stoviglie.js"></script><script src="cibi.js"></script><script src="mobilia.js"></script><script src="strumenti.js"></script><script src="fiamme.js"></script><script src="reggia.js"></script><script src="sculture.js"></script><script src="giardino.js"></script>
+<script src="acconciature.js"></script>
+<script src="dame.js"></script>
+<script src="programmi.js"></script><script src="operai.js"></script><script src="bella.js"></script><script src="sale.js"></script><script src="galleria.js"></script><script src="cornici.js"></script><script src="saloni.js"></script><script src="volta.js"></script><script src="guerra.js"></script><script src="apollo.js"></script><script src="parata.js"></script><script src="regie.js"></script><script src="fuori.js"></script><script src="natura.js"></script><script src="stoviglie.js"></script><script src="cibi.js"></script><script src="mobilia.js"></script><script src="strumenti.js"></script><script src="fiamme.js"></script><script src="reggia.js"></script><script src="tessuti.js"></script><script src="biliardo.js"></script><script src="sculture.js"></script><script src="giardino.js"></script>
 <script src="dati.js"></script>
 <script src="corte.js"></script>
 <script src="avventura.js"></script>
-<script src="attivita.js"></script>
+<script src="attivita.js"></script><script src="mani.js"></script><script src="musicista.js"></script>
 <script src="borgo.js"></script>
 <script src="capitolo1.js"></script>
-<script src="capitolo2.js"></script>
+<script src="capitolo2.js"></script><script src="lampadari.js"></script><script src="cavalli.js"></script><script src="mercato.js"></script><script src="spesa.js"></script>
 <script src="volti.js"></script>
 <script src="diario.js"></script>
 <script src="suoni.js"></script><script src="dialoghi.js"></script>

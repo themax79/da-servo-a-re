@@ -1,34 +1,45 @@
 // VOLTI: il viso, l'eta' e la corporatura di ogni personaggio (nel 1685 il Re ha 47 anni, Le Notre 72, la Delfina 25).
 // eta 0-1 rughe e palpebre; pieno/scavato le guance; naso, nasoL (largo), gobba, punta (giu' +, all'insu' -); ciglio e arco le sopracciglia;
 // ispido la barba rasata male; rosso le guance; cipiglio la ruga fra gli occhi. testa: proporzioni del capo; stazza: corporatura.
+// Le donne: 1 e' la misura di mezzo; bocca (larga), apre (quanto sono aperti gli occhi), doppio il doppio mento, belletto e rossetto i colori, neo 0 se non lo porta;
+// lungo il viso dagli occhi al mento, nasoA la lunghezza del naso, by l'altezza della bocca, sottoL il labbro di sotto, taglio l'angolo esterno degli occhi (in su +),
+// alte e scure le sopracciglia, ciglia quanto sono lunghe, fossette quelle del sorriso.
 const VOLTI = {
   bontemps: { viso: { eta: 0.7, pieno: 0.5, naso: 1.1, nasoL: 1.15, punta: 0.4, largo: 1.04, mascella: 1.06, ciglio: 1.1, occhi: 1.25, labbra: 0.7 }, stazza: 1.08 },
   re: { viso: { eta: 0.42, pieno: 0.15, naso: 1.28, nasoL: 1.02, gobba: 0.9, punta: 0.5, largo: 1, mascella: 1, mento: 1.1, labbra: 1, ciglio: 1.05, arco: 1.2 }, stazza: 1.03 },
-  maintenon: { viso: { eta: 0.45, pieno: 0.35, naso: 0.9, nasoL: 0.86, mascella: 0.88, labbra: 0.82, sorriso: 0, ciglio: 0.9, arco: 0.8, occhi: 1.36 } },
-  delfina: { viso: { eta: 0, pieno: 0.25, naso: 0.92, nasoL: 0.9, largo: 0.97, mascella: 0.83, mento: 0.7, labbra: 0.95, occhi: 1.46 } },
+  maintenon: { viso: { eta: 0.6, pieno: 1, rosso: 0.25, naso: 1.08, nasoL: 1.06, nasoA: 0.98, gobba: 0.35, punta: 0.35, largo: 1.02, mascella: 1.05, lungo: 0.95, mento: 0.95, doppio: 0.8, guance: 0.5, by: 0.0465, bocca: 0.96, labbra: 0.8, sottoL: 1, sorriso: 0.35, ciglio: 1.15, arco: 0.5, alte: -0.5, scure: 0.75, ox: 0.0298, occhi: 0.96, apre: 0.86, taglio: 0.3, ciglia: 0.75, rossetto: 0xb0524c, neo: 0 }, pelle: 0xf1d3bf, occhi: 0x3e2616 },
+  delfina: { viso: { eta: 0, pieno: 0.3, rosso: 0.15, naso: 1.14, nasoL: 0.96, nasoA: 1.04, gobba: 0.7, punta: 0.6, largo: 0.97, mascella: 0.94, lungo: 1, mento: 1.3, doppio: 0.1, guance: 0.4, by: 0.0455, bocca: 0.92, labbra: 1.02, sottoL: 1.15, sorriso: 0.5, ciglio: 1.12, arco: 1.05, alte: 0.3, scure: 0.75, ox: 0.0288, occhi: 1, apre: 0.86, taglio: 0.6, belletto: 0xdc7c66, rossetto: 0xb8544a, neo: 0 }, pelle: 0xf4d9cc, occhi: 0x4a2e1a },
   monsieur: { viso: { eta: 0.3, pieno: 0.45, naso: 1.15, nasoL: 0.95, gobba: 0.7, largo: 1, mascella: 0.98, labbra: 1.05, ciglio: 0.8, arco: 1.4, occhi: 1.36 }, stazza: 1.03 },
-  liselotte: { viso: { eta: 0.15, pieno: 1, rosso: 0.4, naso: 0.8, nasoL: 0.95, largo: 1.04, mascella: 0.89, labbra: 0.85, sorriso: 1.1, occhi: 1.34 }, stazza: 1.15 },
+  liselotte: { viso: { eta: 0.05, pieno: 1.05, rosso: 0.75, naso: 0.84, nasoL: 0.92, nasoA: 0.85, gobba: -0.2, punta: -0.2, largo: 1.02, mascella: 1.05, lungo: 0.83, mento: 0.85, doppio: 0.3, guance: 1.15, by: 0.051, bocca: 0.92, labbra: 0.98, sottoL: 1, sorriso: 0.55, ciglio: 0.8, arco: 0.8, alte: -0.3, scure: 0.35, ox: 0.0292, occhi: 1, apre: 0.98, taglio: 0.8, belletto: 0xe4686a, rossetto: 0xbe464c, neo: 0 }, stazza: 1.15, pelle: 0xf8dccd, occhi: 0x4c3220 },
   lully: { viso: { eta: 0.55, scavato: 0.5, naso: 1.15, nasoL: 1.15, gobba: 0.3, mascella: 1.05, ciglio: 1.4, ispido: 0.42, sorriso: 0.9, labbra: 1 }, pelle: 0xcf9672 },
   lebrun: { viso: { eta: 0.8, pieno: 0.3, naso: 1.15, nasoL: 1.1, punta: 0.5, ciglio: 1.2, occhi: 1.22 } },
   mansart: { viso: { eta: 0.25, scavato: 0.2, naso: 1.05, gobba: 0.5, largo: 0.98, mascella: 1.08, mento: 1.2, ciglio: 0.95, sorriso: 0.6 }, testa: [0.98, 1.03, 1] },
   lenotre: { viso: { eta: 1, scavato: 0.45, naso: 1.15, nasoL: 1.1, punta: 0.7, ciglio: 1.15, sorriso: 1.1, occhi: 1.24, labbra: 0.62 } },
   gaspard: { viso: { eta: 0.35, pieno: 1, rosso: 1, naso: 1.1, nasoL: 1.35, punta: -0.3, largo: 1.07, mascella: 1.12, ciglio: 1.25, occhi: 1.24 }, testa: [1.05, 1, 1.03], stazza: 1.22 },
-  margot: { viso: { eta: 0.25, pieno: 0.85, rosso: 0.7, naso: 0.75, nasoL: 0.95, largo: 1.02, mascella: 0.89, labbra: 0.95, sorriso: 1.1, occhi: 1.42 }, stazza: 1.12 },
+  margot: { viso: { eta: 0.2, pieno: 0.9, rosso: 1.1, naso: 0.88, nasoL: 1.14, punta: -0.4, largo: 1.03, mascella: 1.07, mento: 0.9, doppio: 0.3, guance: 1.2, labbra: 1, bocca: 1.1, sorriso: 1.4, ciglio: 1.15, arco: 0.95, occhi: 0.99, apre: 1 }, stazza: 1.12 },
   etienne: { viso: { eta: 0.05, pieno: -0.2, scavato: 0.1, naso: 0.95, nasoL: 0.95, mascella: 1.06, ispido: 0.4, ciglio: 1.1, sorriso: 0.7, occhi: 1.36 }, pelle: 0xcf9670 },
   guardia: { viso: { eta: 0.2, rosso: 0.4, naso: 1, nasoL: 1.2, largo: 1.05, mascella: 1.2, mento: 1.4, ciglio: 0.9, occhi: 1.24 }, stazza: 1.1 },
   guardia2: { viso: { eta: 0, scavato: 0.35, naso: 1.1, nasoL: 0.9, gobba: 0.6, largo: 0.97, mascella: 1, ciglio: 1.15, occhi: 1.34 } },
-  isabelle: { viso: { eta: 0, pieno: 0.3, naso: 0.64, nasoL: 0.76, punta: -0.5, largo: 0.97, mascella: 0.82, labbra: 1.05, sorriso: 0.8, arco: 1.1, occhi: 1.5 } },
+  isabelle: { viso: { eta: 0, pieno: 0.5, rosso: 0.45, naso: 0.98, nasoL: 0.82, nasoA: 1, gobba: 0.1, punta: 0, largo: 0.99, mascella: 0.92, lungo: 0.93, mento: 0.95, doppio: 0, guance: 0.7, by: 0.048, bocca: 0.92, labbra: 1.12, sottoL: 1.12, sorriso: 0.45, ciglio: 0.72, arco: 1.35, alte: 0.6, scure: 0.4, ox: 0.03, occhi: 1.05, apre: 1, taglio: 0.6, belletto: 0xe87a60, rossetto: 0xc8503e, neo: 0 }, pelle: 0xf9ddd1, occhi: 0x3c2214 },
   valcourt: { viso: { eta: 0.05, scavato: 0.25, naso: 1.02, nasoL: 0.9, gobba: 0.2, mascella: 1.1, mento: 1.3, ciglio: 1, sorriso: 0.9, occhi: 1.36 } },
   marchese: { viso: { eta: 0.4, scavato: 1, naso: 1.25, nasoL: 0.88, gobba: 1, largo: 0.95, mascella: 0.93, mento: 1.3, ciglio: 1.2, arco: 1.7, occhi: 1.2, labbra: 0.6, sorriso: -0.5, cipiglio: 1 }, testa: [0.95, 1.04, 1], stazza: 0.96 },
-  montespan: { viso: { eta: 0.32, pieno: 0.55, naso: 0.8, nasoL: 0.8, gobba: 0.15, largo: 0.98, mascella: 0.84, mento: 0.9, labbra: 1.08, sorriso: 0.75, ciglio: 0.95, arco: 1.5, occhi: 1.48 }, stazza: 1.05 },
-  colette: { viso: { eta: 0.75, scavato: 0.5, naso: 0.95, nasoL: 0.85, mascella: 0.88, labbra: 0.62, sorriso: -0.2, arco: 0.8, occhi: 1.28, cipiglio: 0.7 }, stazza: 0.97 },
+  montespan: { viso: { fossette: 0.3, eta: 0.1, pieno: 1.3, rosso: 0.6, naso: 0.9, nasoL: 0.92, nasoA: 0.84, gobba: -0.8, punta: -1, largo: 1, mascella: 0.98, lungo: 0.9, mento: 1.05, doppio: 0.25, guance: 1.15, by: 0.05, bocca: 0.98, labbra: 1.36, sottoL: 1.05, sorriso: 0.9, ciglio: 0.8, arco: 1.25, alte: 0.5, scure: 0.3, ox: 0.03, occhi: 1.05, apre: 0.9, taglio: 1.8, ciglia: 1.1, belletto: 0xe2606a, rossetto: 0xca3c44 }, stazza: 1.05, pelle: 0xfae2d8 },
+  colette: { viso: { eta: 0.75, scavato: 0.5, rosso: 0.2, naso: 1.04, nasoL: 0.98, gobba: 0.4, mascella: 0.96, mento: 1, doppio: 0, guance: 0.9, labbra: 0.72, bocca: 1.05, sorriso: -0.2, ciglio: 1, arco: 0.75, occhi: 0.93, apre: 0.82, cipiglio: 0.7 }, stazza: 0.97 },
   basile: { viso: { eta: 0, pieno: 0.6, rosso: 0.5, naso: 0.9, nasoL: 1.3, punta: -0.6, largo: 1.04, mascella: 1, mento: 0.5, ciglio: 0.8, sorriso: 1.2, occhi: 1.45, ispido: 0.06, lentiggini: 1 }, stazza: 1.06 },
-  toinette: { viso: { eta: 0.5, pieno: 0.5, rosso: 0.6, naso: 0.9, nasoL: 1, largo: 1.02, mascella: 0.89, ciglio: 1.2, occhi: 1.3 }, stazza: 1.1 },
+  toinette: { viso: { eta: 0.45, pieno: 0.7, rosso: 0.8, naso: 0.96, nasoL: 1.14, largo: 1.02, mascella: 1.05, mento: 0.9, doppio: 0.3, guance: 1.1, labbra: 0.92, bocca: 1.08, sorriso: 1, ciglio: 1.25, arco: 0.85, occhi: 0.96, apre: 0.92 }, stazza: 1.1 },
   anselme: { viso: { eta: 0.85, pieno: 0.2, rosso: 0.5, naso: 1.2, nasoL: 1.3, punta: 0.5, ciglio: 1.5, ispido: 0.35, sorriso: 0.6, occhi: 1.22 }, stempiato: true, stazza: 1.08 },
-  odette: { viso: { eta: 0.3, pieno: 0.2, naso: 0.92, nasoL: 0.9, gobba: 0.3, mascella: 0.89, labbra: 1, ciglio: 1.2, arco: 1.4, occhi: 1.36 }, stazza: 1.04 },
+  odette: { viso: { eta: 0.25, pieno: 0.3, rosso: 0.4, naso: 1.06, nasoL: 1, gobba: 0.5, mascella: 1, mento: 1, doppio: 0.2, labbra: 1, bocca: 1.05, ciglio: 1.25, arco: 1.2, occhi: 0.99, apre: 0.94 }, stazza: 1.04 },
   grimaud: { viso: { eta: 0.4, scavato: 0.6, naso: 1.25, nasoL: 1.25, gobba: 1, largo: 1.03, mascella: 1.2, mento: 1.3, ciglio: 1.6, arco: 0.5, ispido: 0.6, occhi: 1.2, labbra: 0.62, sorriso: -0.4, cipiglio: 1 }, pelle: 0xc48c68, stazza: 1.06 },
   curato: { viso: { eta: 0.8, pieno: 0.6, rosso: 0.5, naso: 1, nasoL: 1.15, ciglio: 1.1, sorriso: 1, occhi: 1.26 }, stempiato: true, stazza: 1.08 },
   pierrot: { viso: { eta: 0, pieno: 0.75, rosso: 0.45, naso: 0.36, nasoL: 0.8, punta: -0.8, largo: 1.02, mascella: 0.84, mento: 0.2, sopra: 0, guance: 1.2, labbra: 0.72, sorriso: 0.9, ciglio: 0.45, arco: 1.2, occhi: 1.72, ox: 0.0318, ispido: 0, lentiggini: 1 }, testa: [1.09, 0.9, 1.04] },
-  jeanne: { viso: { eta: 0, pieno: 0.1, rosso: 0.3, naso: 0.74, nasoL: 0.82, punta: -0.4, mascella: 0.84, labbra: 0.88, ciglio: 1.1, sorriso: 0.9, occhi: 1.46, lentiggini: 1 } }
+  jeanne: { viso: { eta: 0, pieno: 0.35, rosso: 0.7, naso: 0.88, nasoL: 0.96, punta: -0.6, largo: 0.98, mascella: 0.97, mento: 0.8, doppio: 0, guance: 1, labbra: 0.95, bocca: 1, ciglio: 1.05, arco: 1, sorriso: 1.1, occhi: 1.06, apre: 1.1, lentiggini: 1 } },
+  sevigne: { viso: { fossette: 1.4, eta: 0.35, pieno: 1.15, rosso: 0.4, naso: 0.96, nasoL: 1.08, nasoA: 0.9, gobba: -0.4, punta: 0, largo: 1.02, mascella: 1.02, lungo: 0.88, mento: 0.85, doppio: 0.3, guance: 1.4, by: 0.049, bocca: 1.1, labbra: 0.92, sorriso: 1.5, ciglio: 0.8, arco: 0.9, alte: 0.1, scure: 0.2, ox: 0.0302, occhi: 1, apre: 0.92, taglio: 1.2, belletto: 0xde7c74, rossetto: 0xbc5650, neo: 0 }, pelle: 0xf6ddd0 }
 };
-for (const k in VOLTI) if (PERSONE[k]) Object.assign(PERSONE[k].asp, VOLTI[k]);
+for (const k in VOLTI) { const chi = PERSONE[k] || (typeof OSPITI !== 'undefined' && OSPITI[k]); if (chi) Object.assign(chi.asp, VOLTI[k]); }
+// le dame di passaggio: tre visi diversi, nell'ordine in cui stanno in PASSANTI
+const VOLTI_PASSANTI = [
+  { viso: { eta: 0.05, pieno: 0.35, rosso: 0.4, naso: 1.04, nasoL: 0.94, nasoA: 0.97, gobba: 0.4, punta: 0.3, largo: 0.98, mascella: 0.94, lungo: 0.97, mento: 0.95, doppio: 0.1, by: 0.047, bocca: 0.95, labbra: 0.95, sorriso: 0.6, ciglio: 0.9, arco: 1.1, alte: 0.3, ox: 0.0302, occhi: 1.02, apre: 0.9, taglio: 1.8 }, pelle: 0xf5d8c4 },
+  { viso: { eta: 0, pieno: 0.75, rosso: 0.5, naso: 0.9, nasoL: 1.06, nasoA: 0.89, gobba: -0.3, punta: -0.5, largo: 1.01, mascella: 1.07, lungo: 0.87, mento: 0.8, doppio: 0.2, by: 0.05, bocca: 1.02, labbra: 1.1, sorriso: 0.8, ciglio: 1.05, arco: 0.85, alte: -0.3, scure: 0.6, ox: 0.0308, occhi: 1.06, apre: 0.95, taglio: 0.6 }, pelle: 0xf2d0b8 },
+  { viso: { eta: 0.2, pieno: 0.95, rosso: 0.55, naso: 0.97, nasoL: 1, nasoA: 0.93, gobba: 0, punta: 0.1, largo: 1, mascella: 1.01, lungo: 0.91, mento: 1, doppio: 0.3, by: 0.0485, bocca: 0.9, labbra: 1.02, sorriso: 1.1, ciglio: 0.8, arco: 1.25, alte: 0.5, ox: 0.0286, occhi: 0.98, apre: 0.88, taglio: 1.2 }, pelle: 0xf8dccc }
+];
+if (typeof PASSANTI !== 'undefined') PASSANTI.filter(q => q.asp.donna).forEach((q, i) => { if (VOLTI_PASSANTI[i]) Object.assign(q.asp, VOLTI_PASSANTI[i]); });

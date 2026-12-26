@@ -79,6 +79,11 @@ function fregio(g, w, y, h) {
     else { g.strokeStyle = ORO; g.lineWidth = 3; for (const k of [1, -1]) { g.beginPath(); g.arc(x + k * h * 0.2, y + h * 0.48, h * 0.17, 0, 5); g.stroke(); } }
   }
 }
+function zoccoloNero(g, w, h) { // marmo nero a fasce bianche: un ovale fra due riquadri
+  const y = 850, H = h - y; g.fillStyle = '#e9e3d9'; g.fillRect(0, y, w, H); g.fillStyle = '#cfc8be'; g.fillRect(0, y + 12, w, 3); g.fillRect(0, h - 26, w, 3); const nero = f => { g.fillStyle = '#1c171b'; g.beginPath(); f(); g.fill('evenodd'); g.save(); g.clip('evenodd'); for (let i = 0; i < 26; i++) { g.strokeStyle = i % 3 ? 'rgba(150,130,125,.3)' : 'rgba(215,200,190,.4)'; g.lineWidth = rnd(0.5, 1.8); let X = rnd(w), Y = rnd(y, h); g.beginPath(); g.moveTo(X, Y); for (let k = 0; k < 5; k++) g.lineTo(X += rnd(-22, 22), Y += rnd(-14, 14)); g.stroke(); } g.restore(); };
+  for (let i = 0; i < 2; i++) { const x = i * 256, a = y + 24, b = H - 56; nero(() => g.rect(x + 12, a, 232, b)); g.fillStyle = '#e9e3d9'; if (i) { g.fillRect(x + 40, a + 18, 176, b - 36); nero(() => g.rect(x + 54, a + 32, 148, b - 64)); } else { g.beginPath(); g.ellipse(x + 128, a + b / 2, 76, b / 2 - 4, 0, 0, 7); g.fill(); nero(() => g.ellipse(x + 128, a + b / 2, 60, b / 2 - 18, 0, 0, 7)); } }
+  g.fillStyle = '#3a1d1c'; g.fillRect(0, h - 22, w, 22);
+}
 function zoccolo(g, w, h, y, base, pann) {
   g.fillStyle = base; g.fillRect(0, y, w, h - y);
   for (let i = 0; i < 2; i++) { g.fillStyle = pann; g.fillRect(i * w / 2 + 22, y + 26, w / 2 - 44, h - y - 74); cornice(g, i * w / 2 + 22, y + 26, w / 2 - 44, h - y - 74, 7); }
@@ -291,6 +296,7 @@ const RICETTE = {
   mattoni: () => facciata('mattoni'),
   pietra: () => facciata('pietra'),
   damascoRosso: () => PARETI.damasco('#8e1c27', '#b13642'),
+  damascoApollo: () => tela(512, 1024, (g, w, h) => { g.fillStyle = '#8c1022'; g.fillRect(0, 0, w, h); for (let r = 0; r < 9; r++) for (let c = 0; c < 5; c++) motivoDamasco(g, c * 128 + (r % 2 ? 64 : 0), 40 + r * 92, 56, '#9f1c30'); zoccoloNero(g, w, h); ombraParete(g, w, h); }),
   damascoCremisi: () => PARETI.damasco('#7a1840', '#a13766'),
   damascoVerde: () => PARETI.damasco('#2c5a43', '#437a5e'),
   damascoBlu: () => PARETI.damasco('#23418a', '#4163ae'),

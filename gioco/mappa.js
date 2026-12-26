@@ -20,15 +20,16 @@ const PN = { y: 3 };
 stanza('galleria', 'Galleria degli Specchi', -26, -16, -30, 30, { ...PN, h: 7, muro: 'marmoBianco', pav: 'parquet', volta: 3.2 });
 stanza('guerra', 'Salone della Guerra', -26, -16, -42, -30, { ...PN, h: 8, muro: 'marmoVerde', pav: 'parquet', sof: 'guerra' });
 stanza('pace', 'Salone della Pace', -26, -16, 30, 42, { ...PN, h: 8, muro: 'marmoBianco', pav: 'parquet', sof: 'pace' });
-stanza('apollo', 'Salone di Apollo, sala del trono', -16, -6, -42, -32, { ...PN, h: 7.5, muro: 'damascoRosso', pav: 'parquet', sof: 'apollo' });
+stanza('apollo', 'Salone di Apollo, sala del trono', -16, -6, -42, -32, { ...PN, h: 7.5, muro: 'damascoApollo', pav: 'parquet', sof: 'apollo' });
 stanza('mercurio', 'Salone di Mercurio', -6, 4, -42, -32, { ...PN, h: 7.5, muro: 'damascoCremisi', pav: 'parquet', sof: 'mercurio' });
-stanza('marte', 'Salone di Marte', 4, 16, -42, -32, { ...PN, h: 7.5, muro: 'damascoRosso', pav: 'parquet', sof: 'marte' });
+stanza('marte', 'Salone di Marte', 4, 16, -42, -32, { ...PN, h: 7.5, muro: 'damascoMarte', pav: 'parquet', sof: 'marte' });
 stanza('diana', 'Salone di Diana', 16, 26, -42, -32, { ...PN, h: 7.5, muro: 'marmoVerde', pav: 'marmo', sof: 'diana' });
 stanza('venere', 'Salone di Venere', 26, 36, -42, -32, { ...PN, h: 7.5, muro: 'marmoRosso', pav: 'marmo', sof: 'venere' });
-stanza('abbondanza', "Salone dell'Abbondanza", 36, 44, -42, -32, { ...PN, h: 7, muro: 'damascoVerde', pav: 'parquet', sof: 'abbondanza' });
+stanza('abbondanza', "Salone dell'Abbondanza", 36, 44, -42, -32, { ...PN, h: 7, muro: 'damascoVelluto', pav: 'parquet', sof: 'abbondanza' });
+stanza('ercole', "Salone d'Ercole", 40, 58, -56, -42, { ...PN, h: 8, muro: 'marmoRosso', pav: 'parquet', sof: 'diana' });
 stanza('regina', 'Camera della Regina', -16, -4, 32, 42, { ...PN, h: 7, muro: 'damascoFiori', pav: 'parquet', sof: 'regina' });
-stanza('nobili', 'Salone dei Nobili', -4, 6, 32, 42, { ...PN, h: 7, muro: 'damascoVerde', pav: 'parquet', sof: 'mercurio' });
-stanza('couvert', 'Sala del Gran Coperto', 6, 18, 32, 42, { ...PN, h: 7, muro: 'damascoRosso', pav: 'parquet', sof: 'marte' });
+stanza('nobili', 'Salone dei Nobili', -4, 6, 32, 42, { ...PN, h: 7, muro: 'damascoNobili', pav: 'parquet', sof: 'mercurio' });
+stanza('couvert', 'Sala del Gran Coperto', 6, 18, 32, 42, { ...PN, h: 7, muro: 'damascoCoperto', pav: 'parquet', sof: 'marte' });
 stanza('guardie', 'Sala delle Guardie', 18, 28, 32, 42, { ...PN, h: 7, muro: 'marmoBianco', pav: 'marmo', sof: 'guerra' });
 stanza('camera', 'Camera del Re', -16, -4, -6, 6, { ...PN, h: 7, muro: 'boiserieOro', pav: 'parquet', sof: 'semplice' });
 stanza('consiglio', 'Gabinetto del Consiglio', -16, -4, -18, -6, { ...PN, h: 6, muro: 'boiserie', pav: 'parquet', sof: 'semplice' });
@@ -130,6 +131,8 @@ porta('pace', 'pF', -24, 42, 'z', 1.2, 2.5, { seg: 'pF', specchio: true });
 porta('gS', 'pF', -26, 59, 'x', 1.2, 2.5, { seg: 'pF' });
 porta('dispensa', 'pG', 72.6, 42, 'z', 1.2, 2.5, { seg: 'pG' });
 porta('villaggio', 'pG', 92, 43.4, 'x', 1.2, 2.5, { seg: 'pG' });
+
+porta('abbondanza', 'ercole', 42, -42, 'z', 1.9, 3.4);
 
 // ---- Funzioni geometriche ----
 function altezza(r, x, z) {

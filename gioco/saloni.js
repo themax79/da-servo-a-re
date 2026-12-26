@@ -30,10 +30,10 @@ function dipingi(g, x, y, s, posa, veste, o = {}) {
 const VESTI = { rosso: [6, 62, 40], azzurro: [214, 52, 42], ocra: [38, 66, 50], verde: [140, 28, 34], bianco: [36, 28, 78], viola: [312, 22, 38], arancio: [20, 66, 48], rosa: [8, 42, 66] };
 function cieloDipinto(g, x, y, rx, ry, [luce, medio, scuro1], n = 26) { // luce al centro, nuvole a ciambella tutto attorno
   const q = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry)); q.addColorStop(0, luce); q.addColorStop(0.5, medio); q.addColorStop(1, scuro1); g.fillStyle = q; g.fillRect(x - rx, y - ry, rx * 2, ry * 2);
-  for (let i = 0; i < n; i++) { const a = rnd(6.283), r = rnd(0.45, 1); nuvola(g, x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, Math.min(rx, ry) * rnd(0.16, 0.34), i % 3 ? 'rgba(250,232,205,.42)' : 'rgba(110,84,84,.4)'); }
+  for (let i = 0; i < n; i++) { const a = rnd(6.283), r = rnd(0.45, 1); nuvola(g, x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, Math.min(rx, ry) * rnd(0.16, 0.34), i % 3 ? 'rgba(250,240,226,.42)' : 'rgba(146,142,166,.32)'); }
 }
 function patina(g, x, y, w, h) { // vernice ingiallita, bordi in ombra e tela
-  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f7ecd6'; g.fillRect(x, y, w, h); const q = g.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.25, x + w / 2, y + h / 2, Math.max(w, h) * 0.72); q.addColorStop(0, '#fff'); q.addColorStop(1, '#a39488'); g.fillStyle = q; g.fillRect(x, y, w, h); g.restore();
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#faf3e4'; g.fillRect(x, y, w, h); const q = g.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.25, x + w / 2, y + h / 2, Math.max(w, h) * 0.72); q.addColorStop(0, '#fff'); q.addColorStop(1, '#a39488'); g.fillStyle = q; g.fillRect(x, y, w, h); g.restore();
 }
 // una volta: tondo al centro, quattro lunette, costoloni dorati sulle diagonali. s = dal bordo (1) al centro (0)
 function voltaDipinta(o) {
@@ -49,7 +49,8 @@ function voltaDipinta(o) {
 }
 // ovale o rettangolo dipinto: chi lo usa disegna la scena
 const telaDipinta = (w, h, f) => telaFine(1, () => tela(w, h, (g, W, H) => { f(g, W, H); patina(g, 0, 0, W, H); }, { fermo: true }));
-const dipinto = k => ({ map: DIPINTI[k](), roughness: 0.55, metalness: 0, emissive: 0x24201a, emissiveMap: null, side: THREE.DoubleSide });
+const tavola = k => { const c = OPERAI.tele[k]; if (!c) return DIPINTI[k](); delete OPERAI.tele[k]; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; // gia' dipinta da un operaio, o adesso
+const dipinto = k => ({ map: tavola(k), roughness: 0.55, metalness: 0, emissive: 0x24201a, emissiveMap: null, side: THREE.DoubleSide });
 
 // ---- marmi e ori ----
 Object.assign(COMUNI, { bronzo: () => ({ color: 0x33261d, roughness: 0.36, metalness: 0.75 }), gFregio: () => { const m = BE.mat.gFregio; return { map: m.map, normalMap: m.normalMap, roughness: 0.34, metalness: 0.9 }; } });
@@ -66,7 +67,7 @@ function sopraporta(L, l, u, y, w, h, D) { // cornice mossa con il pendaglio al 
 // i tratti di muro fra le aperture: zoccolo, riquadro verde con trofeo, fascia bruna, riquadro alto con anfora
 function trattoMarmo(L, l, a, b, y, D, o = {}) {
   const w = b - a; if (w < 0.05) return; riquadro(L, 'mBianco', l, a, b, y, y + 6.4, D); zoccoloVero(L, l, a, b, y, D); blocco(L, 'mBruno', l, (a + b) / 2, y + 4.58, (D + 0.05) / 2, w, 0.11, D + 0.05); const n = o.n || Math.max(1, Math.round(w / 1.75)), p = w / n; if (w < 0.6) return;
-  for (let i = 0; i < n; i++) { const c = a + (i + 0.5) * p, W = Math.min(1.35, p - 0.36); lastra(L, l, c, y + 1.3, D, W, 3.02); if (W > 0.55 && (n < 3 || i % 2 === 0 || o.tutti)) trofeo(L, l, c, y + 2.6, D, Math.min(1, W * 0.95) * 0.86); lastra(L, l, c, y + 4.9, D, W, 1.22); if (W > 0.55) (o.orn || vasoOro)(L, l, c, y + 5.5, D, Math.min(0.92, W * 0.72)); }
+  for (let i = 0; i < n; i++) { const c = a + (i + 0.5) * p, W = Math.min(1.35, p - 0.36), sotto = q => (o.vuoto || []).some(v => c + W / 2 > v[0] && c - W / 2 < v[1] && v[2] > q); lastra(L, l, c, y + 1.3, D, W, 3.02); if (W > 0.55 && !sotto(0) && (n < 3 || i % 2 === 0 || o.tutti)) trofeo(L, l, c, y + 2.6, D, Math.min(1, W * 0.95) * 0.86); lastra(L, l, c, y + 4.9, D, W, 1.22); if (W > 0.55 && !sotto(5)) (o.orn || vasoOro)(L, l, c, y + 5.5, D, Math.min(0.92, W * 0.72)); }
 }
 function sopraMarmo(L, l, a, b, y, h, D) { riquadro(L, 'mBianco', l, a, b, y + h, y + 6.4, D); }
 function voltaVera(L, r, mat, base, alto, d) { // volta a padiglione: quattro vele curve che salgono al centro

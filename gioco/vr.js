@@ -67,7 +67,7 @@ async function entraInVR() {
   if (modo !== 'titolo') { salva(); if (altrove) { VR.apre = false; return; } }
   let s = null;
   try {
-    s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
+    s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] });
     if (modo === 'titolo') { mia = crudo(); st = leggi() || st; entra(false); } else chiudi(); ferma(); await Promise.all(['500 20px Alegreya', '800 20px Alegreya', '400 20px Fell'].map(f => document.fonts.load(f))).catch(() => {});
     const q = VR.corredo = VR.corredo || corredoVR(); let scala = 1; try { scala = Math.max(0.65, Math.min(1.24, Number(localStorage.getItem(CHIAVE + '-nitidezza')) || 1)); } catch (e) { /* si usa la nitidezza piena */ }
     VR.attiva = { s, scala, allinea: true, t: 0, v: 0, tasti: {}, scatti: {}, corsa: 0, fps: 0, n: 0, tn: 0, medie: [], frasi: new Map(), firma: {}, testa: V(0, 1.6, 0) }; IO.alta = 0; vestiIo(true); document.body.classList.add('vr');
@@ -84,7 +84,7 @@ async function entraInVR() {
   VR.apre = false;
 }
 function esceVR() {
-  const a = VR.attiva, q = VR.corredo; if (!a) return; VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
+  const a = VR.attiva, q = VR.corredo; if (!a) return; if (musica) chiudiMusica(); VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
   // se il visore ha faticato, la prossima volta si parte con un'immagine un po' meno nitida
   const m = a.medie.sort((x, y) => x - y); if (m.length > 8) { const k = m[m.length >> 1], n = k < 62 ? a.scala - 0.12 : k > 69 ? a.scala + 0.12 : a.scala; try { localStorage.setItem(CHIAVE + '-nitidezza', Math.max(0.65, Math.min(1.24, n)).toFixed(2)); } catch (e) { /* spazio finito */ } }
   q.carro.remove(camera); camera.remove(q.bordo); q.libro.g.visible = q.finestra.visible = q.risposte.visible = false; q.libro.el = null; scena.remove(q.carro, q.finestra, q.risposte, q.nome, q.libro.g, ...q.mani.map(k => k.punto)); scena.add(camera); camera.scale.set(1, 1, 1); camera.zoom = 1; camera.rotation.order = 'YXZ';
@@ -128,18 +128,20 @@ function miraVR(mano, gente, schermi) {
   mano.raggio.scale.z = lung; mano.raggio.material.opacity = acceso ? 0.95 : 0.4;
 }
 function grillettoVR(mano) {
-  const u = mano.ui; if (!$('velo').hidden || ballo) { if (!u) return; vibraVR(mano); if (u.b) return u.b.e.isConnected && u.b.e.click(); if (u.lato !== undefined) giraA(libro.i + (u.lato ? libro.per : -libro.per)); return; }
+  const u = mano.ui; if (musica) return; if (!$('velo').hidden || ballo) { if (!u) return; vibraVR(mano); if (u.b) return u.b.e.isConnected && u.b.e.click(); if (u.lato !== undefined) giraA(libro.i + (u.lato ? libro.per : -libro.per)); return; }
   if (modo !== 'gioco') return; vibraVR(mano); const t = mano.mira; if (t && !t.folla && dista(t.o) < t.entro) return t.f(); if (t && t.folla && dista(t.o) < 5 && !(azioneOra && /ladro|guardia/.test(azioneOra.testo))) return chiacchieraVR(t);
   if (azioneOra && !(t && !t.folla)) faiVR();
 }
 function faiVR() { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }
 function tastoAVR() {
+  if (musica) { musica.posa = true; return; } // A rimette tastiera e note davanti a te
   if ($('velo').hidden) { if (modo === 'gioco') faiVR(); return; } if (libro || performance.now() - apertoA < 350) return;
   const v = [...$('pannello').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), f = v.filter(b => b.classList.contains('forte')); if (f.length === 1) f[0].click(); else if (v.length === 1) v[0].click();
 }
-function tastoBVR() { if (ballo) return void chiudiBallo(); if ($('velo').hidden) { if (modo === 'gioco') menuVR(); } else if (libro || !bloccato) esci(); }
+function tastoBVR() { if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if ($('velo').hidden) { if (modo === 'gioco') menuVR(); } else if (libro || !bloccato) esci(); }
 // un colpo di levetta: passi di danza, pagine del diario, mosse dell'impasto. Restituisce vero se e' servito a qualcosa.
 function colpoVR(v) {
+  if (musica) return true;
   if (ballo) { const b = ballo, r = !b.dato && b.k >= 0; rispondi({ sx: 'sinistra', dx: 'destra', giu: 'inchino', su: 'giro' }[v]); if (r) VR.corredo.mani.forEach(m => vibraVR(m, b.scossa ? 0.9 : 0.35, b.scossa ? 180 : 50)); return true; }
   if (libro) { if (v === 'dx') giraA(libro.i + libro.per); if (v === 'sx') giraA(libro.i - libro.per); return true; }
   if (impasto && $('iCorsa')) { const b = $('pannello').querySelector(`[data-m="${{ sx: 'piega', giu: 'premi', dx: 'gira' }[v]}"]`); if (b) b.click(); return true; }
@@ -151,7 +153,7 @@ const vrGira = (r, x, z) => [x * Math.cos(r) + z * Math.sin(r), -x * Math.sin(r)
 function cicloVR(t, frame) {
   const a = VR.attiva, q = VR.corredo; if (!a || !frame) return; const rs = rend.xr.getReferenceSpace(), pv = rs && frame.getViewerPose(rs); if (!pv) return;
   const ms = a.t ? t - a.t : 14, dt = Math.min(0.1, Math.max(0, ms / 1000)); a.t = t; a.n++; a.tn += ms; if (a.tn > 1000) { a.fps = Math.round(a.n * 1000 / a.tn); if (a.s.visibilityState === 'visible') { a.medie.push(a.fps); a.lente = a.fps < 58 ? (a.lente || 0) + 1 : 0; if (a.lente > 6 && GRAFICA.bella) { a.lente = 0; troppoLento(); } } if (a.medie.length > 600) a.medie.shift(); a.n = a.tn = 0; }
-  tempoTot += dt; VR.coda.splice(0).forEach(f => f(t)); const p = pv.transform.position, o = pv.transform.orientation, carro = q.carro;
+  a.frame = frame; a.rs = rs; tempoTot += dt; VR.coda.splice(0).forEach(f => f(t)); const p = pv.transform.position, o = pv.transform.orientation, carro = q.carro;
   vrA.set(0, 0, -1).applyQuaternion(vrQ.set(o.x, o.y, o.z, o.w)); if (Math.hypot(vrA.x, vrA.z) > 0.25) a.sguardo = Math.atan2(-vrA.x, -vrA.z); const locale = a.sguardo || 0;
   if (a.g && Math.hypot(G.x - a.g[0], G.z - a.g[1]) > 0.02) a.allinea = true; // il gioco ha spostato il giocatore
   if (a.allinea) { a.allinea = false; carro.rotation.y = G.yaw - locale; const [x, z] = vrGira(carro.rotation.y, p.x, p.z); carro.position.x = G.x - x; carro.position.z = G.z - z; a.posa = q.libro.posa = true; a.corpoYaw = undefined; }
@@ -167,20 +169,20 @@ function cicloVR(t, frame) {
   }
   if (giu.b && !a.tasti.b) tastoBVR(); if (giu.a && !a.tasti.a) tastoAVR(); if (giu.l && !a.tasti.l) allarga(); a.tasti = giu; if (!VR.attiva) return;
   if (a.g && Math.hypot(G.x - a.g[0], G.z - a.g[1]) > 0.02) { a.allinea = true; a.v = 0; } // una scelta ha spostato il giocatore: si riparte dalla prossima immagine
-  else if (!ballo) {
+  else if (!ballo && !musica) {
     G.yaw = carro.rotation.y + locale; G.pitch = 0;
     // passi veri nella stanza: il corpo segue la testa finche' puo'; se la testa va oltre un muro, si sposta la reggia
     sposta(carro.position.x + hx - G.x, carro.position.z + hz - G.z); const n = Math.min(1, Math.hypot(mx, my)), va = n > 0.15 && modo === 'gioco'; a.v = va ? n : 0;
     if (va) { const k = (corre ? VR_CORSA : VR_PASSO) * dt, s = Math.sin(G.yaw), c = Math.cos(G.yaw), x0 = G.x, z0 = G.z; sposta((-s * my + c * mx) * k, (-c * my - s * mx) * k); carro.position.x += G.x - x0; carro.position.z += G.z - z0; }
     const ex = carro.position.x + hx - G.x, ez = carro.position.z + hz - G.z, e = Math.hypot(ex, ez); if (e > 0.4) { carro.position.x -= ex * (1 - 0.4 / e); carro.position.z -= ez * (1 - 0.4 / e); }
     a.corsa += ((va ? (corre ? 0.95 : 0.75) : 0) - a.corsa) * Math.min(1, dt * 9);
-  } else { a.corsa = 0; gestiVR(p); }
+  } else { a.corsa = 0; if (ballo) gestiVR(p); else posaMusicaVR(p, locale); }
   q.bordo.material.opacity = a.corsa; q.bordo.visible = a.corsa > 0.02; a.g = [G.x, G.z];
-  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); if (!VR.attiva) return;
+  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); if (!VR.attiva) return;
   if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
-  const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y; carro.updateMatrixWorld(true);
-  a.testa.set(carro.position.x + hx, G.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
-  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); rend.render(scena, camera);
+  const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); carro.updateMatrixWorld(true);
+  a.testa.set(carro.position.x + hx, carro.position.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
+  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); disegnaScena();
 }
 // nel ballo contano anche i movimenti veri: un inchino o un passo di lato
 function gestiVR(p) {
@@ -212,7 +214,7 @@ function schermiVR(dt, p, locale) {
   // diario
   const L = q.libro; diarioVR(dt, nuovo); if (L.g.visible && L.posa) { L.posa = false; L.g.position.set(testa.x - Math.sin(yaw) * 0.6, testa.y - 0.36, testa.z - Math.cos(yaw) * 0.6); L.g.rotation.set(0.72, yaw, 0, 'YXZ'); }
   const schermi = el ? (R.visible ? [R, f] : [f]) : libro && L.stato === 'aperto' && !L.volta ? [L.destra, L.sinistra, L.barraL] : aperta ? [L.dorso] : []; q.libro.dorso.userData.pag = q.libro.dorso.userData.pag || { w: 1, h: 1, pulsanti: [] };
-  const gente = modo === 'gioco' ? bersagliVR() : []; q.mani.forEach(m => miraVR(m, gente, schermi)); strisceVR(yaw);
+  const gente = modo === 'gioco' ? bersagliVR() : []; if (!musica) q.mani.forEach(m => miraVR(m, gente, schermi)); strisceVR(yaw);
 }
 function strisceVR(yaw) {
   const a = VR.attiva, q = VR.corredo, F = a.firma, libero = modo === 'gioco' && $('velo').hidden, testo = id => $(id).textContent; const cambia = (k, v) => F[k] !== v && ((F[k] = v), true);

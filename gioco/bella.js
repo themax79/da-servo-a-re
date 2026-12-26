@@ -5,19 +5,28 @@ try { GRAFICA.bella = localStorage.getItem('da-servo-a-re-grafica') !== 'leggera
 const BE = { mat: {}, uni: { notte: { value: 0 }, giorno: { value: null }, sera: { value: null } }, probe: [-21, 5.7, 4.2] };
 
 // ---- rilievo: dalle superfici dipinte ricava dove c'e' oro (metallo in rilievo) e dove c'e' una fuga ----
-function rilievo(sorgente, o) {
-  const w = o.w, h = o.h, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(sorgente, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data, n = w * h, A = new Float32Array(n), M = new Float32Array(n), nn = g.createImageData(w, h), om = g.createImageData(w, h);
+function calcolaRilievo(D, o) { // solo conti: puo' girare anche in un operaio
+  const w = o.w, h = o.h, n = w * h, A = new Float32Array(n), M = new Float32Array(n), N = new Uint8ClampedArray(n * 4), R = new Uint8ClampedArray(n * 4);
   for (let i = 0; i < n; i++) { const r = D[i * 4], v = D[i * 4 + 1], b = D[i * 4 + 2], mx = Math.max(r, v, b), sat = mx ? (mx - Math.min(r, v, b)) / mx : 0, tono = r > b ? (v - b) / Math.max(1, r - b) : 0; M[i] = o.oro && r >= v && v > b ? liscia(0.36, 0.5, sat) * liscia(0.42, 0.52, tono) * liscia(0.9, 0.8, tono) : 0; A[i] = M[i] * (o.oro || 0) * (0.55 + 0.45 * mx / 255) + (r + v + b) / 765 * (o.luce || 0); }
-  const at = (x, y) => A[((y + h) % h) * w + (x + w) % w]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) * o.forza, dy = (at(x, y + 1) - at(x, y - 1)) * o.forza, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), k = i / 4, lum = (D[i] + D[i + 1] + D[i + 2]) / 765; nn.data[i] = (dx * l * 0.5 + 0.5) * 255; nn.data[i + 1] = (dy * l * 0.5 + 0.5) * 255; nn.data[i + 2] = (l * 0.5 + 0.5) * 255; nn.data[i + 3] = 255; om.data[i] = 255; om.data[i + 1] = Math.max(0, Math.min(1, o.ruvido + (0.5 - lum) * (o.vario || 0) + M[k] * (o.ruvidoOro - o.ruvido))) * 255; om.data[i + 2] = M[k] * 255; om.data[i + 3] = 255; }
-  const trama = d => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').putImageData(d, 0, 0); const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }; return { normalMap: trama(nn), roughnessMap: trama(om) };
+  const at = (x, y) => A[((y + h) % h) * w + (x + w) % w]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) * o.forza, dy = (at(x, y + 1) - at(x, y - 1)) * o.forza, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), k = i / 4, lum = (D[i] + D[i + 1] + D[i + 2]) / 765; N[i] = (dx * l * 0.5 + 0.5) * 255; N[i + 1] = (dy * l * 0.5 + 0.5) * 255; N[i + 2] = (l * 0.5 + 0.5) * 255; N[i + 3] = 255; R[i] = 255; R[i + 1] = Math.max(0, Math.min(1, o.ruvido + (0.5 - lum) * (o.vario || 0) + M[k] * (o.ruvidoOro - o.ruvido))) * 255; R[i + 2] = M[k] * 255; R[i + 3] = 255; }
+  return { normali: N, ruvidi: R };
+}
+function rilievo(sorgente, o) {
+  const w = o.w, h = o.h, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(sorgente, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+  const trama = () => { const q = document.createElement('canvas'); q.width = w; q.height = h; const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }, normalMap = trama(), roughnessMap = trama();
+  const stendi = e => { normalMap.image.getContext('2d').putImageData(new ImageData(e.normali, w, h), 0, 0); roughnessMap.image.getContext('2d').putImageData(new ImageData(e.ruvidi, w, h), 0, 0); }, p = OPERAI.avvio ? OPERAI.chiedi('rilievo', { pixel: D, o }) : null; // all'avvio ci pensano gli operai, e OPERAI.attendi() aspetta che abbiano finito
+  if (p) OPERAI.lavori.push(p.then(e => stendi(e || calcolaRilievo(D, o)))); else stendi(calcolaRilievo(D, o)); return { normalMap, roughnessMap };
 }
 // Il riflesso segue le pareti vere della stanza: la fotografia a 360 gradi viene proiettata su una scatola grande come la Galleria.
 const SCATOLA = 'uniform vec3 uMin, uMax, uPosto; varying vec3 vMondo; vec3 scatola(vec3 r) { vec3 a = (uMax - vMondo) / r, b = (uMin - vMondo) / r, m = max(a, b); return vMondo + r * min(min(m.x, m.y), m.z) - uPosto; }';
 const SCATOLA_GALLERIA = { uMin: { value: V(-25.8, 3, -29.8) }, uMax: { value: V(-16.2, 11.6, 29.8) }, uPosto: { value: V(...BE.probe) } };
+// I tessuti (opaco) non hanno mai il bordo che luccica di bianco; e la lampada di chi gioca, che non si vede, non lascia una macchia di luce sui marmi e sui legni.
+const LAMPADA_INVISIBILE = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_SPOT_LIGHTS > 0 )', '\n reflectedLight.directSpecular *= mix( 0.12, 1.0, metalnessFactor );\n#if ( NUM_SPOT_LIGHTS > 0 )');
 function materiaScatola(o, riflesso, uni) {
+  const opaco = !!o.opaco; o = { ...o }; delete o.opaco;
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...o }); m.userData.riflesso = riflesso;
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = 'varying vec3 vMondo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vMondo = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', SCATOLA + '\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = scatola(inverseTransformDirection( reflectVec, viewMatrix ));')); };
-  m.customProgramCacheKey = () => 'scatola'; return m;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = 'varying vec3 vMondo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vMondo = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', SCATOLA + '\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = scatola(inverseTransformDirection( reflectVec, viewMatrix ));')).replace('#include <lights_fragment_begin>', LAMPADA_INVISIBILE); if (opaco) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.45; material.specularF90 = 0.05; material.roughness = max( material.roughness, 0.8 );'); };
+  m.customProgramCacheKey = () => opaco ? 'scatolaT' : 'scatola'; return m;
 }
 const materiaB = (nome, o, riflesso = 1) => (MAT['b_' + nome] = BE.mat[nome] = materiaScatola(o, riflesso, SCATOLA_GALLERIA));
 function primitiveFini() {
@@ -54,11 +63,12 @@ function raggiSole() { // il sole entra da ponente e disegna le finestre sul par
 function aloni(punti, misura) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(punti.flat(), 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ map: BE.alone, size: misura, color: 0xffb45c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); m.renderOrder = 4; m.frustumCulled = false; return m; }
 
 // ---- costruzione ----
+function legnoGalleria() { if (!BE.legno) { const legno = telaFine(2, () => RICETTE.parquet()); BE.legno = { legno, rilievi: rilievo(legno.image, { w: 1024, h: 1024, luce: 1, forza: 0.8, ruvido: 0.42, vario: 0.3 }) }; } return BE.legno; }
 function costruisciBella() {
   if (GRAFICA.fatta) return; GRAFICA.fatta = true; if (!PR.sferaF) primitiveFini(); const r = STANZE.galleria, base = GRUPPI.galleria, B = new THREE.Group();
-  const legno = telaFine(2, () => RICETTE.parquet()), statua = tela(512, 512, (g, w, h) => venature(g, 0, 0, w, h, '#f0ebe0', ['#cfc6b6', '#ddd5c6'], 34));
+  const { legno, rilievi } = legnoGalleria(), statua = tela(512, 512, (g, w, h) => venature(g, 0, 0, w, h, '#f0ebe0', ['#cfc6b6', '#ddd5c6'], 34));
   materialiGalleria();
-  materiaB('parquet', { map: legno, metalness: 0, color: 0xb9b2a4, ...rilievo(legno.image, { w: 1024, h: 1024, luce: 1, forza: 0.8, ruvido: 0.42, vario: 0.3 }) }, 1.15); materiaB('voltaG', materiaVolta(), 0.5); materiaB('lunette', materiaLunette(), 0.5);
+  materiaB('parquet', { map: legno, metalness: 0, color: 0xb9b2a4, ...rilievi }, 1.15); materiaB('voltaG', materiaVolta(), 0.5); materiaB('lunette', materiaLunette(), 0.5);
   materiaB('rosso', { map: BE.mat.mBruno.map, roughness: 0.42, metalness: 0 }); materiaB('oro', COMUNI.oro(), 2); materiaB('statua', { map: statua, vertexColors: true, roughness: 0.42, metalness: 0 }); materiaB('tinta', { vertexColors: true, roughness: 0.55, metalness: 0 }); materiaB('cristallo', { color: 0xeaf2f6, roughness: 0.05, metalness: 0.75, flatShading: true }, 2.4);
   materiaB('foglie', { map: TRAMA.foglie, roughness: 0.62, metalness: 0, color: 0xc9d2b8 }, 0.7);
   MAT.b_specchio = new THREE.ShaderMaterial({ uniforms: { uNotte: BE.uni.notte, giorno: BE.uni.giorno, sera: BE.uni.sera }, vertexShader: 'varying vec3 vMondo, vN; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vMondo = p.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }',

@@ -36,6 +36,10 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/cornici.js` | listelli dorati delle pareti, modellati invece che dipinti |
 | `gioco/volta.js` | affreschi della volta della Galleria degli Specchi |
 | `gioco/guerra.js` | il Salone della Guerra e i bassorilievi scolpiti |
+| `gioco/apollo.js` | il Salone di Apollo: trono, baldacchino, torciere, arazzi e volta |
+| `gioco/parata.js` | i saloni di Mercurio, Marte, Diana, Venere e dell'Abbondanza: volte, quadri, marmi e sete |
+| `gioco/regie.js` | le stanze della Regina e del Re e il Salone d'Ercole |
+| `gioco/musica/` | i brani registrati da `strumenti/musica.js` (da rilanciare se cambiano in `suoni.js`) |
 | `gioco/natura.js` | alberi, fiori, legna, pane, armi e cose portate in mano |
 | `gioco/stoviglie.js`, `cibi.js`, `mobilia.js`, `strumenti.js` | piatti e pentole, cibi e vassoi, mobili di cucina e della servitu', violini e attrezzi |
 | `gioco/dialoghi.js` | sottotitoli, risposte accanto a chi parla e voci registrate |
@@ -45,8 +49,11 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/sale.js` | grafica bella nelle altre stanze: mobili, cornici, tende e stoffe modellati da vicino, semplici da lontano |
 | `gioco/fuori.js` | grafica bella all'aperto: alberi, siepi, facciate in rilievo, acqua, ombre del sole, cielo e vedute; cavalli, carrozze e cucine |
 | `gioco/reggia.js` | facciate della Corte di Marmo e della Corte d'Onore, dalle foto della reggia vera |
+| `gioco/tessuti.js` | tende, mantovane e cortine di seta con pieghe, cordoni e nappe |
 | `gioco/sculture.js` | busti all'antica, Ercole e Marte accanto all'orologio, trofei e vasi |
 | `gioco/giardino.js` | facciata verso i giardini: bugnato, colonne, statue e balaustra |
+| `gioco/acconciature.js` | i capelli delle dame di corte, come nei ritratti |
+| `gioco/dame.js` | gli abiti e i gioielli delle dame di corte |
 | `gioco/volti.js` | viso, età e corporatura di ogni personaggio |
 | `gioco/io.js` | il giocatore: un abito per ogni grado, il corpo in VR e il riflesso negli specchi |
 | `gioco/vr.js` | il gioco in VR con i visori (WebXR): camminata, laser, indicazioni, ballo |
@@ -57,10 +64,16 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
 | `gioco/avventura.js` | scene, scelte, cucina, indagini e pedinamenti |
 | `gioco/attivita.js` | impasto, carte, bilancia, registri, consegne di corsa |
+| `gioco/musicista.js` | la sfida di Lully: suonare il clavicembalo e il violino, sul telefono e con le mani nel visore |
+| `gioco/mani.js` | il modello delle mani di tutti i personaggi |
+| `gioco/biliardo.js`, `lampadari.js`, `cavalli.js`, `mercato.js` | biliardo, lampadari di cristallo e poveri, cavalli (forma scritta da `strumenti/cavallo.js`), bancarelle |
 | `gioco/borgo.js` | villaggio, mulino, locanda e cunicolo del grano |
 | `gioco/capitolo1.js` | storia, capitolo 1: La porta di servizio |
+| `gioco/spesa.js` | la spesa al mercato: soldi, prezzi, contrattazione, regali |
 | `gioco/capitolo2.js` | storia, capitolo 2: Il profumo del pane |
 | `gioco/diario.js` | diario da sfogliare |
+| `gioco/programmi.js`, `gioco/programmi.json` | prepara insieme, all'avvio, i programmi della scheda grafica e carica in anticipo le stanze vicine; l'elenco lo scrive `strumenti/programmi.js` (da rilanciare se cambiano i materiali) |
+| `gioco/operai.js`, `gioco/operaio.js` | gli altri fili del processore: persone dettagliate, affreschi e rilievi |
 | `gioco/suoni.js` | musica ed effetti |
 | `gioco/gioco.js` | regole, comandi e salvataggi |
 | `gioco/sw.js` | uso senza rete |
