@@ -14,7 +14,7 @@ const IO = { g: null, grado: -1, corpo: null, cantiere: null, piani: [], posti: 
 const abitoMio = () => ABITI[gradoDi(st.punti)] || ABITI[0];
 
 // ---------------- Vestirsi ----------------
-function togliIo() { if (!IO.g) return; scena.remove(IO.g); smontaFigura(IO.g); IO.g.traverse(o => { if (o.isSkinnedMesh) o.geometry.dispose(); }); IO.g = IO.corpo = IO.cantiere = null; }
+function togliIo() { if (!IO.g) return; scena.remove(IO.g); smontaFigura(IO.g); IO.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); IO.g = IO.corpo = IO.cantiere = null; }
 function vestiIo(subito) {
   const k = gradoDi(st.punti); if (IO.g && IO.grado !== k) togliIo();
   if (!IO.g) { IO.grado = k; IO.g = persona(ABITI[k]); IO.g.userData.io = true; scena.add(IO.g); IO.g.updateMatrixWorld(true); }
@@ -46,6 +46,7 @@ function manoNuda(m) { // senza controller: la tua mano come la vede il visore. 
 }
 const ioP = new THREE.Object3D(); function ioPolso(m) { const p = m.nuda.polso; p.updateWorldMatrix(true, false); p.localToWorld(ioP.position.set(0, 0, 0.004)); ioP.position.y += 0.012; ioP.position.z -= 0.1; ioP.updateMatrixWorld(true); return ioP; } // la manica del corpo arriva al polso vero
 function passoIo(dt) { // prima di ogni immagine
+  if (SFUMA.coppie) for (const s of SFUMA.coppie) if (s.di && s.scade - 0.1 < tempoTot) { const f = s.di; s.di = null; if (f.sfuma === s) f.sfuma = null; SFUMA.mostra(f, GRAFICA.bella ? MAT.figuraB : MAT.figuraL); } // chi non viene piu' aggiornato (pausa, congedo) non resta a meta' del passaggio
   if (modo === 'titolo') { if (IO.g) IO.g.visible = false; return rifletti(); }
   vestiIo(); const g = IO.g, f = g.userData.fig, O = f.ossa, vr = VR.attiva; g.visible = true; let k = 1, giu = 0, yaw = G.yaw;
   if (vr) { // statura e posizione vengono dal visore: il corpo sta sotto il collo, e se ti abbassi piega le ginocchia
@@ -86,5 +87,10 @@ function rifletti() {
   const { n, d, M } = scelto, vicini = []; for (const g of scena.children) { const f = g.userData.fig; if (!f || !g.visible) continue; const s = n.dot(ioB.set(g.position.x, 0, g.position.z)) - d, l = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (s > 0.1 && s < 10 && l < 10) vicini.push([g === IO.g ? -1 : l, g]); }
   if (!vicini.length) { IO.gruppo.visible = false; return; } for (const o of scelto.vetri) o.visible = true;
   vicini.sort((a, b) => a[0] - b[0]).slice(0, GRAFICA.bella ? 5 : 3).forEach(([l, g], i) => { const f = g.userData.fig, m = IO.posti[i], io = g === IO.g, da = ballo && VR.attiva && meglio > 1.5 ? f.lontano : io ? (meglio < 2.2 && f.vicino) || f.medio || f.vicino || f.lontano : f[f.cosa] || f.lontano; m.geometry = da.geometry; m.skeleton = f.sk; m.material = GRAFICA.bella ? MAT.figuraBs : MAT.figuraLs; m.matrix.copy(M); m.visible = true; });
+  if (VR.corredo) for (const h of VR.corredo.mani) { // le mani vere viste dal visore si riflettono anche loro
+    let r = h.riflessa; if (r) r.visible = false; if (!VR.attiva || !h.nuda || !h.nuda.visible) continue;
+    if (!r) { r = h.riflessa = new THREE.SkinnedMesh(h.nuda.pelle.geometry, IO.matCose); r.bindMode = THREE.DetachedBindMode; r.matrixAutoUpdate = false; r.frustumCulled = false; r.renderOrder = 3; IO.gruppo.add(r); }
+    r.geometry = h.nuda.pelle.geometry; r.skeleton = h.nuda.pelle.skeleton; r.matrix.copy(M); r.visible = true;
+  }
   if (mano && IO.g && modo !== 'titolo') { camera.updateMatrixWorld(true); mano.updateWorldMatrix(true, true); let i = 0; for (const c of mano.children) if (c.isMesh && !c.geometry.attributes.fin) { let m = IO.cose[i]; if (!m) { m = IO.cose[i] = new THREE.Mesh(c.geometry, IO.matCose); m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 3; IO.gruppo.add(m); } m.geometry = c.geometry; m.matrix.multiplyMatrices(M, c.matrixWorld); m.visible = true; i++; } }
 }

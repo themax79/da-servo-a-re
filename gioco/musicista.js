@@ -56,7 +56,7 @@ const CORDE = {
   },
   nota(m, fra = 0) { const a = this.arco, t = SUONI.ctx.currentTime + Math.max(0, fra); if (a) a.o.forEach(o => o.frequency.setTargetAtTime(440 * Math.pow(2, (m - 69) / 12), t, 0.008)); },
   forza(v) { const a = this.arco; if (a) a.g.gain.setTargetAtTime(v * 0.2, SUONI.ctx.currentTime, 0.035); },
-  spegni() { const a = this.arco; this.arco = null; if (a) { a.g.gain.setTargetAtTime(0, SUONI.ctx.currentTime, 0.04); [...a.o, a.v].forEach(o => o.stop(SUONI.ctx.currentTime + 0.4)); } this.buf.clear(); }
+  spegni() { const a = this.arco, e = this.esce; this.arco = this.esce = null; if (e) { e.gain.setTargetAtTime(0, SUONI.ctx.currentTime, 0.1); setTimeout(() => e.disconnect(), 800); } if (a) { a.g.gain.setTargetAtTime(0, SUONI.ctx.currentTime, 0.04); [...a.o, a.v].forEach(o => o.stop(SUONI.ctx.currentTime + 0.4)); } this.buf.clear(); }
 };
 
 // ---------------- Scegliere e cominciare ----------------
@@ -84,7 +84,7 @@ function avviaMusica(tipo, brano, prova, foglio) {
 }
 function chiudiMusica() {
   const a = musica; if (!a) return null; musica = null; CORDE.spegni(); if (a.g) { a.g.parent && a.g.parent.remove(a.g); a.g.traverse(o => o.geometry && o.geometry.dispose()); } if (a.board) viaTastiera(a.board); if (a.scena) smontaMusicaVR(a);
-  $('musica').hidden = true; $('hud').hidden = false; SUONI.silenzio(false); G.pitch = 0.02; if (a.tipo === 'cembalo' && !VR.attiva) G.z = -32.7; modo = 'gioco'; if (mano) mano.visible = true; aggiornaMano(); return a;
+  $('musica').hidden = true; $('hud').hidden = false; SUONI.silenzio(false); G.pitch = 0.02; if (a.tipo === 'cembalo') { G.z = -32.7; if (VR.attiva) G.yaw = VR.corredo.carro.rotation.y + (VR.attiva.sguardo || 0); } modo = 'gioco'; if (mano) mano.visible = true; aggiornaMano(); if (a.finito > 0 && !altrove) { const k = 'foglio_' + a.brano, R = st.musica = st.musica || {}; if (!R[k]) { R[k] = 1; punti(FOGLI[a.brano].premio, 'Hai letto lo spartito fino in fondo'); } } return a;
 }
 const votoMusica = a => Math.max(0, Math.round((a.voto - a.stecche * 0.5) / (a.note.length * 2) * 100));
 function fineMusica() {
@@ -137,7 +137,7 @@ function chiaveSol(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); g.s
 function premiNota(c, daSola) { // un tasto del clavicembalo, oppure un'arcata del violino (0 su, 1 giu')
   const a = musica; if (!a || (a.prova && !daSola)) return false; if (a.foglio) return premiFoglio(c); const [F, M] = LARGO(); a.colpi[c] = 1; let n = null, altra = false; for (let i = a.i; i < a.note.length && a.note[i].t < a.T + M; i++) { const q = a.note[i]; if (q.dato || Math.abs(q.t - a.T) > M) continue; if (q.c === c) { n = q; break; } altra = true; }
   if (!n) { if (a.T < -M || (a.tipo === 'violino' && !altra)) return false; a.stecche++; a.serie = 0; if (a.tipo === 'cembalo') CORDE.tasto(a.tastiera[c].m, 0, 0.2); dici(altra ? (a.tipo === 'cembalo' ? 'Tasto sbagliato' : 'Dall\'altra parte') : 'Fuori tempo', false); return false; }
-  const e = Math.abs(n.t - a.T), oro = e <= F; n.dato = oro ? 2 : 1; a.serie++; if (a.tipo === 'cembalo') { a.voto += n.dato; for (const [q, m] of n.suona) CORDE.tasto(m, q, 0.62); } else { a.tiene = n; n.arco = 0; for (const [q, m] of n.suona) CORDE.nota(m, n.t + q - a.T); }
+  const e = Math.abs(n.t - a.T), oro = e <= F; n.dato = oro ? 2 : 1; a.serie++; if (a.tipo === 'cembalo') { a.voto += n.dato; for (const [q, m] of n.suona) CORDE.tasto(m, q, 0.62); } else { const p = a.tiene; if (p) a.voto += p.dato * (0.5 + 0.5 * Math.min(1, p.arco / Math.max(0.1, p.d * 0.8))); a.tiene = n; n.arco = 0; for (const [q, m] of n.suona) CORDE.nota(m, n.t + q - a.T); }
   dici(oro ? (a.serie > 4 ? `Perfetto! ${a.serie} di fila` : 'Perfetto!') : n.t > a.T ? 'Bene, un po\' presto' : 'Bene, un po\' tardi', true); return true;
 }
 function passoMusica(dt) {
@@ -178,7 +178,7 @@ function comandiMusica() {
   const T = $('mTela'), giu = new Map(); $('mEsci').addEventListener('click', () => chiudiMusica());
   T.addEventListener('pointerdown', e => { e.preventDefault(); const a = musica; if (!a || !a.tela) return; try { T.setPointerCapture(e.pointerId); } catch (x) { /* puntatore gia' alzato */ } if (a.tipo === 'cembalo') { const c = tastoToccato(a, e.clientX, e.clientY); if (c >= 0) premiNota(c); } else { giu.set(e.pointerId, { x: e.clientX, v: 0 }); a.tocca = e.pointerId; } });
   T.addEventListener('pointermove', e => { const a = musica, q = giu.get(e.pointerId); if (!a || !q) return; const d = e.clientX - q.x; if (Math.sign(d) === q.v) { q.x = e.clientX; return; } if (Math.abs(d) < 12) return; q.v = Math.sign(d); q.x = e.clientX; arcata(q.v); }); // si riparte a contare quando il dito cambia verso
-  const su = e => { giu.delete(e.pointerId); if (musica && musica.tocca === e.pointerId) musica.tocca = null; }; T.addEventListener('pointerup', su); T.addEventListener('pointercancel', su);
+  const su = e => { giu.delete(e.pointerId); if (musica && musica.tocca === e.pointerId) musica.tocca = [...giu.keys()].filter(i => T.hasPointerCapture(i)).pop() ?? null; }; T.addEventListener('pointerup', su); T.addEventListener('pointercancel', su);
   addEventListener('keydown', e => { const a = musica; if (!a || VR.attiva) return; if (e.code === 'Escape') { e.preventDefault(); return void chiudiMusica(); } if (e.repeat) return; const c = a.tastiera ? a.tastiera.findIndex(k => k.codice === e.code) : -1, v = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (a.tipo === 'cembalo' && c >= 0) { e.preventDefault(); premiNota(c); } if (a.tipo === 'violino' && v) { e.preventDefault(); a.tocca = 'tasti' + v; arcata(v); } });
   addEventListener('keyup', e => { const v = { ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (musica && v && musica.tocca === 'tasti' + v) musica.tocca = null; });
 }

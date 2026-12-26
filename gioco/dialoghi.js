@@ -38,7 +38,7 @@ const VOCI = {
   async di(chi, t) {
     this.zitta(); if (chi && chi.startsWith('ospite')) chi = ospite ? ospite.id : chi.slice(7); const o = GENTE[chi] || (ospite && ospite.id === chi ? ospite : null), giro = this.giro; if (o) parlante = { g: o.g, fine: tempoTot + Math.min(7, 1 + t.length / 15) };
     if (!chi || chi === 'tu' || !this.accese() || !SUONI.ctx) return; if (!this.indice) { this.prepara(); return; } const r = this.cercaRiga(chi, t); if (!r) return;
-    this.attesa = performance.now() + 2500; const b = await this.pacco(r[0]); if (!b || giro !== this.giro || performance.now() > this.attesa) return; let a; try { a = await SUONI.ctx.decodeAudioData(b.slice(r[1], r[1] + r[2])); } catch (e) { return; } if (giro !== this.giro) return;
+    this.scarica(); this.attesa = performance.now() + 2500; const b = await this.pacco(r[0]); if (!b || giro !== this.giro || performance.now() > this.attesa) return; let a; try { a = await SUONI.ctx.decodeAudioData(b.slice(r[1], r[1] + r[2])); } catch (e) { return; } if (giro !== this.giro) return;
     const c = SUONI.ctx; if (c.state === 'suspended') c.resume(); const s = c.createBufferSource(), g = c.createGain(); s.buffer = a; g.gain.value = 1.9; s.connect(g); let p = null; if (c.createStereoPanner) { p = c.createStereoPanner(); g.connect(p); p.connect(SUONI.uscita); } else g.connect(SUONI.uscita);
     this.suona = { s, g, p, o }; this.finisce = performance.now() + a.duration * 1000; if (o) parlante = { g: o.g, fine: tempoTot + a.duration }; SUONI.abbassa(true); s.onended = () => { if (this.suona && this.suona.s === s) { this.suona = null; SUONI.abbassa(false); } }; s.start();
   },

@@ -20,6 +20,7 @@ const PROGRAMMI = {
     gl.deleteProgram = p => { const q = vero.get(p); if (q) V0.deleteProgram(q); V0.deleteProgram(p); if (p === ultimoP) ultimoP = ultimoV = null; };
     for (const k of ['getProgramParameter', 'getProgramInfoLog', 'getUniformLocation', 'getAttribLocation', 'getActiveUniform', 'getActiveAttrib', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniformBlockParameter', 'getActiveUniformBlockName', 'getActiveUniforms', 'getFragDataLocation']) { if (!gl[k]) continue; const o = gl[k].bind(gl); gl[k] = (p, ...a) => o(vero.get(p) || p, ...a); }
     gl.canvas.addEventListener('webglcontextlost', () => { P.pronti.clear(); ultimoP = ultimoV = null; });
+    gl.canvas.addEventListener('webglcontextrestored', () => { try { if (!$('carica').hidden && !sessionStorage.getItem('ricaricata')) { sessionStorage.setItem('ricaricata', '1'); location.reload(); } } catch (e) { /* si continua cosi' */ } }); // perso durante il caricamento: riflessi e ombre gia' fatti sono vuoti, si ricomincia una volta sola
     if (subito && this.elenco) for (const [a, b, l] of this.elenco.prog) { const [v, f] = [a, b].map(q => q.map(i => this.elenco.righe[i]).join('\n')), k = this.chiave(v, f, l), p = gl.createProgram(); lega(p, v, f, l).forEach(s => gl.deleteShader(s)); if (!this.pronti.has(k)) this.pronti.set(k, []); this.pronti.get(k).push(p); }
     this.elenco = null;
   }

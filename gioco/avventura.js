@@ -31,9 +31,8 @@ function apriScelta(p) {
   const nessuno = p.chi === 'nessuno', nome = nessuno ? 'Una scelta' : chiParla(p.chi);
   parlato(p.chi, nome, testoDi(p.testo), p.opz.map((o, i) => risposta(o[0], `data-i="${i}"`, false)).join(''), b => {
     if (b.dataset.i === undefined) return; const o = p.opz[b.dataset.i], id = st.compito.id; st.scelte[p.chiave || id] = o[2]; // chiave: quando un compito ha due scelte
-    for (const k in o[3] || {}) { st.amici[k] = amico(k) + o[3][k]; }
     const k = Object.keys(o[3] || {})[0], segno = k ? `${esc(chiParla(k))} ${o[3][k] > 0 ? 'si fida un po\' di più di te.' : 'se ne ricorderà.'}` : '';
-    parlato(p.chi, nessuno ? 'Hai deciso' : nome, o[1], risposta('Continua'), q => { if (!q.dataset.ok) return; chiudi(); if (passoOra() === p) avanti(); }, { blocca: true, nota: segno });
+    parlato(p.chi, nessuno ? 'Hai deciso' : nome, o[1], risposta('Continua'), q => { if (!q.dataset.ok) return; chiudi(); if (passoOra() !== p) return; for (const a in o[3] || {}) st.amici[a] = amico(a) + o[3][a]; avanti(); }, { blocca: true, nota: segno });
   }, { blocca: true, nota: 'Non c\'è una risposta giusta: la storia ricorderà.' });
 }
 

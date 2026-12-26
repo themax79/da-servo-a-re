@@ -144,7 +144,7 @@ function togliLadro() { if (ladro) smonta(ladro.g); ladro = null; }
 // La refurtiva persa si va a riprendere dove si era presa: mai un vicolo cieco.
 function rimediaFurto() {
   const c = st.compito; if (!c || !c.rubato) return; const passi = trovaCompito(c.id).passi, cosa = c.rubato; let i = c.passo; while (i > 0 && !daCosa(passi[i])) i--;
-  c.rubato = null; c.passo = i; c.usati = []; c.tempo += 40; avviso(`Devi andare a riprendere: ${cosa}`); hud(); salva();
+  c.rubato = null; c.passo = i; c.usati = []; if (passi[i].t === 'spesa') { rendiPaga(); delete c.paga; daiPaga(passi[i]); } c.tempo += 40; avviso(`Devi andare a riprendere: ${cosa}`); hud(); salva();
 }
 function prendiLadro(tu) {
   const l = ladro; if (!l || l.stato === 'preso') return; l.stato = 'preso'; l.eta = 0; st.ladri = (st.ladri || 0) + 1; const c = st.compito;

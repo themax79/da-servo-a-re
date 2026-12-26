@@ -57,7 +57,7 @@ function passaA(s, sostituisce) {
     for (const q of tutti) a[q.chiave] = q.t; localStorage.setItem(CHIAVE + '-giocatori', JSON.stringify(a)); // prima si mette al sicuro chi c'e' gia'
     if (sostituisce && v && v.s.punti > 0) localStorage.setItem(CHIAVE + '-prima', v.t);
     localStorage.setItem(CHIAVE, t); localStorage.setItem(CHIAVE + '-copia', t);
-  } catch (e) { return false; }
+  } catch (e) { if (tutti.length) return false; } // nessuno da proteggere: si gioca anche senza salvare
   mia = t; st = s; return true;
 }
 const codifica = s => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
@@ -192,11 +192,11 @@ function incorona() {
 // ---------------- Ospiti ----------------
 function preparaOspite() {
   const c = st.compito; if (!c) return; const p = trovaCompito(c.id).passi.find(q => q.t === 'accogli'); if (!p) return;
-  if (ospite) scena.remove(ospite.g); const o = OSPITI[p.ospite], g = persona(o.asp); scena.add(g);
+  if (ospite) smonta(ospite.g); const o = OSPITI[p.ospite], g = persona(o.asp); scena.add(g);
   ospite = { g, x: 69, z: 3, ry: S / 2, dati: o, id: p.ospite, scia: [] };
   if (c.segue) { const x = G.x + Math.sin(G.yaw) * 1.4, z = G.z + Math.cos(G.yaw) * 1.4, ok = puoStare(x, z); ospite.x = ok ? x : G.x; ospite.z = ok ? z : G.z; }
 }
-function congedaOspite(subito) { const o = ospite; ospite = null; if (subito) return scena.remove(o.g); setTimeout(() => scena.remove(o.g), 9000); }
+function congedaOspite(subito) { const o = ospite; ospite = null; if (subito) return smonta(o.g); setTimeout(() => smonta(o.g), 9000); }
 function muoviOspite(dt) {
   const o = ospite; if (!o) return; let fermo = true;
   if (st.compito && st.compito.segue) {
@@ -240,8 +240,9 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.2.19';
+const VERSIONE_GIOCO = '1.2.20';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); // subito: puo' arrivare durante il caricamento
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
 async function controllaVersione() {
   if (nuovaPronta) return mostraVersione(''); mostraVersione('Controllo se ce n\'è una più nuova.');
@@ -476,7 +477,7 @@ function manoCheTiene(s, dita, dove, verso, asse, presa) { // 'palmo': la cosa p
   M.makeBasis(x, y, z); q.quaternion.setFromRotationMatrix(M); q.position.copy(P).sub((presa === 'palmo' ? new THREE.Vector3(-s * 0.0145, -0.075, 0) : new THREE.Vector3(-s * (0.016 + presa), presa > 0.04 ? -0.07 : -0.092, 0)).applyMatrix4(M)); return q;
 }
 function aggiornaMano() {
-  if (mano) { mano.parent.remove(mano); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
+  if (mano) { mano.parent.remove(mano); mano.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
   const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], vera = oggettoInMano(c, z), L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
   if (!vera) ({
     pane() { vass(); const k = /bianco/.test(z) ? 0xe2b566 : /segale/.test(z) ? 0x7a4a22 : 0xd8923a; for (const x of [-0.08, 0.07]) t('sfera', k, [x, 0.06, 0], [0.1, 0.055, 0.075]); },
@@ -514,7 +515,7 @@ async function costruisci() {
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
   { const g = new THREE.Group(); scena.remove(GRUPPI.galleria); g.add(GRUPPI.galleria); GRUPPI.galleria = g; scena.add(g); }
-  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); await OPERAI.attendi(); impostaGrafica(GRAFICA.bella); if (GRAFICA.bella) for (const id of saleDaFare()) { costruisciSala(id); await passo('Lucido marmi e dorature'); } $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); ripristinaFuori(); if (BE.gruppo) { fotografaGalleria(); rifotografa(); } }, 50));
+  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); await OPERAI.attendi(); impostaGrafica(GRAFICA.bella); if (GRAFICA.bella) for (const id of saleDaFare()) { costruisciSala(id); await passo('Lucido marmi e dorature'); } $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); ripristinaFuori(); if (BE.gruppo) { fotografaGalleria(); rifotografa(); } mostraFuori(GRAFICA.bella); }, 50));
   await passo(); barra.style.width = '100%'; OPERAI.riposa();
 }
 // un'unica fotografia a 360 gradi della Galleria fa da riflesso per specchi e dorature
@@ -631,6 +632,6 @@ async function avvia() {
   $('nome').addEventListener('input', () => { $('nAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }); $('nome').addEventListener('keydown', e => { if (e.key === 'Enter') nuovoGiocatore(false); });
   $('elenco').onclick = e => { const b = e.target.closest('button'), g = b && giocatori().find(x => x.chiave === b.dataset.g); if (!g) return; if (passaA(normalizza(JSON.parse(g.t)), false)) entra(false); else $('eAvviso').textContent = 'Il telefono non ha spazio per cambiare giocatore.'; };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e)); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e)); }
 }
 avvia();

@@ -82,11 +82,13 @@ function meNeVado() { // il vecchio trucco: a volte il mercante ti richiama, a v
   B.freddo = tempoTot + 40; tratta = null; chiudi(); parola(PERSONE[t.id].nome, B.via, t.id);
 }
 function compra(n) {
-  const t = tratta, B = BANCHI[t.id], p = inSpesa(); tratta = null; st.soldi -= n; if (st.compito && st.compito.paga) st.compito.paga = Math.max(0, st.compito.paga - n); chiudi();
+  const t = tratta, B = BANCHI[t.id], p = inSpesa(), lista = p && mancaSpesa(p).includes(t.m), paga = (p && st.compito.paga) || 0;
+  if (!lista && n > st.soldi - paga) { avviso(`Gli altri soldi sono per la spesa. Di tuo hai ${soldi(st.soldi - paga)}`, 'male'); return contratta(AL_BANCO.prezzo); }
+  tratta = null; st.soldi -= n; if (lista) st.compito.paga = Math.max(0, paga - n); chiudi();
   if (!t.buono) { sbaglio(B.merci[t.m][2], st.compito ? 6 : 0); hud(); salva(); return; }
   SUONI.effetto('bene'); parola(PERSONE[t.id].nome, B.si, t.id); const giusto = B.merci[t.m][0]; if (n <= giusto) avviso(`Buon affare: ${t.m} per ${soldi(n)}`, 'bene');
   if (p && mancaSpesa(p).includes(t.m)) {
-    const c = st.compito; c.usati.push(t.m); if (!mancaSpesa(p).length) { c.zaino = p.cosa; if (c.paga) avviso(`Il resto è tuo: ${soldi(c.paga)}`, 'bene'); c.paga = 0; aggiornaMano(); return avanti(); }
+    const c = st.compito; c.usati.push(t.m); if (!mancaSpesa(p).length) { c.zaino = p.cosa; if (c.paga) avviso(`Il resto è tuo: ${soldi(c.paga)}`, 'bene'); aggiornaMano(); return avanti(); }
     avviso(`Manca ancora: ${mancaSpesa(p).join(', ')}`);
   } else { st.cesto.push(t.m); avviso(`Nel tuo cesto: ${t.m}`); }
   hud(); salva();
@@ -96,7 +98,7 @@ function compra(n) {
 const GUSTI = {
   pierrot: ['mele rosse', 'Tutte per me? No, aspetta. Una per me. Le altre le nascondo.'], liselotte: ['cavolo', 'Un cavolo! Finalmente qualcosa che sa di casa. Qui mangiano solo cose piccole e tristi.'], gaspard: ['sogliola', 'Occhio lucido, carne soda. Chi ti ha insegnato a scegliere il pesce?'],
   colette: ['brocca smaltata', 'Suona come una campana. La metto dove non la tocca nessuno. Nemmeno tu.'], etienne: ['carote', 'Per i cavalli? Ti vogliono già più bene che a me.'], margot: ['uova', 'Affondano tutte! Domani brioche.'], anselme: ['formaggio stagionato', 'Questo si mangia in silenzio, guardando le pale.'],
-  curato: ['pane scuro', 'Lo divido subito. Tu prendi il pezzo più grande.'], jeanne: ['ciotola', 'A Chartres ne avevo una uguale. Questa però non dondola.'], odette: ['cozze', 'Stasera zuppa. Per te, a metà prezzo. Quasi.'], basile: ['aringhe', 'Aringhe! Non dire a Gaspard che le ho finite prima di cuocerle.']
+  curato: ['pane scuro', 'Lo divido subito. Tu prendi il pezzo più grande.'], jeanne: ['ciotola', 'A Chartres ne avevo una uguale. Questa però non dondola.'], odette: ['cozze', 'Stasera zuppa. Per te, a metà prezzo. Quasi.'], toinette: ['latte fresco', 'Ancora tiepido! Con le mani sempre nell\'acqua fredda, questo vale oro.'], basile: ['aringhe', 'Aringhe! Non dire a Gaspard che le ho finite prima di cuocerle.']
 };
 const puoRegalare = id => !BANCHI[id] && st.cesto.length ? risposta('Ho un regalo per te', 'data-dono="1"', false) : '';
 function apriDono(id) {
