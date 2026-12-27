@@ -31,12 +31,12 @@ const COMPARSE = {
   punta(o, a, b, su) { const X = b.clone().sub(a).normalize(), Z = X.clone().cross(su).normalize(), Y = Z.clone().cross(X); this.M = this.M || new THREE.Matrix4(); this.M.makeBasis(X, Y, Z); o.quaternion.setFromRotationMatrix(this.M); o.position.copy(a); },
   suona: false,
   passo(dt) {
-    let nate = 0, musica1 = false; const m = modo !== 'titolo';
+    let nate = QUIETE.si ? 1 : 0, musica1 = false; const m = modo !== 'titolo';
     for (const e of this.lista) {
-      const r = stanzaIn(e.x, e.z), vis = !r || gruppoVisibile(r), si = m && e.quando(); let n = this.vive.get(e);
+      const r = e.x === e.qx && e.z === e.qz ? e.qr : (e.qx = e.x, e.qz = e.z, e.qr = stanzaIn(e.x, e.z)), vis = !r || gruppoVisibile(r), si = m && e.quando(); let n = this.vive.get(e);
       if (!si) { if (n && (!vis || dista(n) > 16 || e.subito)) this.togli(e); else if (n) this.anima(n, dt); continue; }
       if (!n) { if (!vis || nate++ > 0) continue; n = this.crea(e); this.vive.set(e, n); } else if (!vis) { n.g.visible = false; if ((n.via = (n.via || 0) + dt) > 20) this.togli(e); continue; }
-      n.via = 0; if (/viol|flauto|tiorba/.test(e.posa) && r === stanzaOra) musica1 = true; this.anima(n, dt);
+      n.via = 0; if (/viol|flauto|tiorba/.test(e.posa) && r === stanzaOra) musica1 = true; if (!QUIETE.ferma(e.x, e.z)) this.anima(n, dt);
     }
     if (musica1 !== this.suona) { this.suona = musica1; if (!ballo) SUONI.balla = musica1; } else if (musica1 && !ballo) SUONI.balla = true;
   },

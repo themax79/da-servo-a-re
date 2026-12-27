@@ -9,10 +9,10 @@ const G = { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }; // yaw: 0 = nord, PI/2 = ove
 
 // ---------------- Stato e salvataggi ----------------
 const CHIAVE = 'da-servo-a-re';
-const nuovoStato = nome => ({ v: 1, soglie: 2, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, soldi: 10, cesto: [], doni: {}, abito: 0, secondi: 0, opz: { musica: true, suoni: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
+const nuovoStato = nome => ({ v: 1, soglie: 2, mappa: 3, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, soldi: 10, cesto: [], doni: {}, abito: 0, secondi: 0, opz: { musica: true, volume: 10, suoni: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
 let st = nuovoStato();
 const valido = s => s && s.v === 1 && typeof s.punti === 'number' && Array.isArray(s.dettagli) && Array.isArray(s.segreti) && Array.isArray(s.stanze) && s.pos && typeof s.fatti === 'object';
-function normalizza(s) { const n = Object.assign(nuovoStato(), s); if (!s.soglie) { let g = 0; SOGLIE_PRIMA.forEach((v, i) => { if ((Number(s.punti) || 0) >= v) g = i; }); n.gradoMin = g; n.soglie = 2; } n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); if (typeof n.opz.suoni !== 'boolean') n.opz.suoni = !!n.opz.musica; n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti', 'soldi', 'abito'); n.abito = s.abito === undefined ? meritoDi(n.punti, n) : Math.max(0, Math.min(7, Math.round(n.abito))); n.soldi = Math.max(0, Math.round(n.soldi)); n.cesto = Array.isArray(n.cesto) ? n.cesto.filter(bancoCon).slice(0, CESTO_MAX) : []; if (!n.doni || typeof n.doni !== 'object' || Array.isArray(n.doni)) n.doni = {}; num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; for (const k in n.fatti) num(n.fatti, k);
+function normalizza(s) { const n = Object.assign(nuovoStato(), s); if (!s.soglie) { let g = 0; SOGLIE_PRIMA.forEach((v, i) => { if ((Number(s.punti) || 0) >= v) g = i; }); n.gradoMin = g; n.soglie = 2; } if (!s.mappa) { n.pos = { ...s.pos }; if (n.pos.x >= 92 && n.pos.z >= 14) n.pos.x = Number(n.pos.x) + 90; } if ((s.mappa || 0) < 3) { n.mappa = 3; n.pos = { ...n.pos }; if (n.pos.x >= 92 && n.pos.x <= 120 && Math.abs(n.pos.z) < 14) n.pos.x = Number(n.pos.x) + 27; /* la scuderia e' piu' in la' */ } /* il villaggio si e' allontanato: chi era li' ci resta */ n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); if (typeof n.opz.suoni !== 'boolean') n.opz.suoni = !!n.opz.musica; n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti', 'soldi', 'abito'); n.abito = s.abito === undefined ? meritoDi(n.punti, n) : Math.max(0, Math.min(7, Math.round(n.abito))); n.soldi = Math.max(0, Math.round(n.soldi)); n.cesto = Array.isArray(n.cesto) ? n.cesto.filter(bancoCon).slice(0, CESTO_MAX) : []; if (!n.doni || typeof n.doni !== 'object' || Array.isArray(n.doni)) n.doni = {}; num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; const vm = s.opz && s.opz.volume; n.opz.volume = Number.isFinite(vm) ? Math.max(0, Math.min(10, Math.round(vm))) : n.opz.musica ? 10 : 0; n.opz.musica = n.opz.volume > 0; for (const k in n.fatti) num(n.fatti, k);
   for (const [k, ok] of [['dettagli', DETTAGLI.map(d => d.id)], ['segreti', Object.keys(SEGRETI)], ['stanze', Object.keys(STANZE)]]) n[k] = [...new Set(n[k])].filter(v => ok.includes(v));
   for (const k of ['scelte', 'amici']) if (!n[k] || typeof n[k] !== 'object' || Array.isArray(n[k])) n[k] = {}; for (const k in n.amici) num(n.amici, k); for (const k in n.scelte) n.scelte[k] = String(n.scelte[k]);
   if (!n.esiti || typeof n.esiti !== 'object') n.esiti = {}; for (const k in n.esiti) { const e = n.esiti[k]; if (!e || typeof e !== 'object') delete n.esiti[k]; else num(e, 'persi', 'presi', 'ts'); } if (n.compito && !trovaCompito(n.compito.id)) n.compito = null; if (n.compito) { const c = n.compito, C = trovaCompito(c.id); num(c, 'passo', 'tempo', 'totale'); const p = C.passi[c.passo]; if (!p || !(c.totale > 0)) n.compito = null; else { if (!Array.isArray(c.usati)) c.usati = []; if (p.t === 'cerca') c.usati = c.usati.filter(i => i !== p.giusto); } } if (!(trovaCompito(n.finale) || {}).finale) n.finale = null; if (n.compito && !(n.compito.tempo > 0) && !n.esiti[n.compito.id]) n.compito.tempo = n.compito.totale; if (!puoStare(n.pos.x, n.pos.z, 0.34, n.segreti)) n.pos = nuovoStato().pos; return n; }
@@ -29,7 +29,7 @@ function controllaAltrove() {
   const t = crudo(); if (modo === 'titolo' || !t || t === mia || !buono(t)) return false; if (!altrove || modo === 'gioco') mostraAltrove(); return true;
 }
 function mostraAltrove() {
-  altrove = true; if (ballo) chiudiBallo(); if (musica) chiudiMusica(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true);
+  altrove = true; STRIGLIA.via(); if (ballo) chiudiBallo(); if (musica) chiudiMusica(); pannello('<h2>Partita aperta altrove</h2><p>Hai giocato con questa partita in un\'altra finestra. Per non perdere i progressi più nuovi, riprendi da quelli.</p><div class="opz"><button class="forte" data-ok="1">Riprendi i progressi più nuovi</button></div>', b => { if (!b.dataset.ok) return; altrove = false; mia = crudo(); st = leggi() || st; inizia(false); }, true);
 }
 function mettiDaParte() { const t = crudo(); mia = t; if (buono(t) && JSON.parse(t).punti > 0) try { localStorage.setItem(CHIAVE + '-prima', t); } catch (e) { /* spazio finito */ } } // la partita vecchia resta recuperabile
 function salva() {
@@ -244,13 +244,35 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.3';
-let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
-if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); // subito: puo' arrivare durante il caricamento
-function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
+const VERSIONE_GIOCO = '1.10.4';
+// Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
+const AGG = {
+  installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
+  nuova: '', rimandata: '', parte: false, attivo: 'serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova'),
+  chiedi(cosa) { return new Promise(ok => { const w = navigator.serviceWorker.controller; if (!w) return ok(null); const c = new MessageChannel(), t = setTimeout(() => ok(null), 8000); c.port1.onmessage = e => { clearTimeout(t); ok(e.data); }; w.postMessage(cosa, [c.port2]); }); },
+  async guarda() { // c'e' una versione scaricata e non ancora usata?
+    const r = await this.chiedi('stato'); this.nuova = r && r.nuova !== r.usata ? r.nuova : ''; mostraVersione(''); if (!this.nuova || this.parte || modo !== 'titolo') return;
+    if (this.installato) { if (this.rimandata !== this.nuova) this.domanda(); } else if (!$('nome').value.trim()) this.usa(); // chi sta scrivendo il nome non lo perde
+  },
+  async cerca() { if (!this.attivo) return; try { const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); await this.guarda(); await r.update(); } catch (e) { console.warn('Aggiornamenti non controllati', e); } },
+  domanda() { $('aggTesto').textContent = `È pronta la versione ${this.nuova}. Tu hai la ${VERSIONE_GIOCO}. Vuoi aggiornare adesso? I tuoi progressi restano.`; $('agg').hidden = false; $('aggSi').focus(); },
+  async usa() {
+    if (this.parte) return; this.parte = true; $('aggTesto').textContent = 'Aggiorno il gioco. Ci vuole un momento.'; $('aggTasti').hidden = true; $('agg').hidden = false; if (modo !== 'titolo') salva();
+    const r = await this.chiedi('usa'); if (r && r.usata === r.nuova) return location.reload();
+    this.parte = false; this.rimandata = this.nuova; $('aggTasti').hidden = false; $('agg').hidden = true; // non riuscito: si gioca con questa e si riprova al prossimo ingresso
+  },
+  dopo() { this.rimandata = this.nuova; $('agg').hidden = true; }
+};
+function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${AGG.nuova ? `È pronta la ${esc(AGG.nuova)}.` : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !AGG.nuova; }
 async function controllaVersione() {
-  if (nuovaPronta) return mostraVersione(''); mostraVersione('Controllo se ce n\'è una più nuova.');
+  if (AGG.nuova) return mostraVersione(''); mostraVersione('Controllo se ce n\'è una più nuova.');
   try { const r = await navigator.serviceWorker.getRegistration(); if (!r) return mostraVersione(''); await r.update(); mostraVersione(r.installing || r.waiting ? 'Sto scaricando quella più nuova.' : 'È la più recente.'); } catch (e) { mostraVersione('Serve internet per sapere se è la più recente.'); }
+}
+if (AGG.attivo) {
+  $('aggSi').onclick = () => AGG.usa(); $('aggNo').onclick = () => AGG.dopo();
+  navigator.serviceWorker.addEventListener('controllerchange', () => AGG.guarda()); // finito di scaricare
+  if (navigator.serviceWorker.controller) setTimeout(() => AGG.cerca(), 0); // chi ha gia' giocato: si controlla subito, mentre il gioco si prepara
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && modo === 'titolo') AGG.cerca(); });
 }
 const ICONE = Object.fromEntries(Object.entries({
   grafica: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16.500 9v.1',
@@ -262,29 +284,38 @@ const ICONE = Object.fromEntries(Object.entries({
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 function tornaCasa() { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
 function troppoLento() { impostaGrafica(false); avviso('Il gioco rallentava: ho messo la grafica leggera. Puoi cambiarla dal menu.'); }
+// il volume della musica: dieci tacche da toccare o da scorrere col dito, piu' i tasti meno e piu'; nel visore si punta e si preme. Zero = spenta
+const VOLUME = {
+  riga() { const v = st.opz.volume; return `<div id="volume" role="group" aria-label="Volume della musica"><span id="musNome">${this.testo()}</span><button data-vol="-" aria-label="Abbassa la musica"${v ? '' : ' disabled'}>−</button><span id="musBarre">${Array.from({ length: 10 }, (_, i) => `<button data-vol="${i + 1}" tabindex="-1" aria-label="Musica a ${i + 1} su 10"${i < v ? ' class="piena"' : ''}><i></i></button>`).join('')}</span><button data-vol="+" aria-label="Alza la musica"${v < 10 ? '' : ' disabled'}>+</button></div>`; },
+  testo() { const v = st.opz.volume; return `${v ? ICONE.musica : ICONE.senzaMusica}Musica: <b>${v || 'spenta'}</b>`; },
+  metti(v) { v = Math.max(0, Math.min(10, v)); const o = st.opz; if (v === o.volume) return; o.volume = v; o.musica = v > 0; SUONI.imposta(o.musica, o.suoni, forzaMusica(v)); const e = $('volume'); if (e) { $('musNome').innerHTML = this.testo(); [...$('musBarre').children].forEach((b, i) => b.classList.toggle('piena', i < v)); e.querySelector('[data-vol="-"]').disabled = !v; e.querySelector('[data-vol="+"]').disabled = v === 10; } clearTimeout(this.t); this.t = setTimeout(salva, 400); },
+  tocca(b) { const q = b.dataset.vol, v = st.opz.volume; this.metti(q === '-' ? v - 1 : q === '+' ? v + 1 : +q); },
+  scorri() { const e = $('musBarre'); if (!e) return; const qui = x => { const r = e.getBoundingClientRect(); this.metti(Math.ceil((x - r.left) / r.width * 10)); }; e.onpointerdown = p => { if (!p.isTrusted) return; e.setPointerCapture(p.pointerId); qui(p.clientX); }; e.onpointermove = p => { if (e.hasPointerCapture(p.pointerId)) qui(p.clientX); }; }
+};
+const forzaMusica = v => (v / 10) ** 1.6; // l'orecchio sente cosi' tacche tutte uguali
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
-  <button data-m="musica">${st.opz.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${st.opz.musica ? 'accesa' : 'spenta'}</button><button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
+  ${VOLUME.riga()}<button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}${VR.supportata ? `<button data-m="vr">${ICONE.vr}Entra in VR</button>` : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
-    const m = b.dataset.m;
-    if (m === 'musica' || m === 'suoni') { st.opz[m] = !st.opz[m]; SUONI.imposta(st.opz.musica, st.opz.suoni); if (m === 'suoni') SUONI.effetto('prendi'); salva(); apriMenu(); }
+    const m = b.dataset.m; if (b.dataset.vol) VOLUME.tocca(b);
+    if (m === 'suoni') { st.opz.suoni = !st.opz.suoni; SUONI.imposta(st.opz.musica, st.opz.suoni); SUONI.effetto('prendi'); salva(); apriMenu(); }
     if (m === 'voci') { st.opz.voci = !VOCI.accese(); VOCI.scarica(); salva(); apriMenu(); }
     if (m === 'grafica') { impostaGrafica(!GRAFICA.bella); media = 16; contaF = 0; apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
-    if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') { salva(); location.reload(); }
+    if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') AGG.usa();
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
     if (m === 'casa') tornaCasa();
     if (m === 'nuova') pannello(`<h2>Ricominciare da capo?</h2><p>Perdi ${st.punti} punti, il grado di ${GRADI[gradoDi(st.punti)][0]} e tutte le scoperte. Non si può annullare.</p><div class="opz"><button data-si="1" style="background:var(--rosso)">Cancella e ricomincia</button>${CHIUDI}</div>`, q => q.dataset.si && (mettiDaParte(), st = Object.assign(nuovoStato(st.nome), { opz: st.opz }), inizia(true)));
   });
-  controllaVersione();
+  VOLUME.scorri(); controllaVersione();
 }
 // Salva, ferma tutto e chiude. Se il telefono non lascia chiudere l'app da qui, resta la schermata iniziale e basta un Indietro.
 function lasciaGioco() {
-  salva(); if (altrove) return; chiudi(); ferma(); modo = 'titolo'; faro.visible = false; $('hud').hidden = true; $('titolo').hidden = false; if (SUONI.ctx) SUONI.ctx.suspend();
+  salva(); if (altrove) return; chiudi(); ferma(); modo = 'titolo'; faro.visible = false; $('hud').hidden = true; $('titolo').hidden = false; AGG.cerca(); if (SUONI.ctx) SUONI.ctx.suspend();
   schermataIniziale(st); $('salvata').textContent = `${erroreSalva ? 'Attenzione: il telefono non ha salvato gli ultimi progressi.' : 'Partita salvata.'} Per chiudere il gioco, torna indietro con il tasto o il gesto del telefono.`; $('salvata').hidden = false; window.close(); setTimeout(() => { if (modo === 'titolo') history.back(); }, 300);
 }
 function aiuto() {
-  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
+  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Cavallo e carrozza</b>Da Valletto puoi montare a cavallo ai pali, davanti alla scuderia, in piazza, al villaggio e al mulino. Da Cavaliere una carrozza ti porta dove vuoi.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
   salva(); if (altrove) return;
@@ -298,21 +329,43 @@ function apriCopia() {
   });
   $('fileCopia').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 2e6) throw new Error('file troppo grande'); const q = decodifica(await f.text()); impostaCuore(st.cuore); salva(); if (altrove) return; chiedi(q); } catch (x) { impostaCuore(st.cuore); if ($('esito')) $('esito').textContent = 'Questo file non contiene i progressi del gioco. Scegli quello che inizia con "da-servo-a-re".'; } };
 }
-function apriMappa() {
-  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina per spostarti. '}Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm" width="2130" height="1030" style="width:2130px;height:1030px;display:block"></canvas></div>${CHIUDI}`);
-  const g = $('cm').getContext('2d'), k = 7, X = x => (x + 132) * k, Z = z => (z + 64) * k;
+// La mappa si ridisegna a ogni ingrandimento, cosi' resta nitida. s: punti dello schermo per metro; x, z: il punto al centro.
+const MAPPA = { s: 0, x: 0, z: 0, MAX: 30, dita: new Map(), chiesto: 0, LUOGO: [-132, -64, 254, 84] };
+MAPPA.misura = function () { const c = $('cm'); if (VR.attiva) { this.w = 1128; this.h = 520; } else { const b = $('mappa'); this.w = b.clientWidth; this.h = b.clientHeight; } const d = VR.attiva ? 1 : Math.min(2, devicePixelRatio || 1); c.width = Math.round(this.w * d); c.height = Math.round(this.h * d); c.style.width = this.w + 'px'; c.style.height = this.h + 'px'; this.d = d; const [x0, z0, x1, z1] = this.LUOGO; this.min = Math.min(this.w / (x1 - x0), this.h / (z1 - z0)); };
+MAPPA.dentro = function () { this.s = Math.max(this.min, Math.min(this.MAX, this.s)); const [x0, z0, x1, z1] = this.LUOGO, f = (v, a, b, l) => (b - a <= l ? (a + b) / 2 : Math.max(a + l / 2, Math.min(b - l / 2, v))); this.x = f(this.x, x0, x1, this.w / this.s); this.z = f(this.z, z0, z1, this.h / this.s); };
+MAPPA.zoom = function (q, px = this.w / 2, py = this.h / 2) { // il punto sotto le dita resta dov'e'
+  const x = this.x + (px - this.w / 2) / this.s, z = this.z + (py - this.h / 2) / this.s; this.s = Math.max(this.min, Math.min(this.MAX, this.s * q)); this.x = x - (px - this.w / 2) / this.s; this.z = z - (py - this.h / 2) / this.s; this.presto(); };
+MAPPA.presto = function () { this.dentro(); if (VR.attiva) return this.disegna(); if (!this.chiesto) this.chiesto = requestAnimationFrame(() => { this.chiesto = 0; if ($('cm')) this.disegna(); }); };
+MAPPA.disegna = function () {
+  const g = $('cm').getContext('2d'), k = this.s, X = x => (x - this.x) * k + this.w / 2, Z = z => (z - this.z) * k + this.h / 2, segno = Math.max(0.75, Math.min(1.25, k / 7)); g.setTransform(this.d, 0, 0, this.d, 0, 0);
   const col = r => (r.id === 'giardino' || r.id === 'gN' || r.id === 'gS' ? '#2f6b45' : r.fuori ? '#8c8266' : r.segreta ? '#7a2f63' : ['scuderia', 'cucina', 'forno', 'dispensa', 'servitu', 'lavanderia', 'mulino', 'locanda', 'prigione', 'chiesa'].includes(r.id) ? '#8a5a34' : r.ospiti ? '#2f6f8f' : '#33509f');
-  g.fillStyle = '#0d1840'; g.fillRect(0, 0, 2130, 1030);
-  for (const id of Object.keys(STANZE).sort((a, b) => !!STANZE[b].fuori - !!STANZE[a].fuori)) { const r = STANZE[id]; if (r.segreta && !st.segreti.includes(id)) continue; g.fillStyle = col(r); g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); if (!r.fuori) { g.strokeStyle = '#fdfbf4'; g.lineWidth = 2; g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k); } }
-  for (const p of PORTE) { if (p.aperto || (p.seg && !st.segreti.includes(p.seg))) continue; g.fillStyle = p.seg ? '#ff9ad8' : '#f0c65c'; const w = p.w * k; p.asse === 'x' ? g.fillRect(X(p.x) - 3, Z(p.z) - w / 2, 6, w) : g.fillRect(X(p.x) - w / 2, Z(p.z) - 3, w, 6); }
+  g.fillStyle = '#0d1840'; g.fillRect(0, 0, this.w, this.h); g.strokeStyle = '#5f5b50'; g.lineWidth = 8 * k; for (const q of PIAZZA.RAMI) { const a = PIAZZA.punto(q, -6, 0), b = PIAZZA.punto(q, PIAZZA.LUNGO, 0); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); } // i due viali obliqui: si vedono, non ci si cammina
+  for (const id of Object.keys(STANZE).sort((a, b) => !!STANZE[b].fuori - !!STANZE[a].fuori)) { const r = STANZE[id]; if (r.segreta && !st.segreti.includes(id)) continue; const q = [X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k]; g.fillStyle = col(r); g.fillRect(...q); if (!r.fuori) { g.strokeStyle = '#fdfbf4'; g.lineWidth = Math.min(2, k * 0.3); g.strokeRect(...q); } }
+  for (const p of PORTE) { if (p.aperto || (p.seg && !st.segreti.includes(p.seg))) continue; g.fillStyle = p.seg ? '#ff9ad8' : '#f0c65c'; const w = p.w * k, t = Math.max(2, Math.min(8, k * 0.85)); p.asse === 'x' ? g.fillRect(X(p.x) - t / 2, Z(p.z) - w / 2, t, w) : g.fillRect(X(p.x) - w / 2, Z(p.z) - t / 2, w, t); }
   g.fillStyle = '#6fc0dc'; for (const [x, r] of [[-60, 8], [-117, 9]]) { g.beginPath(); g.arc(X(x), Z(0), r * k, 0, 7); g.fill(); }
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const id in STANZE) { const r = STANZE[id]; if (r.segreta || r.balcone) continue; const larg = (r.x1 - r.x0) * k, cx = X((r.x0 + r.x1) / 2), nome = r.nome.split(',')[0]; g.font = `800 ${r.fuori ? 17 : 13}px Alegreya, sans-serif`; let cy = Z((r.z0 + r.z1) / 2); if (id === 'giardino') cy = Z(30); const righe = ['']; for (const w of nome.split(' ')) { const q = righe[righe.length - 1]; if (g.measureText(q + ' ' + w).width > larg - 6 && q) righe.push(w); else righe[righe.length - 1] = (q + ' ' + w).trim(); } righe.forEach((t, i) => g.fillText(t, cx, cy + (i - (righe.length - 1) / 2) * 15)); }
-  const off = st.compito ? {} : offerte(); for (const id in off) { const p = PERSONE[id]; g.fillStyle = '#f0c65c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 11, 0, 7); g.fill(); g.fillStyle = '#22180a'; g.font = '800 17px Alegreya, sans-serif'; g.fillText('!', X(p.x), Z(p.z) + 1); }
-  const m = meta(); if (m) { g.strokeStyle = '#ff5562'; g.lineWidth = 5; const r = percorso(G.x, G.z, m.x, m.z, new Set(st.segreti)); if (r) { g.beginPath(); g.moveTo(X(G.x), Z(G.z)); for (const q of r.punti) g.lineTo(X(q.x), Z(q.z)); g.stroke(); } g.fillStyle = '#ff5562'; g.beginPath(); g.arc(X(m.x), Z(m.z), 9, 0, 7); g.fill(); }
-  for (const [o, k] of [...ronda.map(q => [q, '#6fa8ff']), ...(ladroVivo() ? [[ladro, '#000']] : [])]) { g.fillStyle = k; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(o.x), Z(o.z), 7, 0, 7); g.fill(); g.stroke(); }
-  g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.fillStyle = '#fff'; g.strokeStyle = '#14235a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
-  const b = $('mappa'); b.scrollLeft = X(G.x) - b.clientWidth / 2; b.scrollTop = Z(G.z) - b.clientHeight / 2;
+  for (const id in STANZE) { const r = STANZE[id]; if (r.segreta || r.balcone || id === 'piazza') continue; /* il nome sta nella parte larga, 'armi' */ const larg = (r.x1 - r.x0) * k, alta = (r.z1 - r.z0) * k, nome = r.nome.split(',')[0], cx = X((r.x0 + r.x1) / 2), cy = Z(id === 'giardino' ? 30 : (r.z0 + r.z1) / 2), px = Math.max(12, Math.min(18, k * (r.fuori ? 2.4 : 1.9))); g.font = `800 ${px}px Alegreya, sans-serif`;
+    const righe = ['']; for (const w of nome.split(' ')) { const q = righe[righe.length - 1]; if (g.measureText(q + ' ' + w).width > larg - 6 && q) righe.push(w); else righe[righe.length - 1] = (q + ' ' + w).trim(); }
+    if (righe.length * px * 1.12 > alta - 2 || righe.some(t => g.measureText(t).width > larg)) continue; righe.forEach((t, i) => g.fillText(t, cx, cy + (i - (righe.length - 1) / 2) * px * 1.12)); } // il nome compare quando ci sta: ingrandendo si leggono tutti
+  const off = st.compito ? {} : offerte(); for (const id in off) { const p = PERSONE[id]; g.fillStyle = '#f0c65c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 11 * segno, 0, 7); g.fill(); g.fillStyle = '#22180a'; g.font = `800 ${17 * segno}px Alegreya, sans-serif`; g.fillText('!', X(p.x), Z(p.z) + 1); }
+  if (this.meta) { const m = this.meta, r = this.via; g.strokeStyle = '#ff5562'; g.lineWidth = 5 * segno; if (r) { g.beginPath(); g.moveTo(X(G.x), Z(G.z)); for (const q of r.punti) g.lineTo(X(q.x), Z(q.z)); g.stroke(); } g.fillStyle = '#ff5562'; g.beginPath(); g.arc(X(m.x), Z(m.z), 9 * segno, 0, 7); g.fill(); }
+  for (const [o, c] of [...ronda.map(q => [q, '#6fa8ff']), ...(ladroVivo() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
+  PALI.segni(g, X, Z, segno);
+  g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.scale(segno, segno); g.fillStyle = '#fff'; g.strokeStyle = '#14235a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
+};
+MAPPA.comandi = function () { // un dito sposta, due dita ingrandiscono e rimpiccioliscono
+  const c = $('cm'), D = this.dita, qui = e => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.x, y: e.clientY - b.y }; }; D.clear();
+  c.addEventListener('pointerdown', e => { if (D.size > 1) return; D.set(e.pointerId, qui(e)); try { c.setPointerCapture(e.pointerId); } catch (x) { /* dito gia' alzato */ } });
+  c.addEventListener('pointermove', e => {
+    if (!D.has(e.pointerId)) return; const p = [...D.values()], m0 = { x: (p[0].x + p[p.length - 1].x) / 2, y: (p[0].y + p[p.length - 1].y) / 2 }, d0 = p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; D.set(e.pointerId, qui(e));
+    const q = [...D.values()], m1 = { x: (q[0].x + q[q.length - 1].x) / 2, y: (q[0].y + q[q.length - 1].y) / 2 }; this.x -= (m1.x - m0.x) / this.s; this.z -= (m1.y - m0.y) / this.s; if (d0 > 8) this.zoom(Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y) / d0, m1.x, m1.y); else this.presto();
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(k, e => D.delete(e.pointerId));
+  c.addEventListener('wheel', e => { e.preventDefault(); const p = qui(e); this.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), p.x, p.y); }, { passive: false });
+};
+function apriMappa() {
+  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina per spostarti, allarga con due dita per ingrandire. '}Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm"></canvas><div id="mTasti"><button data-z="1" aria-label="Ingrandisci">+</button><button data-z="-1" aria-label="Rimpicciolisci">−</button></div></div>${CHIUDI}`, b => { if (!b.dataset.z) return; if (VR.attiva) { MAPPA.x = G.x; MAPPA.z = G.z; } MAPPA.zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5); });
+  MAPPA.misura(); if (!MAPPA.s) MAPPA.s = VR.attiva ? MAPPA.min : 7; MAPPA.x = G.x; MAPPA.z = G.z; MAPPA.meta = meta(); MAPPA.via = MAPPA.meta && percorso(G.x, G.z, MAPPA.meta.x, MAPPA.meta.z, new Set(st.segreti)); MAPPA.dentro(); MAPPA.disegna(); if (!VR.attiva) MAPPA.comandi();
 }
 
 // ---------------- Movimento e collisioni ----------------
@@ -332,6 +385,7 @@ function puoStare(x, z, r = 0.34, noti = st.segreti) {
 const dista = o => Math.hypot(o.x - G.x, o.z - G.z);
 const leva = { id: null, x: 0, y: 0 }, tasti = {}; let sguardo = null, passoSuono = 0;
 function sposta(dx, dz) {
+  if ((dx || dz) && !puoStare(G.x, G.z)) { let m = null; for (let r = 0.06; r < 2.4 && !m; r += 0.06) for (let i = 0; i < 16; i++) { const x = G.x + Math.sin(i * Math.PI / 8) * r, z = G.z + Math.cos(i * Math.PI / 8) * r; if (puoStare(x, z)) { m = [x, z]; break; } } if (m) [G.x, G.z] = m; } // finito dentro qualcosa (un'anta, una carrozza che si ferma)? Si esce dal lato piu' vicino
   // passi brevi, un asse alla volta: si scivola lungo i muri
   const k = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.12);
   for (let i = 0; i < k; i++) { if (puoStare(G.x + dx / k, G.z) && permesso(dx / k, 0)) G.x += dx / k; if (puoStare(G.x, G.z + dz / k) && permesso(0, dz / k)) G.z += dz / k; }
@@ -351,6 +405,7 @@ function permesso(dx, dz) {
 function muovi(dt) {
   let mx = leva.x, my = leva.y; // my positivo = avanti
   if (tasti.KeyW || tasti.ArrowUp) my += 1; if (tasti.KeyS || tasti.ArrowDown) my -= 1; if (tasti.KeyA) mx -= 1; if (tasti.KeyD) mx += 1; if (tasti.ArrowLeft) G.yaw += 2 * dt; if (tasti.ArrowRight) G.yaw -= 2 * dt;
+  if (CARROZZA.dentro) return 0; if (SELLA.su) { const t = tasti.KeyW || tasti.ArrowUp; SELLA.guida(dt, Math.max(-1, Math.min(1, mx)), Math.max(-1, Math.min(1, my)) * (t && !tasti.ShiftLeft && !tasti.ShiftRight ? 0.7 : 1), !!t && !!(tasti.ShiftLeft || tasti.ShiftRight)); return 0; }
   const n = Math.hypot(mx, my); if (n < 0.08) return 0; if (n > 1) { mx /= n; my /= n; }
   const s = Math.sin(G.yaw), c = Math.cos(G.yaw), v = VEL * dt; const dx = (-s * my + c * mx) * v, dz = (-c * my - s * mx) * v;
   sposta(dx, dz);
@@ -360,6 +415,7 @@ function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementCh
 
 // ---------------- Azioni possibili qui e ora ----------------
 function azioni() {
+  if (CARROZZA.dentro) return CARROZZA.azioniDentro(); if (SELLA.su) return SELLA.azioniSu();
   const out = [], p = passoOra(), sx = -Math.sin(G.yaw), sz = -Math.cos(G.yaw);
   const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, v: d - dir * 1.5 - peso }); };
   if (p) {
@@ -372,7 +428,7 @@ function azioni() {
   if (!VR.attiva) passanti.forEach((q, i) => { const a = PASSANTI[i].asp; const f = follaDi(a); if (stanzaIn(q.x, q.z) === stanzaOra) agg(q, 3, { dama: 'Parla con una dama di corte', signore: 'Parla con un cortigiano', paesana: 'Parla con una donna del villaggio', paesano: 'Parla con un uomo del villaggio' }[f], () => chiacchiera(q, f), -0.4); });
   for (const q of PORTE) if (q.seg && !st.segreti.includes(q.seg) && (STANZE[q.a] === stanzaOra || STANZE[q.b] === stanzaOra)) agg(q, 2.4, q.specchio ? 'Esamina lo specchio' : 'Esamina la parete', () => scopri(q.seg), 0.4);
   for (const d of DETTAGLI) if (stessoSpazio(d)) agg(d, d.r || 5.5, 'Osserva: ' + d.nome + (d.video ? VIDEO : ''), () => apriDettaglio(d), (st.dettagli.includes(d.id) ? -3 : 0) + (d.r ? d.r - 5.5 : 0));
-  azioniSpesa(out, p, agg); azioniCorte(out, p, agg); FALCONIERE.azioni(out); PASTO.azioni(out); EVO.azioni(out); return out.sort((a, b) => a.v - b.v);
+  azioniSpesa(out, p, agg); azioniCorte(out, p, agg); FALCONIERE.azioni(out); PASTO.azioni(out); SELLA.azioni(out); CARROZZA.azioni(out); EVO.azioni(out); return out.sort((a, b) => a.v - b.v);
 }
 function stessoSpazio(o) { const r = stanzaIn(o.x, o.z); return r && stanzaOra && (r === stanzaOra || (r.fuori && chiaveGruppo(r.id) === chiaveGruppo(stanzaOra.id))); }
 function scopri(id) { if (st.segreti.includes(id)) return; st.segreti.push(id); SUONI.effetto('segreto'); banner(SEGRETI[id][0]); punti(30, 'Passaggio segreto scoperto'); }
@@ -426,31 +482,40 @@ function orologio(dt) {
 
 // ---------------- Scena ----------------
 function posa(o, dt, cammina) {
-  const r = stanzaIn(o.x, o.z); o.t = (o.t || Math.random() * 6) + dt * (cammina ? 9 : 1.6);
-  o.g.position.set(o.x, (r ? altezza(r, o.x, o.z) : 0) + 0, o.z);
-  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5); o.g.visible = !r || gruppoVisibile(r); animaFigura(o.g, dt); void cammina;
+  if (o.x !== o.qx || o.z !== o.qz) { o.qx = o.x; o.qz = o.z; o.qr = stanzaIn(o.x, o.z); o.qy = o.qr ? altezza(o.qr, o.x, o.z) : 0; } const r = o.qr; o.t = // chi sta fermo resta nella sua stanza: si ricalcola solo se si muove
+    (o.t || Math.random() * 6) + dt * (cammina ? 9 : 1.6);
+  o.g.position.set(o.x, o.qy, o.z);
+  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5); o.g.visible = !r || gruppoVisibile(r); animaFigura(o.g, dt, o.chino || 0); void cammina;
 }
 const gruppoVisibile = r => { const g = GRUPPI[chiaveGruppo(r.id)]; return g && g.visible; };
+// QUIETE: durante un'animazione da vicino (carezza, pasto, strumento) il gioco lavora solo per quella. Si fermano i lavori preparati in anticipo e tutto cio' che non e' nello sguardo;
+// chi si vede continua a muoversi, altrimenti sembrerebbe una statua. Per un'animazione nuova basta aggiungere qui il suo motivo.
+const QUIETE = {
+  si: false, x: 0, z: 0, motivi: [() => EVO.coccole() || (EVO.E.stato === 'vieni' && EVO.E.coccola), () => PASTO.attivo, () => modo === 'musica', () => STRIGLIA.attiva],
+  passo() { this.si = (modo === 'gioco' || modo === 'musica' || modo === 'striglia') && this.motivi.some(f => f()) && !affanno() && !ladroVivo(); this.x = -Math.sin(G.yaw); this.z = -Math.cos(G.yaw); if (VR.attiva) { const v = VR.attiva.sguardo || 0, a = VR.corredo.carro.rotation.y + v; this.x = -Math.sin(a); this.z = -Math.cos(a); } },
+  ferma(x, z) { if (!this.si) return false; const dx = x - G.x, dz = z - G.z, d = Math.hypot(dx, dz); return d > 3 && (dx * this.x + dz * this.z) / d < 0.1; } // fuori dallo sguardo
+};
 function muoviGente(dt) {
-  figureNuove = 0; passoBella(); COMPARSE.passo(dt); if (PRIGIONE.chiusa() && !(G.z > 65.6 && G.x > 121.5 && G.x < 136.5)) [G.x, G.z] = PRIGIONE.dentro; // chi riapre la partita da un altro posto
-  for (const id in GENTE) { const n = GENTE[id], d = dista(n); n.siede = SERVITU.posto(id, n); n.ry = n.siede ? n.siede.ry : d < 4.5 ? Math.atan2(G.x - n.x, G.z - n.z) : n.dati.ry; posa(n, dt, false); SERVITU.anima(id, n); if (n.punto.visible) n.punto.position.y = 2.35 + Math.sin(tempoTot * 3) * 0.06; }
-  for (const p of passanti) {
+  QUIETE.passo();
+  figureNuove = 0; passoBella(); COMPARSE.passo(dt); if (PRIGIONE.chiusa() && !(G.z > 65.6 && G.x > 211.5 && G.x < 226.5)) [G.x, G.z] = PRIGIONE.dentro; // chi riapre la partita da un altro posto
+  for (const id in GENTE) { const n = GENTE[id], d = dista(n); if (QUIETE.ferma(n.x, n.z)) continue; n.siede = SERVITU.posto(id, n); n.ry = n.siede ? n.siede.ry : d < 4.5 ? Math.atan2(G.x - n.x, G.z - n.z) : n.dati.ry; posa(n, dt, false); SERVITU.anima(id, n); if (n.punto.visible) n.punto.position.y = 2.35 + Math.sin(tempoTot * 3) * 0.06; }
+  for (const p of passanti) { if (QUIETE.ferma(p.x, p.z)) continue;
     if (ballo && stanzaIn(p.x, p.z) === STANZE.galleria) { p.g.visible = false; continue; }
-    const vicino = dista(p) < (VR.con === p ? 6 : 1.7); let va = false; if (vicino || (dialogo && dialogo.o === p)) p.ry = Math.atan2(G.x - p.x, G.z - p.z); else if ((p.pausa -= dt) <= 0) { va = passoVerso(p, 1.05, dt); if (!va) { p.verso = !p.verso; mandaA(p, ...(p.verso ? p.b : p.a)); p.pausa = 0.8; } }
-    posa(p, dt, va);
+    if (p.g.visible && dista(p) > 62 || (p.qr && !gruppoVisibile(p.qr))) { if (p.con) PASSEGGIO.lascia(p); posa(p, dt, false); continue; } // lontano o in una stanza chiusa: aspetta li'
+    posa(p, dt, PASSEGGIO.passo(p, dt));
   }
 }
 const CON_VISTA = new Set(Object.keys(FINESTRE));
 function porteEVista(dt) {
   for (const p of PORTE) {
-    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = noto && qui && (d < (EVO.trattiene(p) || 2.6 + p.w / 2) || (!p.seg && girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8)));
+    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = CARROZZA.apre(p) || noto && qui && (d < (EVO.trattiene(p) || 2.6 + p.w / 2) || (!p.seg && girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8)));
     if (ap && p.apertura === 0) { const v = p.asse === 'x' ? Math.sign(G.x - p.x) : Math.sign(p.z - G.z); p.verso = (p.asse === 'x' ? -v : v) >= 0 ? -1 : 1; if (p.asse === 'x') p.verso = G.x < p.x ? 1 : -1; else p.verso = G.z < p.z ? 1 : -1; SUONI.effetto('porta'); }
     const t = ap ? 1 : 0; if (p.apertura !== t) muoviPorta(p, Math.abs(p.apertura - t) < dt * 2.6 ? t : p.apertura + Math.sign(t - p.apertura) * dt * 2.6);
   }
   const vis = new Set(); if (!stanzaOra) return; const coda = [[stanzaOra.id, 0]]; vis.add(chiaveGruppo(stanzaOra.id));
   while (coda.length) { const [id, k] = coda.shift(); if (CON_VISTA.has(id)) { vis.add(FINESTRE[id].e ? 'corti' : 'giardini'); if (FINESTRE[id].e) vis.add('balcone'); } if (id === 'balcone') vis.add('corti'); if (k > 3) continue; for (const p of STANZE[id].porte) if (p.apertura > 0) { const o = altraStanza(p, id); if (!vis.has(chiaveGruppo(o)) || (STANZE[o].fuori && k === 0)) { vis.add(chiaveGruppo(o)); coda.push([o, k + 1]); } } if (STANZE[id].fuori && k === 0) for (const r of ESTERNE) if (chiaveGruppo(r.id) === chiaveGruppo(id)) for (const p of r.porte) if (p.apertura > 0) vis.add(chiaveGruppo(altraStanza(p, r.id))); }
   for (const k in GRUPPI) GRUPPI[k].matrixWorldAutoUpdate = GRUPPI[k].visible = vis.has(k); // le stanze nascoste non si ricalcolano
-  BALCONE.passo(); for (const p of PORTE) if (p.gruppo) p.gruppo.matrixWorldAutoUpdate = p.gruppo.visible = vis.has(chiaveGruppo(p.a)) || vis.has(chiaveGruppo(p.b));
+  PIAZZA.passo(vis); BALCONE.passo(); for (const p of PORTE) if (p.gruppo) p.gruppo.matrixWorldAutoUpdate = p.gruppo.visible = (vis.has(chiaveGruppo(p.a)) || vis.has(chiaveGruppo(p.b))) && !(p.seg === 'pG' && stanzaOra.id === 'viale'); // dalla strada la porta segreta non si vede
 }
 let ESTERNE = [], tempoTot = 0;
 function luci(dt) {
@@ -462,10 +527,10 @@ function luci(dt) {
 function acque() { FONTANE.passo(getti); if (GRUPPI.giardini.visible) { TRAMA.acqua.offset.x = tempoTot * 0.02 % 1; TRAMA.acqua.offset.y = Math.sin(tempoTot * 0.4) * 0.03; } }
 function creaGetti() { getti = FONTANE.crea(); scena.add(getti); }
 function aggiornaStelle() { for (const d of DETTAGLI) { const s = stelle[d.id], visto = st.dettagli.includes(d.id); s.material = d.video ? (visto ? MAT.stellaVideoVista : MAT.stellaVideo) : visto ? MAT.stellaVista : MAT.stella; } }
-const CATEGORIE = [[/pane|brioche/, 'pane'], [/fagiano|zuppa|torta/, 'vassoio'], [/vino|aceto|olio/, 'bottiglia'], [/candele/, 'candele'], [/fieno|avena|paglia/, 'fieno'], [/secchio/, 'secchio'], [/legna|carbone/, 'legna'], [/farina|crusca|gesso/, 'sacco'], [/arance|limoni|fichi/, 'frutta'], [/gelsomini|tuberose|tulipani/, 'fiori'], [/lettera|mappa|ventaglio|biglietto/, 'lettera'], [/mantello|parrucca|abito|livrea|lenzuola|coperte|tovaglie|grembiule/, 'stoffa'], [/timo|salvia|prezzemolo/, 'fiori'], [/sapone|sacchetto|cenere|amido|lievito|sidro|birra/, 'secchio'], [/formaggio|uova|miele|cesto/, 'frutta'], [/violino|flauto|tiorba/, 'violino']];
+const CATEGORIE = [[/pane|brioche/, 'pane'], [/fagiano|zuppa|torta/, 'vassoio'], [/vino|aceto|olio/, 'bottiglia'], [/candele/, 'candele'], [/fieno|avena|paglia/, 'fieno'], [/secchio/, 'secchio'], [/legna|carbone/, 'legna'], [/farina|crusca|gesso/, 'sacco'], [/arance|limoni|fichi/, 'frutta'], [/gelsomini|tuberose|tulipani/, 'fiori'], [/lettera|mappa|ventaglio|biglietto/, 'lettera'], [/mantello|parrucca|abito|livrea|lenzuola|coperte|tovaglie|grembiule/, 'stoffa'], [/timo|salvia|prezzemolo/, 'fiori'], [/sapone|sacchetto|cenere|amido|lievito|sidro|birra/, 'secchio'], [/formaggio|uova|miele|cesto/, 'frutta'], [/violino|flauto|tiorba/, 'violino'], [/spazzola|scopa/, 'spazzola']];
 // come si tiene ogni cosa: [mano (1 sinistra, -1 destra), dita, dove, verso delle dita, verso del palmo o dell'asta, presa]
 const sotto = (x, y, z = 0.03) => [1, -1].map(s => [s, [0.35, 0.45], [-s * x, y, z], [s * 0.75, 0, -0.65], [0, 1, 0], 'palmo']);
-const PRESE = { vassoio: sotto(0.195, -0.024), pane: sotto(0.195, -0.024), frutta: sotto(0.12, -0.035), sacco: sotto(0.15, -0.075), stoffa: sotto(0.185, -0.052), legna: sotto(0.205, -0.055), fieno: sotto(0.13, -0.05),
+const PRESE = { spazzola: sotto(0.1, -0.03), vassoio: sotto(0.195, -0.024), pane: sotto(0.195, -0.024), frutta: sotto(0.12, -0.035), sacco: sotto(0.15, -0.075), stoffa: sotto(0.185, -0.052), legna: sotto(0.205, -0.055), fieno: sotto(0.13, -0.05),
   lettera: [1, -1].map(s => [s, [0.25, 0.3], [-s * 0.114, -0.01, 0.002], [s * 0.45, 0.74, -0.5], [0, 0.56, 0.83], 'palmo']),
   bottiglia: [[-1, [1.05, 1.1], [0, 0.03, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.055], [1, [0.35, 0.45], [-0.02, -0.042, 0.03], [0.75, 0, -0.65], [0, 1, 0], 'palmo']],
   candele: [[-1, [1.45, 1.5], [0, 0.0, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.033]], fiori: [[-1, [1.6, 1.7], [0, -0.055, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.024]],
@@ -479,6 +544,7 @@ function aggiornaMano() {
   if (mano) { mano.parent.remove(mano); mano.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mano = null; } const z = st.compito && st.compito.zaino; if (!z) return;
   const c = (CATEGORIE.find(q => q[0].test(z)) || [0, 'lettera'])[1], vera = oggettoInMano(c, z), L = new Lotto(), t = (g, col, p, s, r) => L.add('tinta', g, col, p, s, r), vass = () => { L.add('oro', 'cil', 0xe2e6ea, [0, 0, 0], [0.24, 0.015, 0.18]); L.add('oro', 'toro', OROC, [0, 0.01, 0], [0.24, 0.25, 0.18]); };
   if (!vera) ({
+    spazzola() { t('box', 0x8a5228, [0, 0.02, 0], [0.17, 0.022, 0.075]); t('box', 0x3a2a1c, [0, -0.005, 0], [0.155, 0.03, 0.066]); },
     pane() { vass(); const k = /bianco/.test(z) ? 0xe2b566 : /segale/.test(z) ? 0x7a4a22 : 0xd8923a; for (const x of [-0.08, 0.07]) t('sfera', k, [x, 0.06, 0], [0.1, 0.055, 0.075]); },
     vassoio() { vass(); if (/fagiano/.test(z)) { t('sfera', 0xa8622c, [0, 0.07, 0], [0.13, 0.075, 0.09]); t('asta', 0xa8622c, [-0.12, 0.1, 0.03], [0.018, 0.1, 0.018], [0, 0, 1]); } else if (/zuppa/.test(z)) { t('vaso', 0xf3efe4, [0, 0.01, 0], [0.24, 0.15, 0.24]); t('disco', 0x7da843, [0, 0.15, 0], [0.08, 1, 0.08]); } else { t('cil', 0xd8a04c, [0, 0.04, 0], [0.14, 0.06, 0.13]); t('disco', 0xc4622a, [0, 0.075, 0], [0.12, 1, 0.11]); } },
     bottiglia() { t('cil', /Champagne/.test(z) ? 0x3f6b3a : 0x5a1a20, [0, 0.06, 0], [0.055, 0.2, 0.055]); t('asta', 0x2f3a2c, [0, 0.21, 0], [0.02, 0.12, 0.02]); t('box', 0xf6eed8, [0, 0.06, 0.055], [0.07, 0.08, 0.005]); }, candele() { for (let i = 0; i < 7; i++) t('asta', 0xfff3d8, i < 6 ? [Math.cos(i * 1.047) * 0.0225, 0.07 + i % 3 * 0.008, Math.sin(i * 1.047) * 0.0225] : [0, 0.085, 0], [0.0112, 0.3, 0.0112]); t('cil', 0xb3202f, [0, 0.1, 0], [0.036, 0.022, 0.036]); },
@@ -497,7 +563,7 @@ async function costruisci() {
   const st0 = $('stato'), barra = $('barra').firstElementChild, tot = NOMI_TRAME.length + Object.keys(STANZE).length + 7 + (GRAFICA.bella ? 2 : 0) + (GRAFICA.bella ? saleDaFare().length : 0); let n = 0; const passo = async t => { n++; barra.style.width = Math.round(n / tot * 100) + '%'; if (t) st0.textContent = t; if (n % 2 === 0) await respiro(); };
   OPERAI.assumi(GRAFICA.bella ? Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) : 1);
   { await PROGRAMMI.carica(); const o = { alpha: true, depth: true, antialias: true, stencil: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }, gl = $('scena').getContext('webgl2', o); if (gl) PROGRAMMI.monta(gl, GRAFICA.bella); }
-  rend = new THREE.WebGLRenderer({ canvas: $('scena'), antialias: true, stencil: true, powerPreference: 'high-performance' }); rend.debug.checkShaderErrors = !!PROGRAMMI.visti; scena = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, 0.08, 700); camera.rotation.order = 'YXZ'; scena.add(camera); scena.fog = new THREE.Fog(0xe4e6dc, 90, 460); adatta();
+  rend = new THREE.WebGLRenderer({ canvas: $('scena'), antialias: true, stencil: true, powerPreference: 'high-performance' }); rend.debug.checkShaderErrors = !!PROGRAMMI.visti; scena = new THREE.Scene(); scena.matrixAutoUpdate = false; /* sta ferma nell'origine: cosi' non obbliga a ricalcolare le stanze e le persone nascoste (matrixWorldAutoUpdate) */ camera = new THREE.PerspectiveCamera(70, 1, 0.08, 700); camera.rotation.order = 'YXZ'; scena.add(camera); scena.fog = new THREE.Fog(0xe4e6dc, 90, 460); adatta();
   for (const k of NOMI_TRAME) { TRAMA[k] = RICETTE[k](); await passo('Dipingo soffitti e pareti'); }
   if (GRAFICA.bella) await OPERAI.anticipa(passo);
   preparaPrimitive(); preparaMateriali(); MAT.ombra = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }); MAT.stella = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a'), depthWrite: false }); MAT.stellaVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff'), depthWrite: false, opacity: 0.45 }); MAT.stellaVideo = new THREE.SpriteMaterial({ map: stellaTex('#ffe89a', true), depthWrite: false }); MAT.stellaVideoVista = new THREE.SpriteMaterial({ map: stellaTex('#d8e0ff', true), depthWrite: false, opacity: 0.6 });
@@ -505,11 +571,11 @@ async function costruisci() {
   cielo = new THREE.Mesh(new THREE.SphereGeometry(600, 28, 16), new THREE.MeshBasicMaterial({ map: TRAMA.cielo, side: THREE.BackSide, fog: false, depthWrite: false })); cielo.renderOrder = -1; scena.add(cielo);
   ESTERNE = Object.values(STANZE).filter(r => r.fuori);
   for (const id in STANZE) { const r = STANZE[id]; if (!r.fuori) { const L = new Lotto(); interno(L, r); if (ARREDI[id]) ARREDI[id](L, r); GRUPPI[id] = L.gruppo(); scena.add(GRUPPI[id]); } await passo('Arredo i saloni'); }
-  { const C = new Lotto(), D = new Lotto(); esterni(C, D); GRUPPI.corti = C.gruppo(); GRUPPI.giardini = D.gruppo(); scena.add(GRUPPI.corti, GRUPPI.giardini); costruisciBorgo(); BALCONE.semplice(); } await passo('Pianto i giardini');
+  { const C = new Lotto(), D = new Lotto(); esterni(C, D); GRUPPI.corti = C.gruppo(); GRUPPI.corti.add(PIAZZA.monta(C)); GRUPPI.giardini = D.gruppo(); scena.add(GRUPPI.corti, GRUPPI.giardini); costruisciBorgo(); PALI.disegna(); BALCONE.semplice(); } await passo('Pianto i giardini');
   for (const p of PORTE) scena.add(costruisciPorta(p)); await passo('Monto le porte');
   const punto = new Lotto(); punto.add('luce', 'cono', 0xffc93c, [0, 0.24, 0], [0.075, 0.36, 0.075], [S, 0, 0]); punto.add('luce', 'palla', 0xffc93c, [0, -0.05, 0], [0.06, 0.06, 0.06]); const modello = punto.gruppo();
   for (const id in PERSONE) { const d = PERSONE[id], g = persona(d.asp); g.rotation.y = d.ry; const q = modello.clone(); q.position.y = 2.35; g.add(q); scena.add(g); GENTE[id] = { g, dati: d, x: d.x, z: d.z, ry: d.ry, punto: q }; } await passo('Vesto i cortigiani');
-  for (const p of PASSANTI) { const g = persona(p.asp.donna && !p.asp.cuffia && Math.random() < 0.6 ? { ...p.asp, guanti: GUANTI[Math.floor(Math.random() * 4)] } : p.asp); /* a passeggio le nobili a volte portano i guanti */ scena.add(g); const m = [p.a[0] + (p.b[0] - p.a[0]) * 0.4, p.a[1] + (p.b[1] - p.a[1]) * 0.4], [x, z] = puoStare(...m, 0.45) ? m : p.a; passanti.push({ g, a: p.a, b: p.b, x, z, ry: 0, verso: false, tappe: [], via: [], pausa: 0, raggio: p.asp.donna ? 0.5 : 0.38 }); }
+  for (const p of PASSANTI) { const g = persona(p.asp.donna && !p.asp.cuffia && Math.random() < 0.6 ? { ...p.asp, guanti: GUANTI[Math.floor(Math.random() * 4)] } : p.asp); /* a passeggio le nobili a volte portano i guanti */ scena.add(g); const m = [p.a[0] + (p.b[0] - p.a[0]) * 0.4, p.a[1] + (p.b[1] - p.a[1]) * 0.4], [x, z] = puoStare(...m, 0.45) ? m : p.a; passanti.push({ g, a: p.a, b: p.b, x, z, ry: 0, verso: false, tappe: [], via: [], pausa: Math.random() * 6, piano: (p.asp.bastone ? 0.42 : p.asp.donna ? 0.54 : 0.62) * (0.92 + 0.16 * Math.random()), raggio: p.asp.donna ? 0.5 : 0.38 }); }
   for (const d of DETTAGLI) { const s = new THREE.Sprite(d.video ? MAT.stellaVideo : MAT.stella); s.position.set(d.x, d.y, d.z); s.scale.setScalar(0.5); scena.add(s); stelle[d.id] = s; } creaGetti(); creaGuardie();
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
@@ -526,38 +592,40 @@ const QUALITA = Math.min(window.devicePixelRatio || 1, 1.75); let qualita = QUAL
 function adatta() { if (VR.attiva) return; const w = innerWidth, h = innerHeight; rend.setPixelRatio(qualita); rend.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 76 : 60; camera.updateProjectionMatrix(); }
 
 // ---------------- Ciclo ----------------
-let ultimo = 0, media = 16, contaF = 0, tSalva = 0;
+let ultimo = 0, media = 16, contaF = 0, tSalva = 0, lavoro = 5, provaQ = null; // lavoro: quanto ci mette il processore per immagine; provaQ: com'era prima di abbassare la nitidezza
 function passoGioco(dt) {
+  CARROZZA.passo(dt);
   const v = VR.attiva ? VR.attiva.v : muovi(dt); const r = stanzaIn(G.x, G.z) || stanzaOra;
-  if (r !== stanzaOra) { stanzaOra = r; banner(r.nome); if (!st.stanze.includes(r.id)) { st.stanze.push(r.id); if (!r.segreta) punti(3, 'Nuovo luogo visitato'); } }
+  if (r !== stanzaOra) { if (!stanzaOra || stanzaOra.nome !== r.nome) banner(r.nome); stanzaOra = r; if (!st.stanze.includes(r.id)) { const nuovo = !st.stanze.some(q => STANZE[q] && STANZE[q].nome === r.nome); st.stanze.push(r.id); if (!r.segreta && nuovo) punti(3, 'Nuovo luogo visitato'); } }
   if (v) { passoSuono += dt * v; } G.passo = (G.passo || 0) + dt * v * 9.5; G.ampiezza = (G.ampiezza || 0) + (v - (G.ampiezza || 0)) * Math.min(1, dt * 8);
   orologio(dt); muoviOspite(dt); passoCorte(VR.attiva ? dt * 0.85 : dt); if (modo === 'gioco') finestreDaSole(dt); if (modo === 'gioco') guida(dt); tSalva += dt; if (tSalva > 8) { tSalva = 0; salva(); }
-  const a = modo === 'gioco' ? azioni()[0] : null; azioneOra = a || null; const b = $('azione'); b.hidden = !a; if (a && b.textContent !== a.testo) b.textContent = a.testo;
+  const a = modo === 'gioco' ? azioni()[0] : null; azioneOra = a || null; const b = $('azione'), cane = !!a && a.testo === 'Evo' && !VR.attiva; b.hidden = !a || cane || EVO.scelta(); const bE = $('bEvo'), siE = modo === 'gioco' && EVO.pronto(); if (bE.hidden === siE) bE.hidden = !siE; if (a && b.textContent !== a.testo) b.textContent = a.testo;
 }
 // stelle, mulino e raggio di luce che indica la strada
 function vita(dt) {
-  for (const d of DETTAGLI) { const s = stelle[d.id], r = stanzaIn(d.x, d.z), di = dista(d); s.visible = modo !== 'titolo' && modo !== 'musica' && modo !== 'ballo' && di < 45 && gruppoVisibile(r); s.scale.setScalar(liscia(45, 38, di) * Math.max(0.36, di * 0.032) * (1 + Math.sin(tempoTot * 3 + d.x) * 0.1)); }
+  for (const d of DETTAGLI) { const s = stelle[d.id], r = stanzaIn(d.x, d.z), di = dista(d); s.visible = modo !== 'titolo' && modo !== 'striglia' && modo !== 'musica' && modo !== 'ballo' && di < 45 && gruppoVisibile(r); s.scale.setScalar(liscia(45, 38, di) * Math.max(0.36, di * 0.032) * (1 + Math.sin(tempoTot * 3 + d.x) * 0.1)); }
   if (pale && GRUPPI.borgo.visible) pale.rotation.x -= dt * 0.55;
   if (faro.visible) { faro.visible = modo !== 'titolo'; faro.material.opacity = 0.38 + Math.sin(tempoTot * 4) * 0.12; }
 }
 function fotogramma(dt) {
   tempoTot += dt;
-  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt);
+  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt);
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
-  seguiDialogo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt);
+  seguiDialogo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
-  camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
+  const av = EVO.avanti || 0; camera.position.set(G.x - Math.sin(G.yaw) * av, G.y + ALTEZZA_OCCHI + MONTA.alza + MONTA.onda() - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z - Math.cos(G.yaw) * av); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
-  vita(dt); passoIo(dt); SERVITU.passo(); ANIMALI.passo(dt); SARTO.passo(dt);
+  vita(dt); passoIo(dt); SERVITU.passo(); ANIMALI.passo(dt); EVO.inquadra(dt); SARTO.passo(dt); STRIGLIA.dopo(dt); SELLA.dopo(dt);
   disegnaScena();
 }
 function ciclo(t) {
   requestAnimationFrame(ciclo); const ms = Math.min(100, t - ultimo); ultimo = t; if (document.hidden || VR.attiva) return;
-  fotogramma(ms / 1000); clima(); SUONI.aggiorna();
-  // se il telefono fatica si abbassa la risoluzione, un gradino alla volta
-  media += (Math.min(ms, 50) - media) * 0.02; if (++contaF > 150 && media > 30 && qualita > 0.8) { qualita = Math.max(0.75, qualita - 0.25); contaF = 0; media = 20; adatta(); }
-  else if (GRAFICA.bella && contaF > 400 && media > 32) { contaF = 0; media = 20; troppoLento(); }
-  else if (contaF > 600 && media < 19 && risalite < 3 && qualita < QUALITA) { risalite++; qualita = Math.min(QUALITA, qualita + 0.25); contaF = 0; adatta(); }
+  const t0 = performance.now(); fotogramma(ms / 1000); clima(); SUONI.aggiorna(); lavoro += (Math.min(50, performance.now() - t0) - lavoro) * 0.02;
+  // se la scheda grafica fatica si abbassa la nitidezza, un gradino piccolo alla volta. Se a faticare e' il processore non servirebbe; e se dopo due gradini non va meglio si torna nitidi
+  if (QUIETE.si) { contaF = Math.min(contaF, 60); return; } // cambiare nitidezza ferma l'immagine: mai durante un'animazione da vicino
+  media += (Math.min(ms, 50) - media) * 0.02; if (++contaF > 110 && media > 23 && qualita > 0.8 && lavoro < media * 0.7 && !(provaQ && provaQ.inutile)) { provaQ = provaQ || { q: qualita, m: media, n: 0 }; if (provaQ.n === 2 && media > provaQ.m * 0.93) { qualita = provaQ.q; provaQ.inutile = true; } else { if (provaQ.n === 2) provaQ = { q: qualita, m: media, n: 0 }; provaQ.n++; qualita = Math.max(0.75, qualita - 0.15); } contaF = 0; media = 20; adatta(); }
+  else if (GRAFICA.bella && contaF > 400 && media > 36) { contaF = 0; media = 20; troppoLento(); }
+  else if (contaF > 600 && media < 19 && risalite < 3 && qualita < QUALITA) { risalite++; qualita = Math.min(QUALITA, qualita + 0.15); contaF = 0; provaQ = null; adatta(); }
 }
 
 // ---------------- Comandi ----------------
@@ -578,13 +646,13 @@ function comandi() {
   addEventListener('keyup', e => (tasti[e.code] = false)); addEventListener('blur', ferma); addEventListener('resize', () => { adatta(); if (libro && !libro.chiude) { impagina(libro.i); libro.volume.classList.add('aperto'); } });
   // touchstart: cosi' i pulsanti rispondono anche mentre l'altro pollice tiene la levetta
   const tasto = (id, f) => { const v = e => { if (e.type === 'touchstart') e.preventDefault(); if (modo === 'gioco') f(); }; $(id).addEventListener('touchstart', v, { passive: false }); $(id).addEventListener('click', v); };
-  tasto('azione', () => { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }); tasto('bMappa', apriMappa); tasto('bDiario', () => apriDiario()); tasto('grado', () => apriDiario()); tasto('bMenu', apriMenu);
+  tasto('azione', () => { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }); tasto('bMappa', apriMappa); tasto('bEvo', () => { if (performance.now() - fattaA < 400) return; fattaA = performance.now(); EVO.pulsante(); }); tasto('bDiario', () => apriDiario()); tasto('grado', () => apriDiario()); tasto('bMenu', apriMenu);
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
     if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
   document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni || VOCI.accese()) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco
-  addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
+  addEventListener('popstate', () => { if (modo === 'titolo') return; history.pushState(1, ''); if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if (STRIGLIA.attiva) return void STRIGLIA.smetti(); if (!$('velo').hidden) { if (!bloccato) esci(); } else apriMenu(); });
 }
 function tocco(x, y) {
   const v = V(0, 0, 0), prova = (o, h) => { v.set(o.x, h, o.z).project(camera); return v.z > 1 ? Infinity : Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y); };
@@ -600,8 +668,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installa = e;
 addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden = true; });
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
-  impostaCuore(st.cuore); if (ballo) chiudiBallo(); if (musica) chiudiMusica(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); if (!stanzaIn(st.pos.x, st.pos.z)) st.pos = nuovoStato(st.nome).pos; /* salvata dove adesso c'e' un muro: si riparte dall'inizio della strada */ Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni); VOCI.prepara(); hud(); if (nuova) aiuto(); else tDaSola = 0; salva();
+  impostaCuore(st.cuore); STRIGLIA.via(); SELLA.azzera(); CARROZZA.azzera(); if (ballo) chiudiBallo(); if (musica) chiudiMusica(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); if (!stanzaIn(st.pos.x, st.pos.z)) st.pos = nuovoStato(st.nome).pos; /* salvata dove adesso c'e' un muro: si riparte dall'inizio della strada */ Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni, forzaMusica(st.opz.volume)); VOCI.prepara(); hud(); if (nuova) { apreCapitolo(1); if (VR.attiva) aiuto(); else { const s = st; setTimeout(() => { if (st === s && modo === 'gioco' && !st.compito) aiuto(); }, 4700); } } else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 // Tre viste: chi continua, il nome del nuovo giocatore, l'elenco dei giocatori.
@@ -623,7 +691,7 @@ function nuovoGiocatore(sicuro) {
 }
 async function avvia() {
   try { await costruisci(); } catch (e) { console.error(e); $('stato').textContent = 'Il telefono non riesce ad avviare la grafica 3D. Chiudi le altre app e ricarica la pagina.'; return; }
-  comandi(); comandiBallo(); comandiMusica(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false;
+  comandi(); comandiBallo(); comandiMusica(); const s = leggi(); $('carica').hidden = true; $('avvio').hidden = false; $('vedute').classList.add('via'); setTimeout(() => $('vedute').remove(), 1100);
   if (s) st = s; schermataIniziale(s);
   $('bVR').onclick = vrDaTitolo; cercaVisore(); $('bInstalla').onclick = chiediInstalla; $('bContinua').onclick = () => { mia = crudo(); st = leggi() || st; entra(false); };
   $('bNuova').onclick = () => { vistaTitolo('vNome'); $('nome').focus(); }; $('bCambia').onclick = elencoGiocatori; $('bAnnulla').onclick = $('bIndietro').onclick = () => schermataIniziale(leggi());
@@ -631,6 +699,6 @@ async function avvia() {
   $('nome').addEventListener('input', () => { $('nAvviso').textContent = ''; $('bSovrascrivi').hidden = true; }); $('nome').addEventListener('keydown', e => { if (e.key === 'Enter') nuovoGiocatore(false); });
   $('elenco').onclick = e => { const b = e.target.closest('button'), g = b && giocatori().find(x => x.chiave === b.dataset.g); if (!g) return; if (passaA(normalizza(JSON.parse(g.t)), false)) entra(false); else $('eAvviso').textContent = 'Il telefono non ha spazio per cambiare giocatore.'; };
   requestAnimationFrame(t => { ultimo = t; ciclo(t); });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('prova')) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('Uso offline non disponibile', e)); }
+  if (AGG.attivo && !navigator.serviceWorker.controller) AGG.cerca(); // prima visita: si scarica per giocare anche senza rete
 }
 avvia();

@@ -134,6 +134,6 @@ A.lampadarioPovero = function (L, x, y, z, tipo = 'croce', su = 1) {
 };
 
 // ---- le stanze di servizio nate in altri file: via la doratura, dentro il lume giusto ----
-for (const [id, ...lumi] of [['servitu', [79, 3, 33.4, 'croce', 1.5]], ['lavanderia', [89.7, 2.85, 31, 'lanterna', 1.65]], ['mulino', [154.6, 3, 34, 'lanterna', 4]], ['locanda', [109.4, 2.9, 72, 'ruota', 1.6]]]) {
+for (const [id, ...lumi] of [['servitu', [79, 3, 33.4, 'croce', 1.5]], ['lavanderia', [89.7, 2.85, 31, 'lanterna', 1.65]], ['mulino', [244.6, 3, 34, 'lanterna', 4]], ['locanda', [199.4, 2.9, 72, 'ruota', 1.6]]]) {
   const prima = ARREDI[id]; ARREDI[id] = function (L, ...r) { const l = A.lampadario; A.lampadario = () => {}; try { prima.call(this, L, ...r); } finally { A.lampadario = l; } for (const [x, y, z, t, su] of lumi) A.lampadarioPovero(L, x, y, z, t, su); };
 }

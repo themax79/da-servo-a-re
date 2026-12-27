@@ -2,7 +2,7 @@
 // Seguono l'interruttore "Suoni" e si fanno da parte quando qualcuno parla. Ogni stanza dice in POSTI quanto si sente di ogni cosa (da 0 a 1).
 const AMBIENTE = {
   POSTI: {
-    ...Object.fromEntries(['terrazza', 'giardino', 'gN', 'gS'].map(k => [k, { fontane: () => Math.min(3.2, 3.2 * liscia(26, 7.5, Math.hypot(G.x + 60, G.z)) + 3.2 * liscia(30, 9, Math.hypot(G.x + 115, G.z))) }])), villaggio: { fontane: () => 1.3 * liscia(11, 2.4, Math.hypot(G.x - 120, G.z - 38)) },
+    ...Object.fromEntries(['terrazza', 'giardino', 'gN', 'gS'].map(k => [k, { fontane: () => Math.min(3.2, 3.2 * liscia(26, 7.5, Math.hypot(G.x + 60, G.z)) + 3.2 * liscia(30, 9, Math.hypot(G.x + 115, G.z))) }])), villaggio: { fontane: () => 1.3 * liscia(11, 2.4, Math.hypot(G.x - 210, G.z - 38)) },
     galleria: { brusio: () => 1, fontane: () => liscia(7.5, 0.5, G.x + 26) * (1 - 0.6 * buio), candele: () => CANDELE.luce * liscia(0.3, 0.9, buio) },
     cucina: { fuoco: () => 0.4 + 0.6 * liscia(11, 2, Math.hypot(G.x - 51, G.z - 41)), candele: () => 2 * liscia(9, 2, Math.hypot(G.x - 51, G.z - 41)) }, forno: { fuoco: () => 0.4 + 0.6 * liscia(9, 1.5, Math.hypot(G.x - 62, G.z - 40)), candele: () => 1.6 * liscia(8, 1.5, Math.hypot(G.x - 62, G.z - 40)) }, lavanderia: { fuoco: () => 0.5 * liscia(7, 1, Math.hypot(G.x - 91, G.z - 27.4)), fontane: () => 0.18 * liscia(6, 1, Math.hypot(G.x - 88, G.z - 37.9)) },
     servitu: { fuoco: () => 0.35 + 0.65 * liscia(8, 1.2, Math.hypot(G.x - 74.6, G.z - 35.2)), candele: () => 2.4 * liscia(10, 1.2, Math.hypot(G.x - 74.6, G.z - 35.2)), brusio: () => 0.4 * liscia(9, 1, Math.hypot(G.x - 84, G.z - 34)) * (1 - 0.7 * buio), assi: () => 1 }

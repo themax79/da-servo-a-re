@@ -17,7 +17,7 @@ const midi = n => { const m = n.match(/^([A-G][#b]?)(\d)$/); return SEMITONI[m[1
 for (const k in BRANI) { const b = BRANI[k]; b.q = b.terzine ? 6 : 8; b.acc = b.acc.split(' ').map(a => { const m = a.endsWith('m'), r = SEMITONI[m ? a.slice(0, -1) : a]; return [r, r + (m ? 3 : 4), r + 7]; }); b.mel = b.mel.split('|').map(x => x.split(' ')); }
 
 const SUONI = {
-  ctx: null, acceso: true, effetti: true, zitto: false, // acceso = musica, effetti = suoni del gioco
+  ctx: null, acceso: true, volume: 1, piano: false, effetti: true, zitto: false, // acceso = musica, effetti = suoni del gioco
   prossimo: 0, passo: 0, brano: null, giro: 0, indice: Math.floor(Math.random() * SCALETTA.length), clima: 'giorno', ansia: 0, balla: false,
   avvia() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -27,7 +27,7 @@ const SUONI = {
   monta(ctx) {
     const c = this.ctx = ctx, limite = c.createDynamicsCompressor(); this.uscita = c.createGain(); this.uscita.gain.value = 0.5; limite.threshold.value = -16; limite.ratio.value = 5; this.uscita.connect(limite); limite.connect(c.destination);
     this.orchestra = c.createGain(); this.orchestra.gain.value = 1.7; this.orchestra.connect(this.uscita);
-    this.musica = c.createGain(); this.musica.connect(c.destination);
+    this.musica = c.createGain(); this.musica.gain.value = this.volume; this.musica.connect(c.destination);
     this.rumore = c.createBuffer(1, c.sampleRate / 2, c.sampleRate); const r = this.rumore.getChannelData(0); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
     this.prossimo = c.currentTime + 0.3;
   },
@@ -116,8 +116,10 @@ const SUONI = {
     const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); q.buffer = b; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(1500, t); f.frequency.linearRampToValueAtTime(4200, t + 0.3); g.gain.value = 0.22;
     q.connect(f); f.connect(g); g.connect(this.uscita); q.start(t);
   },
-  abbassa(v) { if (!this.ctx) return; this.musica.gain.setTargetAtTime(v ? 0.3 : 1, this.ctx.currentTime, v ? 0.08 : 0.5); this.orchestra.gain.setTargetAtTime(!this.acceso ? 0 : v ? 0.5 : 1.7, this.ctx.currentTime, v ? 0.08 : 0.5); }, // la musica si fa da parte quando qualcuno parla
+  abbassa(v) { this.piano = !!v; if (!this.ctx) return; this.musica.gain.setTargetAtTime((v ? 0.3 : 1) * this.volume, this.ctx.currentTime, v ? 0.08 : 0.5); this.orchestra.gain.setTargetAtTime(!this.acceso ? 0 : (v ? 0.5 : 1.7) * this.volume, this.ctx.currentTime, v ? 0.08 : 0.5); }, // la musica si fa da parte quando qualcuno parla
   silenzio(v) { this.zitto = v; if (this.uscita) this.uscita.gain.value = v ? 0 : 0.5; }, // durante i video
   // la musica passa tutta dall'orchestra, gli effetti vanno dritti all'uscita: si spengono separatamente
-  imposta(musica, effetti) { this.acceso = musica; this.effetti = effetti; if (!this.ctx) return; this.orchestra.gain.value = musica ? 1.7 : 0; if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume(); }
+  imposta(musica, effetti, volume = this.volume) { // volume: da 0 a 1, quello scelto nel menu
+    this.acceso = musica; this.effetti = effetti; this.volume = volume; if (!this.ctx) return; const t = this.ctx.currentTime, k = this.piano ? 0.3 : 1; this.musica.gain.setTargetAtTime(k * volume, t, 0.04); this.orchestra.gain.setTargetAtTime(musica ? 1.7 * k * volume : 0, t, 0.04); if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume();
+  }
 };

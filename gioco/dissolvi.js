@@ -13,7 +13,10 @@ const DISSOLVI = {
   prepara(m) { // ogni gruppo di copie ha il suo peso per copia
     const g = m.geometry, q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; const a = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count), 1); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aSf', a); m.geometry = q; return m;
   },
+  // quanto e' piccolo lo schermo: su un telefono la stessa cosa si vede piu' piccola, e il dettaglio serve solo piu' da vicino. sul visore, che riempie gli occhi, un po' piu' da lontano
+  piccolo: null, get schermo() { if (VR.attiva) return 0.85; if (this.piccolo === null) this.piccolo = Math.min(innerWidth, innerHeight) < 520; return this.piccolo ? 1.45 : 1; }, // misurare la finestra costa: solo quando cambia
   pesi(d, D, largo = 0.22) { // quali finezze si vedono a distanza d, e quanto: attorno a ogni soglia D[i] c'e' una fascia di passaggio
+    d *= DISSOLVI.schermo;
     for (let i = 0; i < D.length; i++) { const b = D[i] * largo, a = D[i] - b, c = D[i] + b; if (d <= a) return [[i, 0]]; if (d < c) { const v = Math.min(0.997, Math.max(0.003, (d - a) / (c - a))); return [[i, -v], [i + 1, v]]; } } return [[D.length, 0]];
   },
   metti(m, M, colore, v) { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, M); if (colore) m.setColorAt(m.count, colore); m.geometry.attributes.aSf.setX(m.count++, v); },
@@ -26,7 +29,7 @@ const DISSOLVI = {
   },
   pesa(o, v) { // v = null: torna intero
     const u = o.userData; if (v === null) { if (u.sfO) { if (o.material === u.sfO[1]) o.material = u.sfO[0]; if (o.geometry === u.sfO[3]) o.geometry = u.sfO[2]; u.sfO = null; } o.layers.mask = 1; return; }
-    if (!u.sfO) { const q = o.isMesh && this.gemello(o.material); if (!q) { o.layers.mask = v > 0 ? +(v > 0.5) : +(v > -0.5); return; } const g = o.geometry, n = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (!u.sfG || u.sfG[0] !== g) { const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); c.setIndex(g.index); c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox; c.setAttribute('aSf', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); u.sfG = [g, c]; } u.sfO = [o.material, q, g, u.sfG[1]]; o.geometry = u.sfG[1]; o.material = q; }
+    if (!u.sfO) { const q = o.isMesh && this.gemello(o.material); if (!q) { o.layers.mask = v > 0 ? +(v > 0.5) : +(v > -0.5); return; } const g = o.geometry, n = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (!u.sfG || u.sfG[0] !== g) { const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); c.setIndex(g.index); c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox; c.setAttribute('aSf', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); c.drawRange = g.drawRange; u.sfG = [g, c]; } u.sfO = [o.material, q, g, u.sfG[1]]; o.geometry = u.sfG[1]; o.material = q; }
     else this.gemello(u.sfO[0]); const a = o.geometry.attributes.aSf; a.array.fill(v); a.needsUpdate = true;
   },
   pezzi(q, n) { const c = q.pezzi || (q.pezzi = {}); if (!c[n]) { c[n] = []; for (const g of q.v[n]) g.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) c[n].push(o); }); } return c[n]; },
@@ -50,3 +53,4 @@ const DISSOLVI = {
   guarda(Q) { for (const q of Q) { const d = Math.hypot(G.x - q.x, G.z - q.z); let n = null; for (const [k, D] of q.livelli) if (d < D * (q.ora === k ? 1.08 : 1)) { n = k; break; } this.scegli(q, n || q.livelli[q.livelli.length - 1][0]); } },
   passo() { this.n++; this.salto = !this.dove || Math.hypot(G.x - this.dove[0], G.z - this.dove[1]) > 2.5; this.dove = [G.x, G.z]; const dt = Math.min(0.1, Math.max(0, tempoTot - this.prima)); this.prima = tempoTot; for (const q of [...this.attivi]) { q.t += dt / (q.dura || this.DURA); if (q.t >= 1) { this.ferma(q); if (q.vuole !== q.ora) this.scegli(q, q.vuole); } else this.stendi(q); } }
 };
+if (typeof document !== 'undefined' && self.addEventListener) addEventListener('resize', () => { DISSOLVI.piccolo = null; });

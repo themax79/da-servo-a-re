@@ -3,7 +3,7 @@ window.bot = async (opz = {}) => {
   ciclo = () => {}; localStorage.clear(); mia = null; st = nuovoStato('Bot'); if (opz.partenza) { opz.partenza(st); st.abito = Math.max(st.abito, meritoDi(st.punti)); } inizia(false); if (PRIGIONE.chiusa()) [G.x, G.z] = PRIGIONE.dentro; const reg = [], err = [], DT = 1 / 20;
   const attesa = ms => new Promise(r => setTimeout(r, ms));
   const passi = n => { for (let i = 0; i < n; i++) if (modo === 'gioco') { passoGioco(DT); porteEVista(DT); } };
-  const P = .3, X0 = -131, Z0 = -63, W = 1000, H = 475; let griglia, chiave;
+  const P = .3, X0 = -131, Z0 = -63, W = 1290, H = 500; let griglia, chiave;
   const mappaG = () => { const k = st.segreti.join() + Object.values(PERSONE).map(q => q.x).join() + [...COMPARSE.vive.values()].map(q => q.x.toFixed(1)).join(); if (k === chiave) return; chiave = k; griglia = new Int8Array(W * H).fill(-1); };
   const libero = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return 0; const n = j * W + i; if (griglia[n] < 0) griglia[n] = puoStare(X0 + i * P, Z0 + j * P, .4) && ![...COMPARSE.vive.values()].some(q => Math.hypot(q.x - X0 - i * P, q.z - Z0 - j * P) < .75) ? 1 : 0; return griglia[n]; };
   const conta = { guardie: 0, ladri: 0, balli: [] };

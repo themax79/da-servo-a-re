@@ -103,6 +103,31 @@ const STOVIGLIE = {
   schiumarola(L, x, y, z, alto, o = {}) { // disco appena concavo, forato a cerchi
     const { r = 0.085, giu = 0.14, k = 0 } = o, R = k % 2 ? 0xd9a04e : STOVIGLIE.RAME; L.qui(x, y, z, 0, () => { L.qui(0, -giu, 0, 0, () => { STOVIGLIE.gira(L, Math.PI / 2, () => STOVIGLIE.tornio(L, 'oro', [[0, -0.014, scuro(R, 0.7)], [0.55 * r, -0.011, scuro(R, 0.8)], [r, 0, R], [r * 1.02, 0.004, scuro(R, 1.2)], [0.95 * r, 0.004, R], [0.55 * r, -0.005, R], [0, -0.008, scuro(R, 0.9)]], 22, 1)); for (const [n, q, h] of [[1, 0, 0.006], [6, 0.28, 0.0055], [11, 0.53, 0.0035], [16, 0.78, 0.0002]]) for (let i = 0; i < n; i++) { const a = (i + (n % 2) * 0.5) / n * 6.28318; L.add('tinta', 'ott', 0x1c1410, [Math.sin(a) * q * r, Math.cos(a) * q * r, -h], [0.0062, 0.0062, 0.003]); } }); STOVIGLIE.asta(L, r * 0.88 - giu, alto, -0.006); });
   },
+  paiolo(L, x, y, z, r, alto) { // il paiolo di ghisa che sta sul fuoco: chiuso sotto, pieno di zuppa, con tre piedini; il manico e la catena lo tengono appeso a quota alto
+    const F = 0x35312e, C = scuroHex(F, 0.6), D = scuroHex(F, 1.35), h = r * 1.15, Z = 0xa8642a, pezzi = [0xd9772a, 0xe3cf8e, 0x7d9a3e, 0xc9b27a];
+    L.qui(x, y, z, 0, () => {
+      if (L.fine) STOVIGLIE.tornio(L, 'tinta', [[0, 0, C], [0.5 * r, 0.03 * r, C], [0.86 * r, 0.26 * r, C], [r, 0.62 * r, F], [0.96 * r, 0.92 * r, F], [0.9 * r, 1.04 * r, F], [1.0 * r, 1.12 * r, D], [1.01 * r, 1.16 * r, D], [0.95 * r, 1.17 * r, D], [0.86 * r, 1.06 * r, F], [0.88 * r, 0.85 * r, C]], 28, 2);
+      else { L.add('tinta', 'sfera', F, [0, 0.52 * r, 0], [r, 0.52 * r, r]); L.add('tinta', 'cil', F, [0, 0.95 * r, 0], [0.95 * r, 0.4 * r, 0.95 * r]); L.add('tinta', 'toro', D, [0, 1.15 * r, 0], [0.95 * r, r, 0.95 * r], [1.5708, 0, 0]); }
+      const pelo = L.fine ? 0.9 * r : 1.16 * r; L.add('tinta', 'disco', Z, [0, pelo, 0], [0.9 * r, 1, 0.9 * r]); // la zuppa arriva quasi all'orlo: non si vede piu' cosa c'e' sotto
+      for (let i = 0; i < 13; i++) { const a = i * 2.4, q = 0.78 * r * Math.sqrt((i + 0.5) / 13), s = r * (0.055 + 0.03 * caso2(i, 5)); L.add('tinta', 'sfera', pezzi[i % 4], [Math.sin(a) * q, pelo + 0.004, Math.cos(a) * q], [s * 1.25, s * 0.55, s], [0, a, 0]); }
+      for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.5; L.add('tinta', 'cono', C, [Math.sin(a) * 0.55 * r, 0.02 * r, Math.cos(a) * 0.55 * r], [0.08 * r, 0.3 * r, 0.08 * r], [Math.PI, 0, 0]); }
+      const su = alto - y, cima = Math.min(su, h + 0.85 * r); for (const k of [-1, 1]) L.add('tinta', 'sfera', D, [k * 1.0 * r, 1.02 * r, 0], [0.07 * r, 0.11 * r, 0.09 * r]);
+      const M = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [-Math.cos(a) * 1.02 * r, 1.02 * r + Math.sin(a) * (cima - 1.02 * r), 0]; }); if (L.fine) tuboL(L, 'tinta', M, 0.035 * r, D, 18, 6); else STOVIGLIE.bastoni(L, M, 0.035 * r, D);
+      if (su > cima + 0.05) { const n = Math.max(1, Math.round((su - cima) / 0.075)), p = (su - cima) / n; for (let i = 0; i < n; i++) { const Y = cima + (i + 0.5) * p; if (L.fine) { const e = p * 0.62, w = 0.017, A1 = Array.from({ length: 9 }, (_, j) => { const a = j * 0.785398; return i % 2 ? [Math.sin(a) * w, Y + Math.cos(a) * e, 0] : [0, Y + Math.cos(a) * e, Math.sin(a) * w]; }); tuboL(L, 'tinta', A1, 0.0055, D, 10, 5); } else L.add('tinta', 'box', D, [0, Y, 0], [0.025, p * 0.9, 0.012]); } }
+    });
+  },
+  bastoni(L, P, r, col) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); L.add('tinta', 'box', col, a.map((q, j) => (q + b[j]) / 2), [r * 1.8, r * 1.8, l * 1.04], [Math.atan2(-d[1], d[2]), Math.asin(d[0] / l), 0]); } },
+  fuocoDaCampo(L, x, z) { // il fuoco della piazza: cerchio di sassi, brace, ciocchi a raggiera e il treppiede di pali che regge il paiolo
+    L.qui(x, 0, z, 0, () => {
+      L.add('tinta', 'disco', 0x2a2420, [0, 0.012, 0], [0.56, 1, 0.56]); for (let i = 0; i < 13; i++) { const a = i / 13 * 6.28318, s = 0.085 + 0.03 * caso2(i, 3); L.add('tinta', 'sfera', scuroHex(0x9a9184, 0.72 + 0.35 * caso2(i, 8)), [Math.sin(a) * 0.56, 0.05, Math.cos(a) * 0.56], [s * 1.35, s, s * 1.05], [0, a, 0]); }
+      for (let i = 0; i < 40; i++) { const a = i * 2.4, q = 0.32 * Math.sqrt((i + 0.5) / 40); L.add('luce', 'palla', [0xff5a1c, 0xd8380e, 0xb52a0a][i % 3], [Math.sin(a) * q, 0.025, Math.cos(a) * q], [0.034, 0.024, 0.03]); }
+      for (let i = 0; i < 6; i++) { const a = i * 1.0472 + 0.3, s = Math.sin(a), c = Math.cos(a), P = [[s * 0.5, 0.07, c * 0.5], [s * 0.27, 0.11, c * 0.27], [s * 0.05, 0.15, c * 0.05]]; if (L.fine) tuboL(L, 'tinta', P, STOVIGLIE.punte(0.046, 6), (u, v) => scuro(misto(0x6b4a30, 0x17110d, Math.min(1, v * 1.5)), 0.85 + 0.3 * caso2(Math.round(u * 8), i)), 6, 8); else STOVIGLIE.bastoni(L, P, 0.045, 0x4a3322); }
+      if (L.fine) for (let i = 0; i < 5; i++) { const a = i * 1.2566; fiamma(L, Math.sin(a) * 0.17, 0.07, Math.cos(a) * 0.17, 0.42 + 0.1 * caso2(i, 2), 0.3); } else for (let i = 0; i < 3; i++) L.add('luce', 'cono', 0xff8a2c, [Math.sin(i * 2.1) * 0.15, 0.26, Math.cos(i * 2.1) * 0.15], [0.13, 0.36, 0.13]);
+      for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 1.57, s = Math.sin(a), c = Math.cos(a), P = [[s * 0.86, 0, c * 0.86], [s * 0.4, 1.17, c * 0.4], [-s * 0.07, 2.36, -c * 0.07]]; if (L.fine) tuboL(L, 'legnoT', P, t => 0.036 - 0.01 * t, 0x8a6a48, 10, 8); else STOVIGLIE.bastoni(L, P, 0.034, 0x7d5b3a); }
+      for (const Y of [2.13, 2.165, 2.2]) if (L.fine) STOVIGLIE.anello(L, 'tinta', 0, Y, 0, 0.066, 0.014, 0xc9b17c, 14); else L.add('tinta', 'cil', 0xc9b17c, [0, Y, 0], [0.075, 0.03, 0.075]); // la corda che lega i pali
+      STOVIGLIE.paiolo(L, 0, 0.5, 0, 0.36, 2.14);
+    });
+  },
   calderone(L, x, y, z) { // paiolo grande della lavanderia, incastrato sul fornello, con l'orlo ribattuto e gli anelli
     const R = STOVIGLIE.RAME, n = 32, N = 0x3a2a22; L.qui(x, y, z, 0, () => {
       STOVIGLIE.tornio(L, 'oro', [[0, 0.004, N], [0.3, 0.004, N], [0.375, 0.05, N], [0.408, 0.14, scuro(R, 0.55)], [0.412, 0.26, scuro(R, 0.85)], [0.403, 0.3, R], [0.41, 0.306, scuro(R, 1.1)], [0.41, 0.33, scuro(R, 1.1)], [0.398, 0.337, scuro(R, 0.7)], [0.38, 0.45, R], [0.372, 0.53, scuro(R, 0.9)], [0.39, 0.585, R], [0.428, 0.618, scuro(R, 1.15)], [0.44, 0.632, scuro(R, 1.25)], [0.434, 0.645, scuro(R, 1.25)], [0.415, 0.638, R], [0.372, 0.59, scuro(R, 0.75)], [0.355, 0.53, scuro(R, 0.6)], [0.362, 0.44, scuro(R, 0.4)]], n, 1, { forma: (g, a, b, j) => [a * (1 + (j > 2 && j < 12 ? 0.004 * Math.sin(g * 11 + b * 40) : 0)), b] });
@@ -171,7 +196,7 @@ const STOVIGLIE = {
         if (!i) { L.add('tinta', 'box', 0x6b4323, [50.98, y0 + 0.21, 40.69], [4.36, 0.022, 0.018]); for (let j = 0; j < 4; j++) L.add('tinta', 'box', 0x6b4323, [48.99 + j * 1.327, y0 + 0.11, 40.708], [0.022, 0.225, 0.018]); } return true; } }
     return false;
   },
-  locanda(L, mat, geo, col, p, s) { if (mat !== 'tinta' || geo !== 'vaso' || !STOVIGLIE.vicino(p[0], 116.4) || !STOVIGLIE.vicino(p[1], 1.16) || !STOVIGLIE.vicino(s[1], 0.36)) return false; STOVIGLIE.banco(L, ...p, Math.round((p[2] - 71.4) / 0.75)); return true; },
+  locanda(L, mat, geo, col, p, s) { if (mat !== 'tinta' || geo !== 'vaso' || !STOVIGLIE.vicino(p[0], 206.4) || !STOVIGLIE.vicino(p[1], 1.16) || !STOVIGLIE.vicino(s[1], 0.36)) return false; STOVIGLIE.banco(L, ...p, Math.round((p[2] - 71.4) / 0.75)); return true; },
   dispensa(L, mat, geo, col, p, s) {
     if (mat !== 'tinta' || !STOVIGLIE.vicino(p[2], 26.8) || p[0] < 68.1 || p[0] > 71.9) return false; const i = Math.round((p[0] - 68.2) / 0.44);
     if (geo === 'vaso' && STOVIGLIE.vicino(s[1], 0.42)) { STOVIGLIE.scaffale(L, p[0], p[1], p[2], i, p[1] > 2); return true; }

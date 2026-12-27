@@ -53,7 +53,7 @@ float lume(vec3 l, vec3 p, vec3 n) { vec3 d = l - p; float q = dot(d, d); return
     try { f(); } finally { M.gemma = gemma; CIBI.tornio = tornio; tuboL = tubo; this.leggero = false; }
   },
   monta(L, B) { // le stazioni entrano nella Galleria; fiamme e aloni si contano una volta sola
-    BE.stazioni = []; for (const S1 of Object.values(this.stazioni)) { L.fiamme.push(...S1.vicino.fiamme); L.lumi.push(...S1.vicino.lumi); L.busti.push(...S1.vicino.busti); const v = S1.vicino.gruppo('b_'), l = S1.lontano.gruppo('b_'); l.visible = false; B.add(v, l); BE.stazioni.push({ a: S1.a, b: S1.b, v, l }); } this.stazioni = null;
+    BE.stazioni = []; for (const S1 of Object.values(this.stazioni)) { L.fiamme.push(...S1.vicino.fiamme); L.lumi.push(...S1.vicino.lumi); L.busti.push(...S1.vicino.busti); const v = S1.vicino.gruppo('b_'), l = S1.lontano.gruppo('b_'); l.visible = false; for (const o of l.children) if (o.isMesh && o.material === MAT.b_oro && o.geometry.index && o.geometry.index.count > 60000) o.geometry = sfoltisci(o.geometry, 0.018, () => false, true); B.add(v, l); BE.stazioni.push({ a: S1.a, b: S1.b, v, l }); } this.stazioni = null;
   },
   // i busti lontani hanno meno triangoli; il salone accanto, quando gli volti le spalle, non si disegna
   busti() { const F = new Map(), R = BE.busti.filter(b => !b.userData.busto[2]).map(b => { const g = b.geometry; if (!F.has(g)) F.set(g, g.index ? sfoltisci(g, 0.034, () => false, true) : g); const m = new THREE.Mesh(F.get(g), b.material); m.matrixAutoUpdate = false; m.matrix.copy(b.matrix); m.userData.busto = b.userData.busto; m.userData.rada = true; b.parent.add(m); return m; }); BE.rade = DISSOLVI.busti([...BE.busti, ...R], [['fine', SALE.BUSTO], ['poca', 9], ['rada', 1e9]]); },

@@ -3,7 +3,7 @@
 const PROFILI = (() => {
   const ARD = 0x56677c, PIETRA = 0xe5dac2, CHIARA = 0xf4ead0, VETRO = 0x33465c, MATTONE = 0x96604c, vero = L => L instanceof LottoFuori;
   // gli spigoli dei palazzi: 1 rientrante, -1 sporgente. Li' i tetti si tagliano a quarantacinque gradi e si incontrano
-  const SPIGOLI = [[-4, 16, 1], [-4, -16, 1], [44, 26, 1], [44, -26, 1], [92, 14, 1], ...[[44, 16], [44, -16], [74, 26], [74, -26], [74, 42], [74, -42], [92, 26], [92, -26], [120, 14], [120, -14], [92, 44], [74, 44], [-26, 62], [-26, -62]].map(q => [...q, -1])];
+  const SPIGOLI = [[-4, 16, 1], [-4, -16, 1], [44, 26, 1], [44, -26, 1], ...[[44, 16], [44, -16], [74, 26], [74, -26], [74, 42], [74, -42], [92, 26], [92, -26], [147, 14], [147, -14], [119, 14], [119, -14], [92, 44], [74, 44], [-26, 62], [-26, -62]].map(q => [...q, -1])];
   const spigolo = p => { const s = SPIGOLI.find(q => Math.abs(q[0] - p[0]) < 0.15 && Math.abs(q[1] - p[2]) < 0.15); return s ? s[2] : 0; };
   const scatola = (L, l, mat, col, u, y, d, w, h, p) => L.add(mat, 'box', col, pt(l, u, y, d), l.dx ? [w, h, p] : [p, h, w]);
   // una faccia che guarda sempre verso n
@@ -68,14 +68,14 @@ const PROFILI = (() => {
     REGGIA.tetto(L, l, 0, w, H + 0.1, 0, false); for (let i = 0; i < finestre; i++) lucarna(L, l, (i + 0.5) * w / finestre, H + 0.95, -0.75);
   }
   function sfondo(L) {
-    const F = vero(L), z = 13.98, su = F ? 17 : 19.2; palazzo(L, { ox: 92, oz: z, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); palazzo(L, { ox: 120, oz: z, dx: 0, dz: -1, nx: 1, nz: 0, len: 28 }, 7, 5);
-    for (const [x, q] of [[99, 8.6], [106, 8.6], [113, 8.6]]) camino(L, x, q, su - 0.4, 3); for (const q of [2, -6]) camino(L, 114.6, q, su - 0.4, 3, 0.9, 1.7);
-    const W = F ? (L.ovest = new LottoFuori()) : L; palazzo(W, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 30 }, 8, 5); palazzo(W, { ox: 74, oz: 44, dx: 1, dz: 0, nx: 0, nz: 1, len: 17.98 }, 4, 3); if (F) for (const q of [21, 29, 37]) camino(W, 86.8, q, su - 0.4, 3, 0.9, 1.7);
+    const F = vero(L), z = 13.98, su = F ? 17 : 19.2; palazzo(L, { ox: 119, oz: z, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); palazzo(L, { ox: 147, oz: z, dx: 0, dz: -1, nx: 1, nz: 0, len: 28 }, 7, 5);
+    for (const [x, q] of [[126, 8.6], [133, 8.6], [140, 8.6]]) camino(L, x, q, su - 0.4, 3); for (const q of [2, -6]) camino(L, 141.6, q, su - 0.4, 3, 0.9, 1.7);
+    const W = F ? (L.ovest = new LottoFuori()) : L; parete(W, VIALE.finta(92, 101, 26, 44), 'o'); parete(W, VIALE.finta(74, 92, 44, 53), 'n'); if (F) parete(W, VIALE.finta(173, 182, 40, 48), 'e'); palazzo(W, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 18 }, 5, 3); palazzo(W, { ox: 74, oz: 44, dx: 1, dz: 0, nx: 0, nz: 1, len: 17.98 }, 4, 3); if (F) for (const q of [31, 38]) camino(W, 86.8, q, su - 0.4, 3, 0.9, 1.7);
     // la copertina sul muro di cinta, dove non ci sono palazzi: senza, il bordo sembra di carta
-    const m = 'tinta', C = (x, zz, w, d) => { L.add(m, 'box', 0xc9b697, [x, 5.03, zz], [w, 0.14, d]); L.add(m, 'box', 0xd8ccb0, [x, 5.14, zz], [w - (w < 1 ? 0.14 : 0), 0.1, d - (d < 1 ? 0.14 : 0)]); }; C(92, 55, 0.56, 22); C(135, 14, 30, 0.56); C(150, 40, 0.56, 52); C(98, 66, 12, 0.56); C(120, 66, 4, 0.56); C(149.1, 66, 1.8, 0.56);
+    const m = 'tinta', C = (x, zz, w, d) => { L.add(m, 'box', 0xc9b697, [x, 5.03, zz], [w, 0.14, d]); L.add(m, 'box', 0xd8ccb0, [x, 5.14, zz], [w - (w < 1 ? 0.14 : 0), 0.1, d - (d < 1 ? 0.14 : 0)]); }; C(182, 40, 0.56, 52); C(211, 14, 58, 0.56); C(240, 40, 0.56, 52); C(188, 66, 12, 0.56); C(210, 66, 4, 0.56); C(239.1, 66, 1.8, 0.56);
     // la prigione, bassa e di pietra, con le finestrelle a sbarre
-    const B = (c, p, s, r) => L.add('tinta', 'box', c, p, s, r), P = 0xb5a78a; B(P, [127.8, 5.95, 71], [11.4, 2.1, 9.9]); B(0xcfc2a2, [127.8, 5.03, 66], [11.7, 0.18, 0.4]); B(0xcfc2a2, [127.8, 6.95, 66.02], [11.7, 0.2, 0.36]); for (const x of [123.6, 129, 131.8]) { B(0x14181c, [x, 6, 66.04], [0.8, 0.8, 0.06]); for (const k of [-1, 1]) { B(0xcfc2a2, [x + k * 0.5, 6, 65.98], [0.2, 1.1, 0.22]); B(0xcfc2a2, [x, 6 + k * 0.5, 65.98], [1.2, 0.2, 0.24]); } for (const k of [-0.22, 0, 0.22]) B(0x2f2c2a, [x + k, 6, 65.96], [0.05, 0.8, 0.05]); }
-    coperto(L, 127.8, 71, Math.PI, 11.4, 5, 7, 3.4, 0.4, 0x5f5a58, false);
+    const B = (c, p, s, r) => L.add('tinta', 'box', c, p, s, r), P = 0xb5a78a; B(P, [217.8, 5.95, 71], [11.4, 2.1, 9.9]); B(0xcfc2a2, [217.8, 5.03, 66], [11.7, 0.18, 0.4]); B(0xcfc2a2, [217.8, 6.95, 66.02], [11.7, 0.2, 0.36]); for (const x of [213.6, 219, 221.8]) { B(0x14181c, [x, 6, 66.04], [0.8, 0.8, 0.06]); for (const k of [-1, 1]) { B(0xcfc2a2, [x + k * 0.5, 6, 65.98], [0.2, 1.1, 0.22]); B(0xcfc2a2, [x, 6 + k * 0.5, 65.98], [1.2, 0.2, 0.24]); } for (const k of [-0.22, 0, 0.22]) B(0x2f2c2a, [x + k, 6, 65.96], [0.05, 0.8, 0.05]); }
+    coperto(L, 217.8, 71, Math.PI, 11.4, 5, 7, 3.4, 0.4, 0x5f5a58, false);
   }
   // tetto a due falde con timpani: nella Bella quello delle case, tegola per tegola; nella Leggera liscio ma con il suo spessore
   function liscio(L, w, h, f, rh, o, col) { // stessa forma di tetto() in case.js
@@ -91,10 +91,10 @@ const PROFILI = (() => {
   // il graticcio del timpano: puntoni, catena e colonnello, tutti incastrati l'uno nell'altro
   function frontone(L, X, s, f, h, rh, w) { const B = (a, b, l) => { const dz = b[0] - a[0], dy = b[1] - a[1]; L.add('tinta', 'box', 0x5b3d24, [X + s * 0.03, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2], [0.1, l, Math.hypot(dz, dy)], [-Math.atan2(dy, dz), 0, 0]); }, m = h + rh * 0.5; for (const k of [-1, 1]) { B([k * (f - 0.05), h - 0.22], [0, h + rh - 0.34], w); B([k * f * 0.26, h], [k * f * 0.26, m], w * 0.8); } B([-f, h - 0.02], [f, h - 0.02], w); B([-f * 0.5, m], [f * 0.5, m], w * 0.9); B([0, m], [0, h + rh - 0.2], w * 0.8); }
   function locanda(L) { // il Cavallo Bianco: profondo come la sala che c'e' dentro, con timpani, due falde e comignoli
-    const B = (c, p, s, r) => L.add('tinta', 'box', c, p, s, r); B(0xeadfc4, [111, 6.45, 73], [13.98, 3.1, 9.9]); B(0x5b3d24, [111, 7.9, 65.92], [14.1, 0.22, 0.16]); B(0xeadfc4, [111, 7.85, 67], [13.98, 0.3, 2.1]);
-    for (const s of [-1, 1]) { const x = 111 + s * 7.02; for (const z of [66.02, 69, 72, 75, 77.9]) B(0x5b3d24, [x, 6.4, z], [0.1, 2.8, 0.2]); B(0x5b3d24, [x, 5, 72], [0.12, 0.22, 12.1]); for (const [z, k] of [[67.5, 1], [76.45, -1]]) B(0x5b3d24, [x, 6.42, z], [0.08, 0.16, 3.85], [k * 0.75, 0, 0]);
+    const B = (c, p, s, r) => L.add('tinta', 'box', c, p, s, r); B(0xeadfc4, [201, 6.45, 73], [13.98, 3.1, 9.9]); B(0x5b3d24, [201, 7.9, 65.92], [14.1, 0.22, 0.16]); B(0xeadfc4, [201, 7.85, 67], [13.98, 0.3, 2.1]);
+    for (const s of [-1, 1]) { const x = 201 + s * 7.02; for (const z of [66.02, 69, 72, 75, 77.9]) B(0x5b3d24, [x, 6.4, z], [0.1, 2.8, 0.2]); B(0x5b3d24, [x, 5, 72], [0.12, 0.22, 12.1]); for (const [z, k] of [[67.5, 1], [76.45, -1]]) B(0x5b3d24, [x, 6.42, z], [0.08, 0.16, 3.85], [k * 0.75, 0, 0]);
       for (const z of [70.5, 73.5]) { const X = x + s * 0.0; B(0x1f2c38, [X, 6.4, z], [0.03, 1.2, 0.86]); for (const k of [-1, 1]) { B(0x5b3d24, [X, 6.4, z + k * 0.49], [0.18, 1.4, 0.13]); B(0x5b3d24, [X, 6.4 + k * 0.66, z], [0.2, 0.14, 1.1]); B(0x3f5f8a, [X + s * 0.05, 6.4, z + k * 0.78], [0.06, 1.24, 0.42]); } B(0xefe6d0, [X, 6.4, z], [0.07, 1.2, 0.06]); B(0xefe6d0, [X, 6.55, z], [0.07, 0.06, 0.86]); } }
-    coperto(L, 111, 71.95, Math.PI, 14, 6.05, 8, 5, 0.5, 0x8a4a34, true);
+    coperto(L, 201, 71.95, Math.PI, 14, 6.05, 8, 5, 0.5, 0x8a4a34, true);
   }
 
   // ---- le case del villaggio nella grafica Leggera: fianchi a graticcio, gronde con spessore, finestre e porte infossate ----
@@ -111,6 +111,6 @@ const PROFILI = (() => {
   { const prima = casa; casa = function (L, ...r) { prima(L, ...r); if (!vero(L)) casaLeggera(L, ...r); }; }
   { const prima = esterni; esterni = function (LC, LG) { prima(LC, LG); corti(LC); giardini(LG); }; }
   // l'ala a ovest sta sopra la Piazza d'Armi: si mostra solo a chi e' nel villaggio
-  { const prima = passoFuori; passoFuori = function () { prima(); const q = FUORI.gruppi.borgo; if (q && q.ovest) q.ovest.visible = G.x > 92; }; const s = REGGIA.segreto; REGGIA.segreto = G1 => { if (G1.nome !== 'borgo') s.call(REGGIA, G1); }; }
-  return { TESTATE, sfondo, locanda, camino, lucarna, spigolo };
+  { const prima = passoFuori; passoFuori = function () { prima(); const q = FUORI.gruppi.borgo; if (q && q.ovest) q.ovest.visible = G.x > 119 && !(stanzaOra && stanzaOra.segreta); /* il muro di fuori non chiude l'uscita del cunicolo */ }; const s = REGGIA.segreto; REGGIA.segreto = G1 => { if (G1.nome !== 'borgo') s.call(REGGIA, G1); }; }
+  return { TESTATE, sfondo, palazzo, locanda, camino, lucarna, spigolo };
 })();

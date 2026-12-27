@@ -65,7 +65,7 @@ function corredoVR() {
 // ---------------- Entrare e uscire ----------------
 function guastoVR(t) { if (modo === 'titolo') { $('vrAvviso').textContent = t; $('vrAvviso').hidden = false; } else avviso(t, 'male'); }
 async function entraInVR() {
-  if (VR.attiva || VR.apre || !navigator.xr) return; VR.apre = true; $('vrAvviso').hidden = true; SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni);
+  if (VR.attiva || VR.apre || !navigator.xr) return; VR.apre = true; $('vrAvviso').hidden = true; SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni, forzaMusica(st.opz.volume));
   if (modo !== 'titolo') { salva(); if (altrove) { VR.apre = false; return; } }
   let s = null;
   try {
@@ -86,7 +86,7 @@ async function entraInVR() {
   VR.apre = false;
 }
 function esceVR() {
-  const a = VR.attiva, q = VR.corredo; if (!a) return; if (musica) chiudiMusica(); VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
+  const a = VR.attiva, q = VR.corredo; if (!a) return; STRIGLIA.smetti(); MONTA.sede = null; if (musica) chiudiMusica(); VR.attiva = null; VR.con = null; rend.setAnimationLoop(null); rend.xr.enabled = false; q.occhio.disconnect(); document.body.classList.remove('vr');
   // se il visore ha faticato, la prossima volta si parte con un'immagine un po' meno nitida
   const m = a.medie.sort((x, y) => x - y); if (m.length > 8) { const k = m[m.length >> 1], n = k < 62 ? a.scala - 0.12 : k > 69 ? a.scala + 0.12 : a.scala; try { localStorage.setItem(CHIAVE + '-nitidezza', Math.max(0.65, Math.min(1.24, n)).toFixed(2)); } catch (e) { /* spazio finito */ } }
   q.carro.remove(camera); camera.remove(q.bordo); q.libro.g.visible = q.finestra.visible = q.risposte.visible = false; q.libro.el = null; scena.remove(q.carro, q.finestra, q.risposte, q.nome, q.libro.g, ...q.mani.map(k => k.punto)); scena.add(camera); camera.scale.set(1, 1, 1); camera.zoom = 1; camera.rotation.order = 'YXZ';
@@ -98,10 +98,10 @@ function guidaVR() {
   pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni premuta l'impugnatura per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li><li><b>Il tuo corpo</b>Abbassa lo sguardo per vedere come sei vestito, o mettiti davanti a uno specchio. L'abito cambia a ogni grado.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function menuVR() {
-  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button><button data-q="musica">${o.musica ? ICONE.musica : ICONE.senzaMusica}Musica: ${o.musica ? 'accesa' : 'spenta'}</button><button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
-    const k = b.dataset.q; if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { impostaGrafica(!GRAFICA.bella); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
+  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button>${VOLUME.riga()}<button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
+    const k = b.dataset.q; if (b.dataset.vol) VOLUME.tocca(b); if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { impostaGrafica(!GRAFICA.bella); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
     if (k === 'voci') { o.voci = !VOCI.accese(); VOCI.scarica(); salva(); menuVR(); }
-    if (k === 'musica' || k === 'suoni') { o[k] = !o[k]; SUONI.imposta(o.musica, o.suoni); salva(); menuVR(); }
+    if (k === 'suoni') { o.suoni = !o.suoni; SUONI.imposta(o.musica, o.suoni); salva(); menuVR(); }
   });
 }
 function videoVR(d, pagina) { VR.video = [d, pagina]; chiudi(); VR.attiva.s.end().catch(() => {}); } // YouTube si vede solo nel browser
@@ -143,10 +143,10 @@ function tastoAVR() {
   if ($('velo').hidden) { if (modo === 'gioco') faiVR(); return; } if (libro || performance.now() - apertoA < 350) return;
   const v = [...$('pannello').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), f = v.filter(b => b.classList.contains('forte')); if (f.length === 1) f[0].click(); else if (v.length === 1) v[0].click();
 }
-function tastoBVR() { if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if ($('velo').hidden) { if (modo === 'gioco') menuVR(); } else if (libro || !bloccato) esci(); }
+function tastoBVR() { if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if (STRIGLIA.attiva) return void STRIGLIA.smetti(); if ($('velo').hidden) { if (modo === 'gioco') menuVR(); } else if (libro || !bloccato) esci(); }
 // un colpo di levetta: passi di danza, pagine del diario, mosse dell'impasto. Restituisce vero se e' servito a qualcosa.
 function colpoVR(v) {
-  if (musica) return true;
+  if (musica || STRIGLIA.attiva) return true;
   if (ballo) { const b = ballo, r = !b.dato && b.k >= 0; rispondi({ sx: 'sinistra', dx: 'destra', giu: 'inchino', su: 'giro' }[v]); if (r) VR.corredo.mani.forEach(m => vibraVR(m, b.scossa ? 0.9 : 0.35, b.scossa ? 180 : 50)); return true; }
   if (libro) { if (v === 'dx') giraA(libro.i + libro.per); if (v === 'sx') giraA(libro.i - libro.per); return true; }
   if (impasto && $('iCorsa')) { const b = $('pannello').querySelector(`[data-m="${{ sx: 'piega', giu: 'premi', dx: 'gira' }[v]}"]`); if (b) b.click(); return true; }
@@ -174,6 +174,7 @@ function cicloVR(t, frame) {
   }
   if (giu.b && !a.tasti.b) tastoBVR(); if (giu.a && !a.tasti.a) tastoAVR(); if (giu.l && !a.tasti.l) allarga(); a.tasti = giu; if (!VR.attiva) return;
   if (a.g && Math.hypot(G.x - a.g[0], G.z - a.g[1]) > 0.02) { a.allinea = true; a.v = 0; } // una scelta ha spostato il giocatore: si riparte dalla prossima immagine
+  else if (MONTA.si()) { if (MONTA.sede) G.yaw = carro.rotation.y + locale; G.pitch = 0; a.v = 0; if (SELLA.su && modo === 'gioco') SELLA.guida(dt, mx, my, corre); a.corsa += ((SELLA.su && Math.abs(SELLA.v) > 0.4 ? 0.55 : 0) - a.corsa) * Math.min(1, dt * 3); }
   else if (!ballo && !musica) {
     G.yaw = carro.rotation.y + locale; G.pitch = 0;
     // passi veri nella stanza: il corpo segue la testa finche' puo'; se la testa va oltre un muro, si sposta la reggia
@@ -183,11 +184,11 @@ function cicloVR(t, frame) {
     a.corsa += ((va ? (corre ? 0.95 : 0.75) : 0) - a.corsa) * Math.min(1, dt * 9);
   } else { a.corsa = 0; if (ballo) gestiVR(p); else posaMusicaVR(p, locale); }
   q.bordo.material.opacity = a.corsa; q.bordo.visible = a.corsa > 0.02; a.g = [G.x, G.z];
-  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); if (!VR.attiva) return;
+  if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt); if (!VR.attiva) return;
   if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
-  const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); carro.updateMatrixWorld(true);
+  const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); SELLA.passo(dt); CARROZZA.mostra(dt); if (MONTA.si()) [hx, hz] = MONTA.vr(p, locale); carro.updateMatrixWorld(true);
   a.testa.set(carro.position.x + hx, carro.position.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
-  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); ioTocca(); SARTO.passo(dt); disegnaScena();
+  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); ioTocca(); SARTO.passo(dt); STRIGLIA.dopo(dt); SELLA.dopo(dt); disegnaScena();
 }
 // nel ballo contano anche i movimenti veri: un inchino o un passo di lato
 function gestiVR(p) {

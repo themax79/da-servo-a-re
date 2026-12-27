@@ -106,7 +106,7 @@ function muoviAttore(dt) {
     if (!attore) { const q = PERSONE[p.chi], c = q.casa || [q.x, q.z]; if (attesaAttore <= 0 && Math.hypot(G.x - c[0], G.z - c[1]) < 11) iniziaSegui(p); return; }
     const o = attore, d = dista(o); o.eta += dt; let va = false; const fermoTu = VR.attiva ? !VR.attiva.v : Math.hypot(G.x - (o.px || G.x), G.z - (o.pz || G.z)) < 0.4 * dt; o.px = G.x; o.pz = G.z;
     if (o.voltato > 0) { o.voltato -= dt; o.ry = Math.atan2(G.x - o.x, G.z - o.z); if (o.voltato < 1.5 && !fermoTu && d < 14 && stanzaIn(o.x, o.z) === stanzaOra) { o.vista += dt; if (o.vista > 0.35) return perso('Ti ha visto. Aspetta che torni e riprova'); } if (o.voltato <= 0) o.prossima = o.eta + 6 + Math.random() * 4; }
-    else { o.tira = (o.tira || 0) - dt; o.conto = (o.conto || 0) + dt; if (o.conto > 1.5) { if (o.qx !== undefined && Math.hypot(o.x - o.qx, o.z - o.qz) < 0.8) { o.tira = 1.2; o.via = o.via.slice(-1); } o.conto = 0; o.qx = o.x; o.qz = o.z; } /* se balla sul posto tira dritto, cosi' non resta mai incastrato */ va = passoVerso(o, 2.8, dt); if (o.eta > o.prossima) { o.voltato = 2.4; o.vista = 0; avviso('Si sta voltando: fermati!', 'male'); } else if (!va) { if (d < 30) { togliAttore(); avviso('È arrivato. Avvicinati', 'bene'); return avanti(); } return perso('Lo hai perso di vista'); } }
+    else { o.tira = (o.tira || 0) - dt; o.conto = (o.conto || 0) + dt; if (o.conto > 1.5) { if (o.qx !== undefined && Math.hypot(o.x - o.qx, o.z - o.qz) < 0.8) { o.tira = 1.2; o.via = o.via.slice(-1); } o.conto = 0; o.qx = o.x; o.qz = o.z; } /* se balla sul posto tira dritto, cosi' non resta mai incastrato */ va = passoVerso(o, 2.1, dt); /* svelto, ma non di corsa */ if (o.eta > o.prossima) { o.voltato = 2.4; o.vista = 0; avviso('Si sta voltando: fermati!', 'male'); } else if (!va) { if (d < 30) { togliAttore(); avviso('È arrivato. Avvicinati', 'bene'); return avanti(); } return perso('Lo hai perso di vista'); } }
     if (d < 2.4 && o.eta > 7) return perso('Troppo vicino: ti ha sentito'); if (d > 38) return perso('Lo hai perso di vista'); posa(o, dt, va);
   } else if (p.t === 'insegui') {
     if (!attore) { const g = modelloGazza(), s = p.soste[0]; scena.add(g); attore = { p, g, i: 0, x: s[0], z: s[1], y: s[2], ry: 0, volo: 1, t: 0 }; }
@@ -132,5 +132,12 @@ const TEMPI = { scena: 6, scelta: 6, ordine: 25, cuoco: 25, cerca: 75, segui: 13
 // ---------------- Fine di un capitolo ----------------
 function fineCapitolo(d) {
   const min = Math.max(1, Math.round(st.secondi / 60));
-  pannello(`<h2>Fine del ${esc(d.finale[0])}</h2>${d.finale[1].map(t => `<p>${esc(testoDi(t))}</p>`).join('')}<p class="sotto" style="margin:0">Tempo passato a muoverti nella reggia: ${min} minuti. Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}.</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { st.finale = null; chiudi(); salva(); } }, true);
+  pannello(`<h2>Fine del ${esc(d.finale[0])}</h2>${d.finale[1].map(t => `<p>${esc(testoDi(t))}</p>`).join('')}<p class="sotto" style="margin:0">Tempo passato a muoverti nella reggia: ${min} minuti. Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}.</p><button class="forte" data-ok="1">Continua</button>`, b => { if (b.dataset.ok) { st.finale = null; chiudi(); salva(); apreCapitolo(d.capitolo + 1); } }, true);
+}
+// Il titolo del capitolo che comincia: riempie lo schermo e svanisce in dissolvenza. Non ferma il gioco e non prende i tocchi.
+function apreCapitolo(n) {
+  const s = STORIE.find(q => q.nome.startsWith(`Capitolo ${n}: `)); if (!s) return; const nome = s.nome.slice(s.nome.indexOf(': ') + 2);
+  if (VR.attiva) return banner(s.nome); // nel visore la pagina non si vede: il titolo compare davanti a te
+  const v = $('nuovoCapitolo'); if (v) v.remove(); const e = document.createElement('div'); e.id = 'nuovoCapitolo'; e.setAttribute('role', 'status');
+  e.innerHTML = `<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><p>Capitolo ${n}</p><h2>${esc(nome)}</h2><hr>`; document.body.append(e); SUONI.effetto('pagina'); setTimeout(() => e.remove(), 5400);
 }

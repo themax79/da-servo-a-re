@@ -1,6 +1,6 @@
 // SCULTURE: i busti all'antica dei cortili, Ercole e Marte accanto all'orologio, i trofei d'armi sulla balaustra.
 // Cinque busti scolpiti, ciascuno in tre finezze: da vicino si vedono i lineamenti, da lontano bastano poche facce.
-const SCULTURE = { modelli: [], lista: [], FINEZZE: [0.62, 0.3, 0.12], DISTANZE: [6, 13, 24] };
+const SCULTURE = { modelli: [], lista: [], FINEZZE: [0.62, 0.3, 0.12], DISTANZE: [6, 13, 24, 42] };
 const ombraMarmo = (ny, k = 1) => 1 - 0.42 * k * (1 - Math.max(0, Math.min(1, 0.62 + 0.55 * ny))); // la polvere e l'ombra stanno sotto le sporgenze
 SCULTURE.patina = function (b, n0, k = 1) { for (let i = n0; i < b.p.length / 3; i++) { const f = ombraMarmo(b.n[i * 3 + 1], k); b.c[i * 3] *= f; b.c[i * 3 + 1] *= f * (0.965 + 0.035 * f); b.c[i * 3 + 2] *= f * (0.9 + 0.1 * f); } };
 // ---- busti: le proporzioni sono quelle dei busti veri della Corte di Marmo e delle sale. Collo corto e robusto, spalle larghe, toga a pieghe, piede tornito.
@@ -89,7 +89,7 @@ SCULTURE.mensola = function (L) { // mensola a voluta con la foglia d'acanto, da
   L.griglia(m, 4, 6, (u, v) => { const y = -0.74 + 0.46 * v, [, d] = P(y), t = u * 2 - 1, w = 0.115 * Math.sin(0.25 + v * 2.5) * (1 + 0.2 * Math.sin(v * 24)); return [t * w, y, d + 0.035 + 0.02 * Math.cos(t * 8) + 0.07 * (1 - v) ** 3]; }, c); L.add(m, 'palla', c, [0, -0.96, 0.05], [0.045, 0.055, 0.045]); SCULTURE.patina(L._b(m), n0, 0.9);
 };
 SCULTURE.busto = function (L, l, u, y, d = 0) { const q = pt(l, u, y, d), n = SCULTURE.lista.length; L.qui(...q, rotLato(l), () => SCULTURE.mensola(L)); const p = pt(l, u, y, d + 0.23); SCULTURE.lista.push({ n: (n * 3 + Math.floor(n / 5)) % 5, p, ry: rotLato(l) + 0.25 * Math.sin(n * 2.3), s: 1.32 + 0.05 * Math.sin(n * 1.7), tono: 0.86 + 0.14 * Math.abs(Math.sin(n * 4.1)), ovest: !!L.dovest }); };
-SCULTURE.finezze = n => { const t = SCULTURE.FINEZZE.map(q => SCULTURE.testa(n, q)); t.push(t[2].index ? sfoltisci(t[2], 0.045, () => false, true) : t[2]); return t; }; // la quarta, per i busti in fondo alla corte
+SCULTURE.finezze = n => { const t = SCULTURE.FINEZZE.map(q => SCULTURE.testa(n, q)); for (const p of [0.065, 0.1]) t.push(t[2].index ? sfoltisci(t[2], p, () => false, true) : t[2]); return t; }; // la quarta e la quinta, per i busti in fondo alla corte
 SCULTURE.monta = function (G1) {
   if (!SCULTURE.modelli.length) for (let n = 0; n < 5; n++) SCULTURE.modelli.push(SCULTURE.finezze(n)); materiaFuori(G1, 'bustoT'); const M = MAT[G1.serie + 'bustoT'], N = SCULTURE.lista.length;
   SCULTURE.serie = SCULTURE.modelli.map((r, n) => r.map(g => { const m = new THREE.InstancedMesh(g, M, Math.max(1, SCULTURE.lista.filter(b => b.n === n).length)); m.frustumCulled = false; m.count = 0; m.setColorAt(0, new THREE.Color(1, 1, 1)); G1.bella.add(m); return DISSOLVI.prepara(m); })); DISSOLVI.attrezza(M); void N; SCULTURE.x = 1e9; SCULTURE.posa(0, 0, true);

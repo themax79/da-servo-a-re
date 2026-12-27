@@ -55,7 +55,7 @@ function sistemaGente() {
   const p = passoOra(), chi = p && p.luogo ? p.a || p.chi : null, via = p && p.t === 'segui' && attore ? p.chi : null;
   for (const id in PERSONE) {
     const q = PERSONE[id]; q.casa = q.casa || [q.x, q.z];
-    const [x, z] = id === chi ? p.luogo : id === via ? [9999, 9999] : id === 'marchese' && st.fatti.congiura4 ? (haScelto('c10_3', 'lavoro') || haScelto('c10_3', 'esilio') ? [9999, 9999] : [133.4, 72.6]) : q.dove ? q.dove() : q.casa; if (q.x === x && q.z === z) continue;
+    const [x, z] = id === chi ? p.luogo : id === via ? [9999, 9999] : id === 'marchese' && st.fatti.congiura4 ? (haScelto('c10_3', 'lavoro') || haScelto('c10_3', 'esilio') ? [9999, 9999] : [223.4, 72.6]) : q.dove ? q.dove() : q.casa; if (q.x === x && q.z === z) continue;
     if (Math.hypot(G.x - q.x, G.z - q.z) < 14 && GENTE[id] && GENTE[id].g.visible || Math.hypot(G.x - x, G.z - z) < 1.2) continue;
     q.x = x; q.z = z; if (GENTE[id]) { GENTE[id].x = x; GENTE[id].z = z; }
   }
@@ -90,15 +90,53 @@ function passoVerso(o, vel, dt) {
   o.attesa = 0; o.x += ux * vel * dt; o.z += uz * vel * dt; o.ry = Math.atan2(ux, uz); return true;
 }
 // se davanti c'e' qualcuno ci si fa da parte, ognuno alla propria destra; se non c'e' posto si aspetta
-function* altraGente(o) { yield G; for (const g of [passanti, ronda, Object.values(GENTE), [ospite, attore, ladro]]) for (const a of g) if (a && a !== o) yield a; }
+function* altraGente(o) { yield G; for (const g of [passanti, ronda, Object.values(GENTE), [ospite, attore, ladro]]) for (const a of g) if (a && a !== o && a !== o.con) yield a; }
 function scansa(o, ux, uz) {
-  const fermi = new Set(Object.values(GENTE)); // chi sta fermo al suo posto e' gia' aggirato dalla strada: si scansa solo chi e' proprio davanti
-  let v = null, D = 1.7; for (const a of altraGente(o)) { const x = a.x - o.x, z = a.z - o.z; if (Math.abs(x) > D || Math.abs(z) > D) continue; const d = Math.hypot(x, z); if (d < D && x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) < (fermi.has(a) ? 0.5 : 0.95)) { D = d; v = { x, z }; } }
+  // chi sta fermo al suo posto e' gia' aggirato dalla strada: si scansa solo chi e' proprio davanti
+  let v = null, D = 1.7; for (const a of altraGente(o)) { const x = a.x - o.x, z = a.z - o.z; if (Math.abs(x) > D || Math.abs(z) > D) continue; const d = Math.hypot(x, z); if (d < D && x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) < (Object.values(GENTE).includes(a) ? 0.5 : 0.95)) { D = d; v = { x, z }; } }
   if (!v) return null; const dx = -uz, dz = ux, lat = v.x * dx + v.z * dz, avanti = D < 0.95 ? 0 : 0.55;
   for (const k of lat > 0.12 ? [-1, 1] : [1, -1]) { const x = ux * avanti + dx * k, z = uz * avanti + dz * k, n = Math.hypot(x, z); if (puoStare(o.x + x / n * 0.35, o.z + z / n * 0.35, 0.3)) return [x / n, z / n]; } return { fermo: true };
 }
 const girovaghi = () => [...ronda, ...passanti, ...(ladro ? [ladro] : []), ...(attore && attore.via ? [attore] : [])]; // aprono le porte anche loro
 function smonta(g) { smontaFigura(g); g.traverse(o => o.geometry && o.geometry.dispose()); scena.remove(g); }
+
+// ---------------- A passeggio: piano, con soste e chiacchiere ----------------
+// Ognuno fa pochi passi, si ferma, si guarda intorno; se vicino c'e' un altro libero gli va incontro, si salutano e parlano a turno. Chi e' fuori vista non viene calcolato.
+const PASSEGGIO = {
+  fra: (a, b) => a + Math.random() * (b - a),
+  andatura(o, dt, piano) { // parte e si ferma a poco a poco; prima si gira, poi cammina
+    if (o.lena === undefined) o.lena = 0; let e = o.ry - o.g.rotation.y; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); const u = o.via.length === 1 && !o.tappe.length ? Math.min(1, 0.3 + Math.hypot(o.via[0].x - o.x, o.via[0].z - o.z) * 0.9) : 1;
+    o.lena += ((e > 1.2 ? 0.12 : 1 - 0.55 * e) * u - o.lena) * Math.min(1, dt * 2.6); return piano * Math.max(0.1, o.lena);
+  },
+  ferma(o, t) { o.fa = 'sosta'; o.pausa = t; o.via = []; o.tappe = []; o.lena = 0; o.occhi = null; o.guardo = 0; },
+  meta(o) { // un posto vicino, davanti se si puo': non si torna subito indietro
+    const r = stanzaIn(o.x, o.z); if (!r) return false; const [x0, z0] = [Math.min(o.a[0], o.b[0]), Math.min(o.a[1], o.b[1])], [x1, z1] = [Math.max(o.a[0], o.b[0]), Math.max(o.a[1], o.b[1])], L = r.fuori ? 3.2 : 1.6; let m = null, voto = -9;
+    for (let i = 0; i < 9; i++) { const a = o.ry + (Math.random() + Math.random() - 1) * (i < 6 ? 1.5 : 3.1), l = this.fra(3.5, r.fuori ? 13 : 9), x = o.x + Math.sin(a) * l, z = o.z + Math.cos(a) * l; if (x < x0 - L || x > x1 + L || z < z0 - L || z > z1 + L || stanzaIn(x, z) !== r || !puoStare(x, z, o.raggio + 0.15) || !ANIMALI.portaLibera(x, z) || Object.values(PERSONE).some(p => Math.hypot(p.x - x, p.z - z) < 1.7) || !libera(o.x, o.z, x, z, o.raggio)) continue; const v = Math.random() + (Math.hypot(x - G.x, z - G.z) < 2 ? -2 : 0) - Math.abs(a - o.ry) * 0.3; if (v > voto) { voto = v; m = { x, z }; } }
+    if (m) { o.via = [m]; o.tappe = []; } else { o.verso = !o.verso; mandaA(o, ...(o.verso ? o.b : o.a)); } o.fa = 'va'; o.eta = 0; return true;
+  },
+  amico(o) { const r = stanzaIn(o.x, o.z); let m = null, D = r && r.fuori ? 24 : 14; for (const q of passanti) { if (q === o || q.con || !q.g.visible || (q.sazio || 0) > tempoTot || (dialogo && dialogo.o === q) || VR.con === q || stanzaIn(q.x, q.z) !== r) continue; const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < D && ANIMALI.portaLibera(q.x, q.z) && libera(o.x, o.z, q.x, q.z, 0.3)) { D = d; m = q; } } return m; },
+  lascia(o) { const q = o.con; for (const p of [o, q]) if (p) { p.con = null; p.occhi = null; p.sazio = tempoTot + this.fra(35, 80); p.g.userData.fig.discorre = p.g.userData.fig.annuisce = 0; if (p.fa !== 'sosta') this.ferma(p, this.fra(0.6, 2.5)); } },
+  incontra(o) { // si avvicina, si ferma a un passo e saluta
+    const q = this.amico(o); if (!q) return false; const d = Math.hypot(q.x - o.x, q.z - o.z) || 1, s = 0.5 + o.raggio + q.raggio, x = q.x + (o.x - q.x) / d * s, z = q.z + (o.z - q.z) / d * s; if (d > s && !puoStare(x, z, o.raggio)) return false;
+    this.ferma(q, 99); q.fa = 'aspetta'; q.con = o; q.occhi = o; o.con = q; o.occhi = q; o.via = d > s ? [{ x, z }] : []; o.tappe = []; o.fa = 'incontro'; o.eta = 0; return true;
+  },
+  volta: (o, q) => { o.ry = Math.atan2(q.x - o.x, q.z - o.z); },
+  passo(o, dt) {
+    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 1.9 || parli ? null : o.occhi; o.chino = 0;
+    if (o.saluta > 0) { o.saluta = Math.max(0, o.saluta - dt); o.chino = 0.24 * Math.sin(Math.PI * (1 - o.saluta / 1.5)); }
+    if (parli || (tu < 1.7 && !o.con)) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
+    if (o.fa === 'parla') { const c = o.disc, q = o.con; if (!q || q.con !== o || c.fine < tempoTot) { this.lascia(o); return false; } this.volta(o, q); if (c.turno < tempoTot) { c.turno = tempoTot + this.fra(2.2, 6.5); c.chi = c.chi === o ? q : o; } f.discorre = c.chi === o && c.turno - tempoTot > 0.7 ? 1 : 0; f.annuisce = c.chi === o ? 0 : 1; return false; }
+    if (o.fa === 'aspetta') { if (!o.con || o.con.con !== o) { this.ferma(o, 1); return false; } if (Math.hypot(o.con.x - o.x, o.con.z - o.z) < 5) this.volta(o, o.con); return false; }
+    if (o.fa === 'incontro') {
+      const q = o.con; o.eta += dt; if (!q || o.eta > 40) { this.lascia(o); return false; } if (o.via.length && passoVerso(o, this.andatura(o, dt, o.piano), dt) && o.via.length) return true;
+      if (Math.hypot(q.x - o.x, q.z - o.z) > 2.2) { this.lascia(o); return false; } o.via = []; o.lena = 0; o.fa = q.fa = 'parla'; o.disc = q.disc = { fine: tempoTot + this.fra(18, 45), turno: tempoTot + 1.6, chi: q }; o.saluta = q.saluta = 1.5; return false;
+    }
+    if (o.fa === 'va') { o.eta += dt; if (o.eta < 45 && passoVerso(o, this.andatura(o, dt, o.piano), dt) && (o.via.length || o.tappe.length)) return !o.attesa; this.ferma(o, this.fra(5, 16)); return false; }
+    // in sosta: guarda qua e la', a volte si gira; poi va da qualcuno, oppure riprende a passeggiare
+    if ((o.guardo = (o.guardo || 0) - dt) <= 0) { o.guardo = this.fra(2.5, 6); if (Math.random() < 0.35) o.ry += this.fra(-0.8, 0.8); const a = o.ry + this.fra(-0.9, 0.9); o.occhi = Math.random() < 0.7 ? { x: o.x + Math.sin(a) * 5, z: o.z + Math.cos(a) * 5 } : null; }
+    if ((o.pausa -= dt) <= 0) { o.occhi = null; if (!((o.sazio || 0) < tempoTot && Math.random() < 0.8 && this.incontra(o))) this.meta(o); } return false;
+  }
+};
 
 // ---------------- Guardie ----------------
 const RONDE = [[[-12, -37], [39, -37]], [[1, 10], [41, -9]], [[47, -12], [87, 12]], [[-13, 37.4], [26, 37.4]]], ronda = [];
@@ -116,7 +154,9 @@ function muoviGuardie(dt) {
       if (!ladro || ladro.stato === 'preso') { o.caccia = false; o.tappe = []; o.via = []; o.pausa = 2; }
       else { o.ricalcola = (o.ricalcola || 0) - dt; if (o.ricalcola <= 0) { o.ricalcola = 0.8; mandaA(o, ladro.x, ladro.z); } va = passoVerso(o, 5.4, dt); if (Math.hypot(o.x - ladro.x, o.z - ladro.z) < 1.5) prendiLadro(false); }
     } else if (d < (VR.con === o ? 6 : 1.7)) o.ry = Math.atan2(G.x - o.x, G.z - o.z);
-    else if (o.pausa <= 0) { va = passoVerso(o, 1.3, dt); if (!va) { o.verso = 1 - o.verso; mandaA(o, ...o.giro[o.verso]); o.pausa = 1.5; } }
+    else if (o.pausa <= 0) { // la ronda va piano, e ogni tanto si ferma a guardare
+      if ((o.tratto = (o.tratto === undefined ? PASSEGGIO.fra(6, 20) : o.tratto) - dt) < 0 && ANIMALI.portaLibera(o.x, o.z)) { o.tratto = PASSEGGIO.fra(14, 30); o.pausa = PASSEGGIO.fra(4, 9); o.lena = 0; }
+      else { va = passoVerso(o, PASSEGGIO.andatura(o, dt, 0.8), dt); if (!va) { o.verso = 1 - o.verso; mandaA(o, ...o.giro[o.verso]); o.pausa = PASSEGGIO.fra(5, 12); o.lena = 0; } } }
     // chi porta qualcosa di nascosto deve evitare lo sguardo delle guardie
     if (p && p.nascosto && st.compito.zaino && !o.caccia && o.riposo <= 0 && modo === 'gioco' && d < 7 && stanzaIn(o.x, o.z) === stanzaOra && ((G.x - o.x) * Math.sin(o.ry) + (G.z - o.z) * Math.cos(o.ry)) / (d || 1) > 0.35) { o.vista += dt; if (o.vista > 0.9) fermato(o); } else o.vista = Math.max(0, o.vista - dt);
     posa(o, dt, va);

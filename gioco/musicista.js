@@ -72,7 +72,7 @@ function scegliBrano(tipo) {
   pannello(`<h2>Sfida al maestro Lully</h2><p>«Suoni ${NOME_M[tipo]}? Vediamo se sai fare meglio di me.»</p><p>${spiega}</p><div class="opz">${Object.entries(SPARTITI).map(([k, b]) => { const v = R[tipo + '_' + k]; return `<button data-b="${k}">${esc(b.nome)}. ${b.livello}, Lully fa ${b.lully} su 100${v ? `. Il tuo record: ${v}` : ''}</button>`; }).join('')}<button data-a="luna">Prima fammi sentire come si fa</button>${tipo === 'cembalo' ? '<button data-f="1">La sfida dello spartito: leggi e suona</button>' : ''}</div>${CHIUDI}`, b => { if (b.dataset.f) return scegliFoglio(); const k = b.dataset.b || b.dataset.a; if (k) avviaMusica(tipo, k, !!b.dataset.a); });
 }
 function strumentoM(f, s) { // lo strumento da tenere in mano, con i materiali degli oggetti veri
-  const L = new LottoFine(); f(L); for (const k in L.m) if (!MAT['m_' + k]) { let o = null; try { o = SALE.legno && COMUNI[k] ? COMUNI[k]() : null; } catch (e) { /* si usa la tinta */ } MAT['m_' + k] = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, ...(o || { vertexColors: true }) }); MAT['m_' + k].side = THREE.DoubleSide; }
+  const L = new LottoFine(); f(L); for (const k in L.m) if (!MAT['m_' + k]) { let o = null; try { o = SALE.legno && COMUNI[k] ? COMUNI[k]() : null; } catch (e) { /* si usa la tinta */ } if (o) { delete o.opaco; delete o.asciutto; } MAT['m_' + k] = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, ...(o || { vertexColors: true }) }); MAT['m_' + k].side = THREE.DoubleSide; }
   const g = L.gruppo('m_'); g.scale.setScalar(s); g.traverse(o => { o.frustumCulled = false; }); return g;
 }
 function avviaMusica(tipo, brano, prova, foglio) {

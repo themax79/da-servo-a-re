@@ -5,9 +5,10 @@ const PR = {};
 const MAT = {};
 const OST = [];            // ostacoli per le collisioni
 const GRUPPI = {};         // stanza -> THREE.Group; gli esterni sono due: 'corti' e 'giardini'
-const chiaveGruppo = id => (!STANZE[id].fuori || STANZE[id].balcone ? id : STANZE[id].borgo ? 'borgo' : ['corte', 'onore', 'piazza'].includes(id) ? 'corti' : 'giardini');
+const chiaveGruppo = id => (!STANZE[id].fuori || STANZE[id].balcone ? id : STANZE[id].borgo ? 'borgo' : ['corte', 'onore', 'piazza', 'armi'].includes(id) ? 'corti' : 'giardini');
 const OROC = 0xe0ad45, MARMO = 0xf1ebdd, LEGNO = 0x6b4323, NERO = 0x2a2622;
 const ost = (x, z, w, d) => OST.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+const ostTondo = (x, z, rx, rz, n) => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 2 - 1, w = 2 * rx * Math.sqrt(1 - a * a); ost(x, z + a * rz, w, 2 * rz / n); } }; // una vasca rotonda, a strisce
 
 function preparaPrimitive() {
   const n = g => g.toNonIndexed();
@@ -80,7 +81,7 @@ function preparaMateriali() {
 }
 const MURI_VERI = { servitu: 'calce', cucina: 'calce', forno: 'calce', locanda: 'calce', prigione: 'conci', dispensa: 'conci', lavanderia: 'conci', mulino: 'conci', scuderia: 'conci' }; // la stanza resta di servizio, ma la parete ha la sua superficie
 const matMuro = r => MURI_VERI[r.id] || (r.muro === 'pietra' ? 'pietraMuro' : r.muro);
-const RUSTICHE = { servitu: { lato: 'n', v: [78.35, 82], w: 1.1, h: 1.7, y: 0.95, svaso: 0.08 }, cucina: { lato: 'n', v: [47.6, 55], w: 1.2, h: 1.8, y: 1.35, svaso: 0.08 }, forno: { lato: 'n', v: [59.4, 64.55], w: 1, h: 1.6, y: 1.5, svaso: 0.08 }, dispensa: { lato: 'n', v: [67, 73], w: 0.7, h: 1, y: 2, svaso: 0.08 }, locanda: { lato: 'n', v: [107.75, 114.2], w: 1.15, h: 1.5, y: 1.7, svaso: 0.08, z: 66 }, mulino: { lato: 'n', v: [154.2, 157.4], w: 0.95, h: 1.4, y: 1.9, svaso: 0.08, z: 30 }, prigione: { lato: 'n', v: [126], w: 0.7, h: 0.85, y: 1.98, svaso: 0.08, z: 66 }, scuderia: { lato: 'n', v: [98.4, 104.4, 110.4, 116.4], w: 1.7, h: 1.7, y: 3.9, svaso: 0.08, z: -14 }, lavanderia: { lato: 'n', v: [89.35], w: 1.1, h: 1.7, y: 1.1, svaso: 0.08 }, villaggio: { lato: 's', v: [142], w: 12, h: 5, y: 0, svaso: 0 } }; // finestrelle di servizio: il buco qui, il telaio in servitu.js
+const RUSTICHE = { servitu: { lato: 'n', v: [78.35, 82], w: 1.1, h: 1.7, y: 0.95, svaso: 0.08 }, cucina: { lato: 'n', v: [47.6, 55], w: 1.2, h: 1.8, y: 1.35, svaso: 0.08 }, forno: { lato: 'n', v: [59.4, 64.55], w: 1, h: 1.6, y: 1.5, svaso: 0.08 }, dispensa: { lato: 'n', v: [67, 73], w: 0.7, h: 1, y: 2, svaso: 0.08 }, locanda: { lato: 'n', v: [197.75, 204.2], w: 1.15, h: 1.5, y: 1.7, svaso: 0.08, z: 66 }, mulino: { lato: 'n', v: [244.2, 247.4], w: 0.95, h: 1.4, y: 1.9, svaso: 0.08, z: 30 }, prigione: { lato: 'n', v: [216], w: 0.7, h: 0.85, y: 1.98, svaso: 0.08, z: 66 }, scuderia: { lato: 'n', v: [125.4, 131.4, 137.4, 143.4], w: 1.7, h: 1.7, y: 3.9, svaso: 0.08, z: -14 }, lavanderia: { lato: 'n', v: [89.35], w: 1.1, h: 1.7, y: 1.1, svaso: 0.08 }, villaggio: { lato: 's', v: [232], w: 12, h: 5, y: 0, svaso: 0 } }; // finestrelle di servizio: il buco qui, il telaio in servitu.js
 
 // ---- Muri, pavimenti, soffitti ----
 const FINESTRE = {
@@ -308,6 +309,18 @@ const A = {
   },
   botte(L, x, y, z, r = 0.45) { ost(x, z, r * 2, r * 2); L.add('tinta', 'cil', 0x8a5a2e, [x, y + 0.55, z], [r, 1.1, r]); for (const b of [0.15, 0.55, 0.95]) L.add('tinta', 'cil', 0x33312f, [x, y + b, z], [r + 0.02, 0.06, r + 0.02]); },
   sacco(L, x, y, z) { L.add('tinta', 'sfera', 0xd8c49a, [x, y + 0.35, z], [0.3, 0.42, 0.28]); L.add('tinta', 'cono', 0xc9b284, [x, y + 0.8, z], [0.13, 0.2, 0.13], [Math.PI, 0, 0]); },
+  // la carrozza con i suoi cavalli: due ai lati del timone, oppure uno solo fra due stanghe
+  tiro(L, x, y, z, ry, lontano, cavalli) {
+    const tubo = (P, r, c) => { if (L instanceof LottoFine) return tuboL(L, 'legnoT', P, r, c, 12, 8); for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); L.add('tinta', 'box', c, [0, 1, 2].map(j => (a[j] + b[j]) / 2), [r * 2, r * 2, l], [Math.atan2(-d[1], d[2]), Math.asin(d[0] / l), 0]); } }, legno = 0x8a5a2e, fine = L instanceof LottoFine, solo = cavalli.length === 1, B = 2.22, YB = 0.76;
+    A.carrozza(L, x, y, z, ry); const s = Math.sin(ry), c = Math.cos(ry), sc = lontano - B;
+    cavalli.forEach(([dx, col, crin]) => A.cavallo(L, x + dx * c + lontano * s, y, z - dx * s + lontano * c, ry, col, crin, undefined, { largo: 0.36, dietro: [0.34, YB, -sc], redini: [-dx * 0.75, 1.45, 1.6 - lontano] }));
+    L.qui(x, y, z, ry, () => {
+      if (solo) for (const k of [-1, 1]) { tubo([[k * 0.46, 0.6, 1.4], [k * 0.47, 0.74, 2.3], [k * 0.46, 1.02, 3.1], [k * 0.45, 1.16, lontano + 0.1], [k * 0.4, 1.2, lontano + 0.62]], 0.034, legno); L.add('oro', 'sfera', OROC, [k * 0.4, 1.2, lontano + 0.63], [0.045, 0.045, 0.05]); L.add('tinta', 'box', 0x7a2320, [k * 0.43, 1.27, lontano + 0.2], [0.05, 0.26, 0.07]); } // le stanghe, appese al sellino
+      else { tubo([[0, 0.62, 1.4], [0, 0.74, 2.4], [0, 0.92, lontano], [0, 1.0, lontano + 0.98]], 0.045, legno); L.add('oro', 'sfera', OROC, [0, 1.0, lontano + 1], [0.06, 0.06, 0.075]); for (const [dx] of cavalli) { const k = Math.sign(dx); tubo([[dx * 0.9, 1.17, lontano + 0.72], [dx * 0.45, 1.02, lontano + 0.86], [k * 0.03, 1.0, lontano + 0.94]], 0.016, 0x7a2320); } tubo([[-0.75, 0.7, B - 0.12], [0.75, 0.7, B - 0.12]], 0.04, legno); } // il timone, legato ai pettorali; la bilancia porta i bilancini
+      for (const [dx] of cavalli) { tubo([[dx - 0.38, YB, B], [dx + 0.38, YB, B]], 0.032, legno); L.add('oro', 'box', OROC, [dx, YB - 0.03, B - 0.05], [0.06, 0.06, 0.14]); for (const k of [-1, 1]) { L.add('oro', 'sfera', OROC, [dx + k * 0.36, YB, B], [0.045, 0.045, 0.045]); if (!fine) tubo([[dx + k * 0.34, YB, B], [dx + k * 0.33, 1.18, lontano + 0.45]], 0.018, 0x7a2320); } } if (!fine) for (const [dx] of cavalli) L.add('tinta', 'box', 0x7a2320, [dx, 1.2, lontano + 0.5], [0.66, 0.09, 0.62]);
+      if (solo) tubo([[0, 0.66, 1.6], [0, 0.72, B]], 0.045, legno);
+    });
+  },
   carrozza(L, x, y, z, ry) {
     ost(x, z, 4.4, 2.2);
     L.qui(x, y, z, ry, () => {
@@ -428,11 +441,12 @@ const ARREDI = {
   guardie(L, r) { const y = r.y; for (const x of [19.6, 26.6]) { ost(x, 41.4, 1.8, 0.8); L.add('tinta', 'box', LEGNO, [x, y + 0.7, 41.5], [1.7, 0.1, 0.5]); for (let i = 0; i < 6; i++) { L.add('tinta', 'asta', 0x8a5a2e, [x - 0.7 + i * 0.28, y + 1.1, 41.45], [0.025, 2.2, 0.025], [0.08, 0, 0]); L.add('oro', 'cono', 0xc9ced4, [x - 0.7 + i * 0.28, y + 2.35, 41.55], [0.06, 0.4, 0.03]); } } A.lampadario(L, 23, y + 4.8, 37, 1.5, 2.2); A.tavolo(L, 19.4, y, 34, 1.5, 0.9, 0, 0x8a5a2e); A.sgabello(L, 19.4, y, 33, 0x2b4c9c); A.quadro(L, r, 'e', 0, 39.2, y + 2, 2.6, 2.6, 7); },
   scuderia(L, r) {
     const colori = [0x7a4a26, 0xe9e4da, 0x3b2618, 0x9a6b3a, 0xcfc8bd, 0x54301a];
-    for (let i = 0; i < 6; i++) { const nord = i < 3, x = 98 + (i % 3) * 6, z = nord ? -10.6 : 10.6, m = nord ? -1 : 1; A.cavallo(L, x + 0.7, 0, z, nord ? Math.PI : 0, colori[i], [0x2b1a10, 0xd8cfbd, 0x15100c][i % 3]); ost(x, m * 13.2, 3.4, 1); L.add('tinta', 'box', LEGNO, [x, 0.75, m * 13.2], [3.4, 0.3, 0.8]); L.add('tinta', 'box', 0x3b2414, [x, 0.92, m * 13.2], [3.2, 0.06, 0.6]); for (const a of [-1.5, 1.5]) L.add('tinta', 'box', LEGNO, [x + a, 0.35, m * 13.2], [0.15, 0.7, 0.6]); }
-    for (let i = 0; i < 4; i++) for (const m of [-1, 1]) { const x = 95.4 + i * 6; L.add('tinta', 'box', 0x7d5128, [x, 0.8, m * 11.3], [0.14, 1.6, 5]); ost(x, m * 11.3, 0.3, 5); L.add('tinta', 'cil', 0xd9cba8, [x, 3.5, m * 8.6], [0.24, 7, 0.24]); ost(x, m * 8.6, 0.5, 0.5); L.add('oro', 'palla', OROC, [x, 1.72, m * 8.8], [0.13, 0.13, 0.13]); }
-    ost(118.2, 9, 3, 6);
-    for (const z of [5, 4]) A.sacco(L, 118.8, 0, z - 1); ost(114, 0, 1.2, 3.4); L.add('tinta', 'box', 0xb9ab8b, [114, 0.4, 0], [1.2, 0.8, 3.4]); L.add('acqua', 'box', 0, [114, 0.79, 0], [0.9, 0.06, 3.1]);
-    for (const x of [100, 109]) A.lampadarioPovero(L, x, 3.2, 0, 'lanterna', 3.8);
+    for (let i = 0; i < 6; i++) { const nord = i < 3, x = 125 + (i % 3) * 6, z = nord ? -10.6 : 10.6, m = nord ? -1 : 1; A.cavallo(L, x + 0.7, 0, z, nord ? Math.PI : 0, colori[i], [0x2b1a10, 0xd8cfbd, 0x15100c][i % 3]); ost(x, m * 13.2, 3.4, 1); L.add('tinta', 'box', LEGNO, [x, 0.75, m * 13.2], [3.4, 0.3, 0.8]); L.add('tinta', 'box', 0x3b2414, [x, 0.92, m * 13.2], [3.2, 0.06, 0.6]); for (const a of [-1.5, 1.5]) L.add('tinta', 'box', LEGNO, [x + a, 0.35, m * 13.2], [0.15, 0.7, 0.6]); }
+    for (let i = 0; i < 4; i++) for (const m of [-1, 1]) { const x = 122.4 + i * 6; L.add('tinta', 'box', 0x7d5128, [x, 0.8, m * 11.3], [0.14, 1.6, 5]); ost(x, m * 11.3, 0.3, 5); L.add('tinta', 'cil', 0xd9cba8, [x, 3.5, m * 8.6], [0.24, 7, 0.24]); ost(x, m * 8.6, 0.5, 0.5); L.add('oro', 'palla', OROC, [x, 1.72, m * 8.8], [0.13, 0.13, 0.13]); }
+    STRIGLIA.cassetta(L, 129.1, -11.9);
+    ost(145.2, 9, 3, 6);
+    for (const z of [5, 4]) A.sacco(L, 145.8, 0, z - 1); ost(141, 0, 1.2, 3.4); L.add('tinta', 'box', 0xb9ab8b, [141, 0.4, 0], [1.2, 0.8, 3.4]); L.add('acqua', 'box', 0, [141, 0.79, 0], [0.9, 0.06, 3.1]);
+    for (const x of [127, 136]) A.lampadarioPovero(L, x, 3.2, 0, 'lanterna', 3.8);
   },
   cucina(L, r) {
     const l = lato(r, 's'); ost(51, 41.2, 4.6, 1.4);
@@ -501,8 +515,9 @@ function esterni(LC, LG) {
   for (let i = 0; i < 6; i++) for (const m of [-1, 1]) A.busto(L, [3, 9.5, 16, 29.2, 33, 38.5][i], i < 2 ? 0.6 : 0, m * 15.3, m > 0 ? Math.PI : 0, 0xddd2ba);
   A.botte(L, 34, 0, 10, 0.01); ost(34, 10, 2, 2); L.add('tinta', 'vasca', 0xcfc2a2, [34, 0, 10], [1, 0.9, 1]); L.add('acqua', 'disco', 0, [34, 0.6, 10], [0.92, 1, 0.92]); for (const k of [-1, 1]) L.add('tinta', 'box', LEGNO, [34 + k * 0.95, 1.4, 10], [0.14, 2.8, 0.14]); L.add('tinta', 'asta', LEGNO, [34, 2.5, 10], [0.09, 2, 0.09], [0, 0, 1.57]); L.add('tinta', 'asta', 0xc9b284, [34, 1.8, 10], [0.02, 1.4, 0.02]); L.add('tinta', 'tronco', 0x8a5a2e, [34, 1.05, 10], [0.2, 0.32, 0.2], [Math.PI, 0, 0]);
   ost(38, -14.4, 3.4, 1.6); for (let r = 0; r < 5; r++) for (let i = 0; i < 9 - r; i++) L.add('tinta', 'asta', [0x8a5a2e, 0x6b4323, 0x9c6b38][(i + r) % 3], [36.6 + i * 0.36 + r * 0.18, 0.17 + r * 0.3, -14.6], [0.17, 1.5, 0.17], [1.57, 0, 0]);
-  A.carrozza(L, 63, 0, -13, Math.PI / 2); for (const z of [-13.6, -12.2]) A.cavallo(L, 67.2, 0, z, Math.PI / 2, 0xe9e4da, 0xcfc4ae); A.carrozza(L, 84, 0, 16, -Math.PI / 2); A.cavallo(L, 80, 0, 16, -Math.PI / 2, 0x3b2618);
+  /* la carrozza a due cavalli della corte e' quella vera che viaggia: viaggio.js */ A.tiro(L, 84, 0, 16, -Math.PI / 2, 4, [[0, 0x3b2618]]);
   for (const z of [-18, 18]) for (let i = 0; i < 3; i++) albero(L, 77 + i * 5.5, z + Math.sign(z) * 4); for (const z of [-20, 20]) A.statua(L, 49, 0, z, z > 0 ? Math.PI : 0, MARMO, 1.6, 2);
+  PIAZZA.disegna(L); // armi.js
   // giardini
   L = LG;
   for (const [z, w, y] of [[-48.54, 11.6, 0], [-25.46, 11.6, 0], [-5.67, 6.35, 3], [5.67, 6.35, 3], [25.46, 11.6, 0], [48.54, 11.6, 0]]) { ost(-26.57, z, 1.15, w); if (!L.giardino) L.add('tinta', 'box', 0xe5dac2, [-26.57, y + 0.2, z], [1.15, 0.4, w]); } // gli zoccoli degli avancorpi
@@ -517,11 +532,11 @@ function esterni(LC, LG) {
   piano(L, 'prato', -108, -76, -6.5, 6.5, 0.03, 4); piano(L, 'prato', -40, -28.5, -60, -13, 0.03, 4); piano(L, 'prato', -40, -28.5, 13, 56, 0.03, 4); piano(L, 'ghiaia', -36, -32, -60, -13, 0.05, 3); piano(L, 'ghiaia', -36, -32, 13, 60, 0.05, 3);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) A.arancio(L, -76 + i * 5, 0, 45 + j * 5); for (let i = 0; i < 60; i++) L.add('tinta', 'palla', [0xffffff, 0xf7efe0, 0xf3c53c, 0xd43d51, 0x8a4bb0][i % 5], [-52 + rnd(-3, 3), 0.4 + rnd(0.2), -46 + rnd(-1.4, 1.4)], [0.13, 0.13, 0.13]); L.add('foglie', 'box', 0, [-52, 0.2, -46], [6.6, 0.4, 3.2]); ost(-52, -46, 6.6, 3.2);
   // Latona
-  const lx = -60; ost(lx, 0, 15, 11); ost(lx, 0, 11, 15); L.add('tinta', 'vasca', 0xe5dac2, [lx, 0, 0], [8, 0.7, 8]); L.add('acqua', 'disco', 0, [lx, 0.5, 0], [7.5, 1, 7.5]);
+  const lx = -60; ostTondo(lx, 0, 8.25, 8.25, 24); L.add('tinta', 'vasca', 0xe5dac2, [lx, 0, 0], [8, 0.7, 8]); L.add('acqua', 'disco', 0, [lx, 0.5, 0], [7.5, 1, 7.5]);
   [[5.2, 0.9], [3.8, 1.6], [2.5, 2.3]].forEach(([q, h], i) => { const marmo = [0xb98a7a, 0xd8c3ae, 0xb98a7a][i]; if (L.giardino) AIUOLE.gradone(L, lx, h, q, marmo); else { L.add('tinta', 'cil', marmo, [lx, h - 0.4, 0], [q, 0.9, q]); L.add('acqua', 'disco', 0, [lx, h + 0.06, 0], [q - 0.1, 1, q - 0.1]); } const n = 14 - i * 3; for (let k = 0; k < n; k++) { const a = k / n * 6.283, X = lx + Math.cos(a) * (q - 0.45), Z = Math.sin(a) * (q - 0.45); if (L.giardino) { FONTANE.rana(L, X, h - 0.03, Z, Math.PI / 2 - a + 0.5 * Math.sin(k * 2.4 + i), 1.45 + 0.2 * Math.sin(k * 1.7)); continue; } L.add('oro', 'sfera', OROC, [X, h + 0.25, Z], [0.32, 0.24, 0.28]); L.add('oro', 'palla', OROC, [X + Math.cos(a) * 0.24, h + 0.4, Z + Math.sin(a) * 0.24], [0.17, 0.13, 0.15]); } });
   A.statua(L, lx, 2.6, 0, -Math.PI / 2, MARMO, 1.5, 0.5, 'tinta'); for (const k of [-1, 1]) A.statua(L, lx + 0.7, 2.6, k * 0.9, -Math.PI / 2, MARMO, 0.75, 0.3, 'tinta');
   // Apollo
-  const ax = -117; ost(ax, 0, 17, 20); L.add('tinta', 'vasca', 0xe5dac2, [ax, 0, 0], [8.4, 0.6, 10]); L.add('acqua', 'disco', 0, [ax, 0.45, 0], [7.9, 1, 9.4]);
+  const ax = -117; ostTondo(ax, 0, 8.66, 10.31, 28); L.add('tinta', 'vasca', 0xe5dac2, [ax, 0, 0], [8.4, 0.6, 10]); L.add('acqua', 'disco', 0, [ax, 0.45, 0], [7.9, 1, 9.4]);
   L.qui(ax - 1, 0.1, 0, Math.PI / 2, () => { const o = OROC; L.add('oro', 'tronco', o, [0, 0.9, -0.6], [1.1, 1.2, 1]); L.add('oro', 'sfera', o, [0, 1.5, -1.2], [1, 0.8, 0.3]); L.add('oro', 'toro', o, [1.15, 0.8, -0.7], [0.75, 1.6, 0.75], [0, 0, 1.57]); L.add('oro', 'toro', o, [-1.15, 0.8, -0.7], [0.75, 1.6, 0.75], [0, 0, 1.57]); });
   A.statua(L, ax - 1.4, 1.5, 0, Math.PI / 2, OROC, 1.35, 0, 'fontana'); { const T = new L.constructor(); T.base.copy(L.base); for (const [k, x] of [[-2.6, 1.6], [-0.95, 2.6], [0.95, 2.6], [2.6, 1.6]]) A.cavallo(T, ax + x, -0.45, k, Math.PI / 2 - k * 0.14, OROC, OROC, false); const b = L._b('oro'), t = T._b('tinta'), n0 = b.p.length / 3; for (const q of 'pnuc') for (const v of t[q]) b[q].push(v); if (b.ix) for (const i of t.ix) b.ix.push(n0 + i); }
   for (const [x, z] of [[-6, 4], [-6, -4], [5.5, 5], [5.5, -5]]) if (L.giardino) FONTANE.delfino(L, ax + x, 0.45, z, z > 0 ? Math.PI : 0); else L.add('oro', 'sfera', OROC, [ax + x, 0.6, z], [0.7, 0.45, 0.4]);

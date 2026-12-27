@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { spawn } 
 const porta = 9873, OUT = path.join(__dirname, '../gioco/programmi.json'), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'programmi-'));
 const ch = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=' + porta, '--user-data-dir=' + prof, '--no-first-run', '--mute-audio', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
 const giro = async () => { // gira nella pagina: visita tutte le stanze, con le porte aperte, la gente vicina, il ballo e la sera
-  const A = ms => new Promise(r => setTimeout(r, ms)); st = nuovoStato('P'); inizia(false); await A(300); chiudi();
+  const A = ms => new Promise(r => setTimeout(r, ms)); st = nuovoStato('P'); inizia(false); await A(300); chiudi(); for (let i = 0; i < 400 && !(ANIMALI.pronto && SETTORI.fatto && SETTORI.lista.every(s => s.stato === 'pronto' || s.stato === 'no')); i++) { fotogramma(0.016); await A(60); } // animali e riquadri lontani arrivano dopo, dagli operai
   const tutto = async () => { for (const id in STANZE) { const r = STANZE[id]; Object.assign(G, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, pitch: 0, y: undefined }); stanzaOra = r; for (const y of [0, 1.57, 3.14, 4.71]) { G.yaw = y; fotogramma(0.016); } await A(0); } };
   await tutto(); for (const id in GENTE) { const n = GENTE[id]; Object.assign(G, { x: n.x + 1.3, z: n.z, yaw: Math.PI / 2, y: undefined }); stanzaOra = stanzaIn(G.x, G.z) || stanzaOra; for (let i = 0; i < 12; i++) fotogramma(0.016); await A(0); }
   scena.traverse(o => { o.userData.cullV = o.frustumCulled; o.frustumCulled = false; }); await tutto();

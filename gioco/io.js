@@ -21,7 +21,7 @@ function vestiIo(subito) {
   // il corpo che vedi con i tuoi occhi non ha la testa: altrimenti la guarderesti da dentro
   if (!IO.corpo && (VR.attiva || IO.gambe || subito)) { const c = IO.cantiere || (IO.cantiere = { L: new Figura(1), o: { ...ABITI[k], mani: [0.12, 1.75] }, k: 0, senzaTesta: true }); let geo; do geo = subito ? tappaF(c) : OPERAI.figura(c); while (!geo && subito); if (geo) { IO.corpo = IO.g.userData.fig.pelle(geo); IO.corpo.frustumCulled = false; IO.cantiere = null; } }
   if (IO.corpo && !IO.corpo.userData.intero) { IO.corpo.userData.intero = IO.corpo.geometry; IO.corpo.userData.chino = ioChino(IO.corpo.geometry); }
-  if (IO.corpo) IO.corpo.geometry = IO.corpo.userData[VR.attiva ? 'intero' : 'chino'];
+  if (IO.corpo) IO.corpo.geometry = IO.corpo.userData[VR.attiva || IO.diLato ? 'intero' : 'chino'];
 }
 // sullo schermo, quando guardi in giu', il busto sta un po' indietro: cosi' la giacca non copre le gambe ne' il cane che ci gioca
 function ioChino(g) { const n = g.clone(), p = n.attributes.position, l = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; for (let i = 0; i < p.count; i++) { const k = l(0.55, 0.95, p.getY(i)), z = p.getZ(i); p.setZ(i, z + (z * 0.5 - 0.13 - z) * k - 0.5 * l(0.19, 0.215, Math.abs(p.getX(i)))); } /* le braccia dietro: non spuntano ai lati */ p.needsUpdate = true; return n; }
@@ -54,14 +54,14 @@ const ioT = new THREE.Object3D(), ioV = new THREE.Vector3(), ioZ = new THREE.Vec
 const ioCane = () => typeof EVO !== 'undefined' && EVO.E.b && EVO.E.g && EVO.E.g.visible ? EVO : null;
 function ioFerma(m, P, r) { return ioCane().respingi(P, r, m.contatto || (m.contatto = {})); }
 function ioFermaNuda(m) {
-  const g = m.nuda; g.position.set(0, 0, 0); if (!ioCane()) return; g.updateWorldMatrix(true, true); const k = g.pelle, p = k.geometry.attributes.position; if (!g.punti) g.punti = ioCane().sfoltisci(p.array, p.count, 0.018); const sk = k.skeleton, S = k.geometry.attributes.skinIndex, W = k.geometry.attributes.skinWeight, P = new Float32Array(g.punti.length * 3); g.Mo = g.Mo || sk.bones.map(() => new THREE.Matrix4()); sk.bones.forEach((b, i) => g.Mo[i].multiplyMatrices(b.matrixWorld, sk.boneInverses[i]));
+  const g = m.nuda; g.position.set(0, 0, 0); if (!ioCane()) return; g.updateWorldMatrix(true, true); const k = g.pelle, p = k.geometry.attributes.position; if (!g.punti) g.punti = ioCane().sfoltisci(p.array, p.count, 0.03); const sk = k.skeleton, S = k.geometry.attributes.skinIndex, W = k.geometry.attributes.skinWeight, P = new Float32Array(g.punti.length * 3); g.Mo = g.Mo || sk.bones.map(() => new THREE.Matrix4()); sk.bones.forEach((b, i) => g.Mo[i].multiplyMatrices(b.matrixWorld, sk.boneInverses[i]));
   g.punti.forEach((a, i) => { ioZ.set(0, 0, 0); for (let e = 0; e < 4; e++) { const w = W.getComponent(a, e); if (w > 0.005) ioZ.addScaledVector(ioV.fromBufferAttribute(p, a).applyMatrix4(g.Mo[S.getComponent(a, e)]), w); } ioZ.toArray(P, i * 3); });
-  const via = ioFerma(m, P, 0.0055); if (via) { g.parent.getWorldQuaternion(ioQ).invert(); g.position.copy(via).applyQuaternion(ioQ); g.updateMatrixWorld(true); }
+  const via = ioFerma(m, P, 0.009); if (via) { g.parent.getWorldQuaternion(ioQ).invert(); g.position.copy(via).applyQuaternion(ioQ); g.updateMatrixWorld(true); }
 }
 function ioFermaPugno(m, s, k) { // col controller: si muove la mano del corpo, e il braccio la segue
   if (!ioCane() || !IO.corpo) return null; const O = IO.g.userData.fig.ossa, i = s > 0 ? OS.manoS : OS.manoD, c = IO.corpo, u = c.userData; u.punti = u.punti || {}; let q = u.punti[i];
-  if (!q) { const p = u.intero.attributes.position, S = u.intero.attributes.skinIndex, W = u.intero.attributes.skinWeight, inv = c.skeleton.boneInverses[i]; q = u.punti[i] = ioCane().sfoltisci(p.array, p.count, 0.0125, a => ([0, 1, 2, 3].some(e => S.getComponent(a, e) === i && W.getComponent(a, e) > 0.6))).map(a => new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(inv)); }
-  if (!q.length) return null; const P = []; q.forEach((v, a) => ioV.copy(v).applyMatrix4(O[i].matrixWorld).toArray(P, a * 3)); const via = ioFerma(m, P, 0.0045); if (!via) return null;
+  if (!q) { const p = u.intero.attributes.position, S = u.intero.attributes.skinIndex, W = u.intero.attributes.skinWeight, inv = c.skeleton.boneInverses[i]; q = u.punti[i] = ioCane().sfoltisci(p.array, p.count, 0.022, a => ([0, 1, 2, 3].some(e => S.getComponent(a, e) === i && W.getComponent(a, e) > 0.6))).map(a => new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(inv)); }
+  if (!q.length) return null; const P = []; q.forEach((v, a) => ioV.copy(v).applyMatrix4(O[i].matrixWorld).toArray(P, a * 3)); const via = ioFerma(m, P, 0.009); if (!via) return null;
   ioZ.setFromMatrixPosition(O[i].matrixWorld).add(via); m.m.updateWorldMatrix(true, false); m.m.matrixWorld.decompose(ioT.position, ioT.quaternion, ioT.scale); ioT.updateMatrixWorld(true); ioT.position.add(ioZ).sub(ioT.localToWorld(ioV.set(0, -0.012, 0.1))); ioT.updateMatrixWorld(true);
   const T = ioBraccio(s, ioT, k); O[i].position.copy(O[i].parent.worldToLocal(ioZ)); O[i].updateMatrixWorld(true); return T; // la mano sta esattamente dove tocca, anche a braccio teso
 }
@@ -73,13 +73,15 @@ function ioTocca() { // dopo che il cane si e' mosso: cosi' la mano si ferma sul
 function passoIo(dt) { // prima di ogni immagine
   if (SFUMA.coppie) for (const s of SFUMA.coppie) if (s.di && s.scade - 0.1 < tempoTot) { const f = s.di; s.di = null; if (f.sfuma === s) f.sfuma = null; SFUMA.mostra(f, GRAFICA.bella ? MAT.figuraB : MAT.figuraL); } // chi non viene piu' aggiornato (pausa, congedo) non resta a meta' del passaggio
   if (modo === 'titolo') { if (IO.g) IO.g.visible = false; return rifletti(); }
+  if (SELLA.su || CARROZZA.dentro) IO.gambe = G.pitch < -0.32;
   vestiIo(); const g = IO.g, f = g.userData.fig, O = f.ossa, vr = VR.attiva; g.visible = true; let k = 1, giu = 0, yaw = G.yaw;
   if (vr) { // statura e posizione vengono dal visore: il corpo sta sotto il collo, e se ti abbassi piega le ginocchia
-    camera.getWorldQuaternion(ioQ); ioA.set(0, -0.12, 0.09).applyQuaternion(ioQ); const h = vr.testa.y + ioA.y - G.y; if (!IO.alta) IO.alta = Math.max(0.85, Math.min(1.85, h)); IO.bassa = h < IO.alta - 0.25 ? IO.bassa + dt : 0;
-    if (h > IO.alta) IO.alta += (Math.min(1.85, h) - IO.alta) * Math.min(1, dt * 2); else if (IO.bassa > 20) { IO.alta = Math.max(0.85, h); IO.bassa = 0; } k = (IO.alta + 0.12) / 1.655; giu = Math.max(0, Math.min(0.6, (IO.alta - h) / k)); yaw = VR.corredo.carro.rotation.y + (vr.corpoYaw || 0); g.position.set(vr.testa.x + ioA.x, G.y, vr.testa.z + ioA.z);
-  } else { IO.alta = 0; giu = ballo ? ballo.giu || 0 : 0; g.position.set(G.x + Math.sin(yaw) * 0.09, G.y === undefined ? stanzaOra.y || 0 : G.y, G.z + Math.cos(yaw) * 0.09); }
+    camera.getWorldQuaternion(ioQ); ioA.set(0, -0.12, 0.09).applyQuaternion(ioQ); const h = vr.testa.y + ioA.y - G.y - MONTA.alza; if (!IO.alta) IO.alta = Math.max(0.85, Math.min(1.85, h)); IO.bassa = h < IO.alta - 0.25 ? IO.bassa + dt : 0;
+    if (h > IO.alta) IO.alta += (Math.min(1.85, h) - IO.alta) * Math.min(1, dt * 2); else if (IO.bassa > 20) { IO.alta = Math.max(0.85, h); IO.bassa = 0; } k = (IO.alta + 0.12) / 1.655; giu = Math.max(0, Math.min(0.6, (IO.alta - h) / k)); yaw = VR.corredo.carro.rotation.y + (vr.corpoYaw || 0); g.position.set(vr.testa.x + ioA.x, G.y + MONTA.alza, vr.testa.z + ioA.z);
+  } else { IO.alta = 0; giu = ballo ? ballo.giu || 0 : 0; g.position.set(G.x + Math.sin(yaw) * 0.09, (G.y === undefined ? stanzaOra.y || 0 : G.y) + MONTA.alza, G.z + Math.cos(yaw) * 0.09); }
+  const portato = SELLA.su ? SELLA : CARROZZA.dentro ? CARROZZA : null; if (portato) { yaw = portato.ry + Math.PI; f.x = null; f.v = 0; giu = 0; if (!vr) g.position.set(G.x - Math.sin(portato.ry) * 0.06, g.position.y, G.z - Math.cos(portato.ry) * 0.06); } // a cavallo e in carrozza il corpo segue la bestia, non lo sguardo
   g.rotation.y = yaw + Math.PI; g.userData.corpo.scale.setScalar(k); if (f.x !== null) { const a = (g.position.x - f.x) * -Math.sin(yaw) + (g.position.z - f.z) * -Math.cos(yaw); f.verso = a < -0.001 ? -1 : 1; } animaFigura(g, dt);
-  if (giu > 0.03) { const m = Math.acos(Math.max(0.3, Math.min(1, 1 - giu / 0.835))); O[OS.bacino].position.y -= giu; for (const i of [OS.cosciaS, OS.cosciaD]) { O[i].rotation.x -= m; O[i + 1].rotation.x += 2 * m; O[i + 2].rotation.x -= m; } }
+  if (portato) portato.posa(g, O); if (giu > 0.03) { const m = Math.acos(Math.max(0.3, Math.min(1, 1 - giu / 0.835))); O[OS.bacino].position.y -= giu; for (const i of [OS.cosciaS, OS.cosciaD]) { O[i].rotation.x -= m; O[i + 1].rotation.x += 2 * m; O[i + 2].rotation.x -= m; } }
   if (!vr && IO.gambe && IO.porge > 0) { // porgi la gamba al cane che ci gioca: un passo avanti, il piede piatto a terra, l'altra che regge
     const e = IO.porge * IO.porge * (3 - 2 * IO.porge), cala = 0.1 * e, av = 0.36 * e, i = IO.porgeLato > 0 ? OS.cosciaS : OS.cosciaD, j = IO.porgeLato > 0 ? OS.cosciaD : OS.cosciaS, y = 0.835 - cala, D = Math.min(0.834, Math.hypot(y, av)), p = Math.acos(D / 0.835), a = Math.atan2(av, y), m = Math.acos(1 - cala / 0.835);
     O[OS.bacino].position.y -= cala; O[i].rotation.x -= a + p; O[i + 1].rotation.x += 2 * p; O[i + 2].rotation.x += a - p; O[j].rotation.x -= m; O[j + 1].rotation.x += 2 * m; O[j + 2].rotation.x -= m;

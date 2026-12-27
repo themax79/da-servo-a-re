@@ -47,7 +47,7 @@ const FONTANE = {
     T.forEach(([r, h], i) => { this.specchio(P, x, h, 0, r - 0.13, r - 0.13, su[i], i < 2 ? T[i + 1][0] + 0.2 : 0); P.specchi[P.specchi.length - 1].su = 0.07; }); return P;
   },
   apollo() { const P = this.nuovo(); this.getto(P, [-112, 0.5, 0], [0, 12, 0], 0.48, 0.09, 3); for (const k of [-1, 1]) this.getto(P, [-113, 0.5, k * 3.4], [0.5, 9.5, k * 0.476], 0.48, 0.07, 2.2); this.specchio(P, -117, 0.475, 0, 7.9, 9.4, [[5, 1, 0, 2.2], [5.6, 1, 0.72, 1.6], [5.6, 1, -0.72, 1.6]]); return P; },
-  piazza() { const P = this.nuovo(); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, c = Math.cos(a), s = Math.sin(a); this.getto(P, [120 + c * 0.78, 2.18, 38 + s * 0.78], [c * 0.75, 0.25, s * 0.75], 0.62, 0.03, 0.8); } this.specchio(P, 120, 0.615, 38, 2, 2, [[1.26, 4, 0.785, 0.8]]); return P; },
+  piazza() { const P = this.nuovo(); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, c = Math.cos(a), s = Math.sin(a); this.getto(P, [210 + c * 0.78, 2.18, 38 + s * 0.78], [c * 0.75, 0.25, s * 0.75], 0.62, 0.03, 0.8); } this.specchio(P, 210, 0.615, 38, 2, 2, [[1.26, 4, 0.785, 0.8]]); return P; },
 
   // ---- i materiali ----
   GLSL: `float caso(vec2 p) { p = mod(p, 289.0); vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

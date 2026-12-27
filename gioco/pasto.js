@@ -2,8 +2,8 @@
 // Zuppa, pane, formaggio, carne e un bicchiere: un boccone alla volta. Evo intanto salta per vedere che cosa c'e' sulla tavola, finche' non riceve un pezzo.
 // Non tocca compiti ne' punti. Va caricato dopo animali.js, stoviglie.js, cibi.js e spesa.js.
 const PASTO = (() => {
-  const { sin, cos, PI, min, max, hypot, atan2 } = Math, COSTO = 6, TAVOLA = { x: 111.4, z: 71.4, y: 0.84 }, SEDIA1 = { x: 112.35, z: 72.35 }, GIU1 = 0.44, dolce = BESTIE.dolce, v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const P = { attivo: false, giu: 0, posti: { lato: false, lontano: { x: 111.82, z: 70.12 }, vicino: { x: 112.8, z: 71.56 } }, boccone: null, COSTO }; let prima = null, piatti = null, pezzi = [], t = 0, u = 0, pagato = false, barra = null, chiave = '', via = null, mano2 = null, q = null; const aa = v3(), bb = v3();
+  const { sin, cos, PI, min, max, hypot, atan2 } = Math, COSTO = 6, TAVOLA = { x: 201.4, z: 71.4, y: 0.84 }, SEDIA1 = { x: 202.35, z: 72.35 }, GIU1 = 0.44, dolce = BESTIE.dolce, v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const P = { attivo: false, giu: 0, posti: { lato: false, lontano: { x: 201.82, z: 70.12 }, vicino: { x: 202.8, z: 71.56 } }, boccone: null, COSTO }; let prima = null, piatti = null, pezzi = [], t = 0, u = 0, pagato = false, barra = null, chiave = '', via = null, mano2 = null, q = null; const aa = v3(), bb = v3();
   const mie = () => SARTO.miei(), passi = () => Math.abs(leva.x) + Math.abs(leva.y) > 0.25 || ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown'].some(k => tasti[k]);
   // ---- le cose in tavola: ogni boccone e' un pezzo a se', che si porta alla bocca e finisce ----
   function gruppo(L) { for (const k in L.m) if (!MAT['pasto_' + k]) MAT['pasto_' + k] = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: k === 'vetroB', opacity: k === 'vetroB' ? 0.75 : 1 }); return L.gruppo('pasto_'); } // uguali nelle due grafiche
@@ -22,7 +22,7 @@ const PASTO = (() => {
   // ---- sedersi, pagare, alzarsi ----
   function siedi() {
     if (P.attivo) return; if (mie() < COSTO) { const m = COSTO - mie(); return parola('Odette', `Il pasto costa ${soldi(COSTO)}, e a te ne ${m === 1 ? 'manca uno' : 'mancano ' + m}. Finisci un compito e torna con la paga. La zuppa ti aspetta.`, 'odette'); }
-    P.attivo = true; pagato = false; t = u = 0; via = null; prima = { x: G.x, z: G.z, yaw: G.yaw, pitch: G.pitch }; P.sazio = false; $('avvisi').textContent = ''; const L = P.posti.lato = !VR.attiva && camera.aspect > 1.15; P.posti.lontano = L ? { x: 112.74, z: 71.12 } : { x: 111.82, z: 70.12 }; if (EVO.E.stato !== 'cuccia' && dista(EVO.E) < 8) EVO.cambia('tavola'); SUONI.effetto('prendi');
+    P.attivo = true; pagato = false; t = u = 0; via = null; prima = { x: G.x, z: G.z, yaw: G.yaw, pitch: G.pitch }; P.sazio = false; $('avvisi').textContent = ''; const L = P.posti.lato = !VR.attiva && camera.aspect > 1.15; P.posti.lontano = L ? { x: 202.74, z: 71.12 } : { x: 201.82, z: 70.12 }; if (EVO.E.stato !== 'cuccia' && dista(EVO.E) < 8) EVO.cambia('tavola'); SUONI.effetto('prendi');
   }
   function paga() { if (pagato) return true; if (mie() < COSTO) { alzati(); return false; } st.soldi -= COSTO; pagato = true; hud(); salva(); avviso(`Hai pagato ${soldi(COSTO)}. Nella borsa: ${soldi(st.soldi)}`); return true; }
   function alzati() { if (!P.attivo || via) return; via = { t: 0, x: G.x, z: G.z }; if (P.boccone) { P.boccone.fine = true; } if (EVO.E.stato === 'tavola') EVO.cambia('segue'); nascondi(); }

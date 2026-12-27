@@ -63,7 +63,7 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/dati.js` | personaggi, compiti, dettagli e video |
 | `gioco/corte.js` | guardie, ladri, ballo, amori e intrighi |
 | `gioco/avventura.js` | scene, scelte, cucina, indagini e pedinamenti |
-| `gioco/animali.js` | gli animali (galline, gatti, cani, conigli, topi, uccelli) ed Evo, il pinscher del protagonista: ti segue, capisce i comandi, riporta il ramo |
+| `gioco/animali.js` | gli animali (galline, gatti, cani, conigli, topi, uccelli) ed Evo, il pinscher del protagonista: gira libero, annusa, ti raggiunge se ti allontani, capisce i comandi dal pulsante con la sua sagoma, riporta il ramo |
 | `gioco/balcone.js` | il balcone della Camera del Re, da cui si esce all'aperto |
 | `gioco/cancello.js` | il cancello dorato all'ingresso della reggia |
 | `gioco/chiesa.js` | la chiesa di Notre-Dame, fuori e dentro |
@@ -72,6 +72,9 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/finestre.js` | le finestre viste da fuori, con il vano, il vetro e la mostra di pietra |
 | `gioco/fontane.js` | l'acqua delle fontane: getti, veli, schiuma e superficie |
 | `gioco/pasto.js` | il pasto a pagamento alla Locanda del Cavallo Bianco |
+| `gioco/striglia.js` | il compito di spazzolare Perla: polvere sul fianco, spazzola in mano, anche nel visore |
+| `gioco/cavalcare.js` | andare a cavallo: il cavallo che cammina e trotta, i pali, la guida, la strada da solo |
+| `gioco/viaggio.js` | la carrozza da passeggero: il cocchiere, le fermate, il viaggio visto dal finestrino |
 | `gioco/profili.js` | testate, tetti e cornicioni: case e reggia viste di fianco e da dietro |
 | `gioco/uomini.js` | i visi, le barbe e le corporature degli uomini |
 | `gioco/attivita.js` | impasto, carte, bilancia, registri, consegne di corsa |
@@ -97,6 +100,8 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/programmi.js`, `gioco/programmi.json` | prepara insieme, all'avvio, i programmi della scheda grafica e carica in anticipo le stanze vicine; l'elenco lo scrive `strumenti/programmi.js` (da rilanciare se cambiano i materiali) |
 | `gioco/operai.js`, `gioco/operaio.js` | gli altri fili del processore: persone dettagliate, affreschi e rilievi |
 | `gioco/suoni.js` | musica ed effetti |
+| `gioco/viale.js` | il Viale di Parigi, la strada alberata fra la piazza e il villaggio |
+| `gioco/armi.js` | la Piazza d'Armi larga davanti alle scuderie e i due viali obliqui |
 | `gioco/ambiente.js` | suoni del posto: passi, brusio, fontane, candele; ogni stanza dice che cosa si sente |
 | `gioco/gioco.js` | regole, comandi e salvataggi |
 | `gioco/sw.js` | uso senza rete |
@@ -104,6 +109,7 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 
 A ogni modifica dei file in `gioco/` va aumentata la versione (per esempio da 1.2.3 a 1.2.4) in `VERSIONE` di
 `gioco/sw.js` e di `VERSIONE_GIOCO` in `gioco/gioco.js`, altrimenti i telefoni continuano a usare la versione vecchia.
+La versione nuova si scarica da sola; all'ingresso il gioco installato chiede se aggiornare, quello nel browser si aggiorna da solo.
 
 ## Licenze di terzi
 
