@@ -55,11 +55,11 @@ const LADRO = {
     const V = l.v ? l.v.o : { x: l.casa[0], z: l.casa[1] }, d = dista(l), ti = this.visto(l); if (ti) l.visto += dt; l.eta += 0;
     if (!l.missione && l.eta > 260 && this.nascosto(l.x, l.z) && d > 14) { togliLadro(); tLadro = this.fra(60, 160); return false; } // non l'hai notato: se ne va e non succede niente
     if (l.visto > l.pazienza && (ti || l.visto > l.pazienza + 6)) { l.via = []; l.tappe = []; if (l.missione) { fuggi(); avviso('Scappa! Rincorrilo', 'male'); SUONI.effetto('male'); return false; } if (d > 2 || l.v.tu) { l.stato = 'colpo'; l.t0 = l.eta; l.calcola = 0; return false; } }
-    if (ti && !l.colto && !l.missione && d < 11 && tempoTot > (l.calmo || 0)) { l.colto = true; l.calmo = tempoTot + this.fra(5, 8); l.via = []; l.tappe = []; l.gesto = 'colto'; l.sosta = l.durata = 2.6; } if (!ti) l.colto = false; else if (tempoTot > (l.calmo || 0)) l.colto = false; // si accorge che lo guardi: resta di sasso, poi si volta e si nasconde sotto il cappello
+    if (ti && !l.colto && !l.missione && d < 11 && tempoTot > (l.calmo || 0)) { l.colto = true; l.calmo = tempoTot + this.fra(9, 15); l.via = []; l.tappe = []; l.gesto = 'colto'; l.sosta = l.durata = 2.6; } if (!ti) l.colto = false; else if (tempoTot > (l.calmo || 0)) l.colto = false; // si accorge che lo guardi: resta di sasso, poi si volta e si nasconde sotto il cappello
     if ((l.scatta = (l.scatta || 0) - dt) < 0) { l.scatta = this.fra(0.7, 1.8); l.lato = l.lato > 0 ? -1 : 1; } // la testa gira a scatti, una volta di qua e una di la'
-    if (l.via.length || l.tappe.length) { // cammina curvo, in punta di piedi; ogni due o tre passi si ferma di colpo e guarda alle spalle
-      if ((l.passi = (l.passi === undefined ? this.fra(1.2, 2.4) : l.passi) - dt) < 0) { this.guarda(l, l.ry + l.lato * 1.7); if (l.passi < -1.1) l.passi = this.fra(1.2, 2.6); return false; }
-      this.guarda(l, l.ry + l.lato * 0.9); if (passoVerso(l, l.svelto ? 1.25 : 0.72, dt)) return true; l.via = []; l.tappe = []; l.sosta = 0.4; }
+    if (l.via.length || l.tappe.length) { // cammina come tutti; solo ogni tanto rallenta e da' un'occhiata alle spalle
+      if ((l.passi = (l.passi === undefined ? this.fra(2.5, 5) : l.passi) - dt) < 0) { this.guarda(l, l.ry + l.lato * 1.7); if (l.passi < -0.9) l.passi = this.fra(4, 8); return false; }
+      this.guarda(l, l.ry + l.lato * 0.35); if (passoVerso(l, l.svelto ? 1.25 : 0.72, dt)) return true; l.via = []; l.tappe = []; l.sosta = 0.4; }
     if (d < 2.3 && !l.missione && (l.disagio = (l.disagio || 0) - dt) <= 0) { l.disagio = 6; l.sosta = 0; l.svelto = true; l.gesto = 'via'; } // troppo vicino: si allontana con aria distratta
     if ((l.sosta -= dt) > 0) {
       if (l.gesto === 'colto') { if (l.sosta > 1.9) l.g.userData.fig.occhi = G; else { l.ry = Math.atan2(l.x - G.x, l.z - G.z) + 0.5 * l.lato; this.guarda(l, l.ry, 3); } return false; }
@@ -68,7 +68,7 @@ const LADRO = {
     }
     const via = l.gesto === 'via', r = stanzaIn(V.x, V.z);
     if (via || l.cammina) { l.cammina = false; let m = null, voto = -1e9; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, s = this.fra(2.4, l.v && l.v.banco ? 6.5 : 5), x = V.x + Math.sin(a) * s, z = V.z + Math.cos(a) * s, q = stanzaIn(x, z); if (q !== r || !puoStare(x, z, 0.32) || !ANIMALI.portaLibera(x, z)) continue; const e = Math.hypot(x - l.x, z - l.z), t = Math.random() * 2 + (via ? Math.hypot(x - G.x, z - G.z) : -Math.abs(e - 2)) + (libera(l.x, l.z, x, z, 0.3) ? 2 : 0); if (e > 0.8 && t > voto) { voto = t; m = [x, z]; } } l.gesto = null; if (m) { l.svelto = via; mandaA(l, ...m); return false; } }
-    l.cammina = true; l.svelto = false; let g; do g = this.uno(['guarda', 'spia', 'spia', 'finge', 'cappello', 'mani']); while (g === l.gesto); l.gesto = g; l.sosta = l.durata = this.fra(1.8, 3.4); if (g === 'finge') l.ry = Math.atan2(l.x - G.x, l.z - G.z) + this.fra(-0.6, 0.6); else if (g !== 'spia') l.ry += this.fra(-1, 1); return false;
+    l.cammina = true; l.svelto = false; let g; do g = this.uno(['spia', 'spia', 'finge', 'finge', 'cappello', 'guarda', 'mani']); while (g === l.gesto); l.gesto = g; l.sosta = l.durata = this.fra(1.8, 3.4); if (g === 'finge') l.ry = Math.atan2(l.x - G.x, l.z - G.z) + this.fra(-0.6, 0.6); else if (g !== 'spia') l.ry += this.fra(-1, 1); return false;
   },
   // ---- si avvicina alle spalle e allunga la mano ----
   colpo(l, dt) {
@@ -96,11 +96,10 @@ const LADRO = {
   spiega(l) { if (l.base) for (const [o, x, y, z, h] of l.base) { o.rotation.set(x, y, z); o.position.y = h; } l.base = null; },
   gesti(l) {
     if (!l.g.visible) return; const B = l.g.userData.fig.ossa; l.base = this.PIEGHE.map(([n, i]) => { const o = B[OS[n] + i]; return [o, o.rotation.x, o.rotation.y, o.rotation.z, o.position.y]; }); const t = tempoTot, b = (...a) => SERVITU.braccio(B, ...a), fermo = !l.via.length;
-    if (l.stato === 'agguato' || l.stato === 'colpo') { // tutto il corpo: curvo, le spalle che seguono la testa, le mani raccolte davanti
-      const q = (n, v) => (l[n] = (l[n] || 0) + (v - (l[n] || 0)) * 0.09), va = !fermo && !(l.passi < 0) || l.stato === 'colpo', c = q('curvo', l.gesto === 'finge' && fermo ? -0.04 : va ? 0.5 : l.gesto === 'colto' && l.sosta > 1.9 ? 0.08 : l.gesto === 'spia' ? 0.42 : 0.26), w = q('storce', l.gesto === 'finge' || l.gesto === 'colto' ? 0 : (l.lato || 0) * 0.42), z = q('spunta', fermo && l.gesto === 'spia' ? (l.lato || 1) * 0.36 : 0), m = q('raccolte', va || !fermo ? 1 : 0);
+    if (l.stato === 'agguato' || l.stato === 'colpo') { // sta dritto come gli altri: si piega un poco solo quando arriva alle spalle di chi vuole derubare
+      const q = (n, v) => (l[n] = (l[n] || 0) + (v - (l[n] || 0)) * 0.09), vicino = l.stato === 'colpo' && l.v && Math.hypot(l.v.o.x - l.x, l.v.o.z - l.z) < 2.6, c = q('curvo', vicino ? 0.2 : 0), w = q('storce', fermo && l.gesto !== 'finge' && l.gesto !== 'colto' ? (l.lato || 0) * 0.16 : 0), z = q('spunta', fermo && l.gesto === 'spia' ? (l.lato || 1) * 0.09 : 0);
       B[OS.busto].rotation.x += c; B[OS.busto].rotation.y += w; B[OS.busto].rotation.z += z; B[OS.testa].rotation.x -= c * 0.75; B[OS.testa].rotation.z -= z * 0.6;
       { const g = Math.max(0, c) * 0.85; B[OS.bacino].position.y -= 0.84 * (1 - Math.cos(g)); for (const i of [OS.cosciaS, OS.cosciaD]) { B[i].rotation.x -= g; B[i + 1].rotation.x += 2 * g; B[i + 2].rotation.x -= g; } } // le ginocchia piegate, i piedi restano a terra
-      if (m > 0.02) { const p = Math.sin(t * 5) * 0.07; b(1, (-0.55 + p) * m, 0, 0.06, -1.55 * m, -0.5 * m); b(-1, (-0.55 - p) * m, 0, -0.06, -1.55 * m, 0.5 * m); }
     }
     if (l.stato === 'agguato' && fermo && l.sosta > 0) { const k = Math.min(1, l.sosta * 3, (l.durata - l.sosta) * 3); if (l.gesto === 'guarda') b(-1, -1.95 * k, 0, -0.25 * k, -1.95 * k, 0.5 * k); if (l.gesto === 'colto' && l.sosta < 1.9) { B[OS.testa].rotation.x += 0.3 * k; b(1, 0.42 * k, 0, 0.1, -0.5 * k, -0.75 * k); } if (l.gesto === 'cappello' || (l.gesto === 'colto' && l.sosta < 1.9)) b(-1, -2.35 * k, 0, -0.12 * k, -1.75 * k, 0.25 * k); if (l.gesto === 'mani') { const w = Math.sin(t * 6) * 0.06; b(1, -0.62 * k, 0, 0.05, -1.25 * k, -0.62 * k + w); b(-1, -0.62 * k, 0, -0.05, -1.25 * k, 0.62 * k - w); } if (l.gesto === 'finge') { b(1, 0.42 * k, 0, 0.1, -0.5 * k, -0.75 * k); b(-1, 0.42 * k, 0, -0.1, -0.5 * k, 0.75 * k); } }
     if (l.stato === 'furto') { const k = Math.sin(Math.min(1, l.tf / 0.8) * Math.PI); b(-1, -0.2 - 1.25 * k, 0, 0.12 * k, -0.35 * (1 - k) - 0.1, 0.1); }

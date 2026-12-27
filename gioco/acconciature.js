@@ -154,7 +154,7 @@ function acVelo(L, H, o, cap) {
   const nu = [66, 38, 15][i], nv = [34, 20, 9][i], f = L.osso; L.con(acSpalla, FIN.stoffa, () => L.griglia('f', nu, nv, (u, v) => S1(-orlo(u * 2 - 1), 1 - v), (u, v) => { const x = -orlo(u * 2 - 1), g = pieghe(x), giu = 1 - v, sotto = giu < 0.5 ? misto(base, cap, 0.3 * liscia(0.5, 0.25, giu)) : misto(base, manto, 0.16 * liscia(0.62, 0.85, giu)), b = Math.abs(u - 0.5) > 0.495 || giu < 0.01 || v < 0.01; return b ? misto(base, 0xe0b874, 0.5) : scuro(sotto, 0.9 + 0.2 * g * liscia(0.2, 0.6, giu) + 0.06 * Math.sin(x * 40 + giu * 9) + 0.05 * Math.sin(giu * 14 + x * 3)); }));
 }
 
-const AC_TINTE = { montespan: 0xae9270, isabelle: 0x5c483a, liselotte: 0xa69884, sevigne: 0x8c7054, delfina: 0x38261b, maintenon: 0x2a1c14 }; // i colori presi dai ritratti
+const AC_TINTE = { montespan: 0xc99c58, isabelle: 0x6e3e26, liselotte: 0x7d6a55, sevigne: 0x553828, delfina: 0x38261b, maintenon: 0x2a1c14 }; // i colori presi dai ritratti
 function acconciaDama(L, o, cap, tono) {
   if (AC_TINTE[o.ritratto]) cap = AC_TINTE[o.ritratto]; tono = k => scuro(cap, 0.98 + 0.17 * fisso(k)); let st = { velo: 1, cascata: 1, nuvola: 1, alta: 1, ricciolini: 1, fontange: 1 }[o.pettine] ? o.pettine : 'perle'; if (st === 'ricciolini' && !o.ritratto) st = 'corta';
   const c = { fronte: 0.189, lato: 0.118, nuca: 0.04, pelle: o.pelle || 0xeec0a0 }, NB = acDir(Math.PI, 0.42), spalla = f => L.con(acSpalla, null, f), lunga = (P, R, giri, k, q = {}) => spalla(() => acBoccolo(L, P, R, giri, tono(k), k, { n: 6, w: 0.0036, largo: 4.6, nasce: 0.5, apre: 0.3, onda: 0.55, cuore: 1, piena: 1, fitto: 9, ...q }));
