@@ -115,6 +115,7 @@ La versione nuova si scarica da sola; all'ingresso il gioco installato chiede se
 ## Licenze di terzi
 
 - [three.js](https://threejs.org), licenza MIT
+- Strumenti delle musiche: MuseScore_General (Frank Wen, Michael Cowgill, S. Christian Collins), licenza MIT
 - IM Fell Double Pica e Alegreya Sans, SIL Open Font License 1.1
 
 I testi completi sono in `gioco/lib/licenze`. I video si vedono nel lettore

@@ -247,7 +247,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.7';
+const VERSIONE_GIOCO = '1.10.8';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -478,7 +478,7 @@ function hud() {
 }
 // 0 = c'e' tempo; sale fino a 1 quando sta per scadere. La musica segue questo valore.
 const affanno = () => { const c = st.compito; if (!c || trovaCompito(c.id).speciale) return 0; const s = Math.max(30, c.totale * 0.25); return c.tempo < s ? Math.min(1, 1 - c.tempo / s + 0.01) : 0; };
-function clima() { const a = modo === 'titolo' ? 0 : affanno(), l = modo !== 'titolo' && ladroInFuga(); SUONI.ansia = Math.max(a, l ? 0.3 : 0); SUONI.clima = a || l ? 'fretta' : buio > 0.5 ? 'notte' : 'giorno'; }
+function clima() { if (modo !== 'titolo' && stanzaOra) SUONI.dove(stanzaOra.id, tempoTot); const a = modo === 'titolo' ? 0 : affanno(), l = modo !== 'titolo' && ladroInFuga(); SUONI.ansia = Math.max(a, l ? 0.3 : 0); SUONI.clima = a || l ? 'fretta' : buio > 0.5 ? 'notte' : 'giorno'; }
 let tHud = 0, testoVisto = '', tLarga = 0; // la striscia del compito si riduce da sola a freccia, metri e tempo
 function allarga() { tLarga = 6; $('missione').classList.remove('stretta'); }
 function guida(dt) {
