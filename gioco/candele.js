@@ -63,5 +63,5 @@ float lume(vec3 l, vec3 p, vec3 n) { vec3 d = l - p; float q = dot(d, d); return
     for (const id of ['guerra', 'pace']) { const s = SALE.fatte[id]; if (!s) continue; if (!s.grandi) { s.grandi = []; s.bella.traverse(m => { if (m.isMesh && m.geometry.index && m.geometry.index.count > 9000 && !m.userData.busto) s.grandi.push(m); }); }
       const r = STANZE[id]; let davanti = stanzaOra !== STANZE.galleria; for (const x of [r.x0 - 1, r.x1 + 1]) for (const z of [r.z0, r.z1]) for (const y of [r.y, r.y + r.h + 4]) if ((x - p.x) * v.x + (y - p.y) * v.y + (z - p.z) * v.z > -0.3) davanti = true; for (const m of s.grandi) m.visible = davanti; }
   },
-  distanza() { if (!BE.rade) this.busti(); DISSOLVI.guarda(BE.rade); for (const s of BE.stazioni) { const d = Math.max(s.a - G.z, G.z - s.b), vicino = d < this.SOGLIA + (s.q && s.q.ora === 'v' ? 0.6 : 0); DISSOLVI.scegli(s.q || (s.q = { v: { v: [s.v], l: [s.l] } }), vicino ? 'v' : 'l'); } }
+  distanza() { if (!BE.rade) this.busti(); DISSOLVI.guarda(BE.rade); for (const s of BE.stazioni) { const d = Math.max(s.a - G.z, G.z - s.b), vicino = d * DISSOLVI.cala < this.SOGLIA + (s.q && s.q.ora === 'v' ? 0.6 : 0); DISSOLVI.scegli(s.q || (s.q = { v: { v: [s.v], l: [s.l] } }), vicino ? 'v' : 'l'); } }
 };

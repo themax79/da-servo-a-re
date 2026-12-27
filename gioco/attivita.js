@@ -38,12 +38,13 @@ function nuovaMano() { const m = mazzo; m.carte = []; for (let n = 0; n < 13; n+
 function disegnaCarte() {
   const m = mazzo, chi = chiParla(m.p.chi); $('tavoloC').innerHTML = `<p class="sotto">Mani vinte: tu ${m.mie}, ${esc(chi)} ${m.sue}</p><p><b>${esc(chi)}</b>${m.fine ? `: ${vale(m.lei)}` : ''}</p><div class="carte">${dise(m.lei, !m.fine)}</div><p><b>Tu</b>: ${vale(m.tu)}</p><div class="carte">${dise(m.tu)}</div>${m.fine ? `<p role="status">${esc(m.fine)}</p><button class="forte" data-c="ancora">${m.mie > 1 || m.sue > 1 ? 'Alzati dal tavolo' : 'Prossima mano'}</button>` : '<div class="fila"><button data-c="carta">Un\'altra carta</button><button class="forte" data-c="sto">Mi fermo</button></div>'}`;
 }
+const PERDENTE = 'Giochi male, ma con allegria. Va bene, parliamo.';
 function giocaCarte(b) {
   const m = mazzo, k = b.dataset.c; if (!m || !k) return;
   if (k === 'ancora' && m.fine) {
     if (m.mie < 2 && m.sue < 2) return nuovaMano(); const vinto = m.mie > 1, p = m.p; mazzo = null; chiudi(); if (passoOra() !== p) return;
     if (vinto) { avviso(p.r || 'Hai vinto la partita', 'bene'); return avanti(); } st.compito.usati.push('persa'); sbaglio('Hai perso la partita', 5);
-    if (st.compito.usati.length > 1) { avviso(`${chiParla(p.chi)}: «Giochi male, ma con allegria. Va bene, parliamo.»`); avanti(); } return;
+    if (st.compito.usati.length > 1) { parola(chiParla(p.chi), PERDENTE, p.chi); avanti(); } return;
   }
   if (m.fine) return; SUONI.effetto('pagina'); if (k === 'carta') { m.tu.push(carta()); if (vale(m.tu) > 21) { m.sue++; m.fine = 'Hai superato 21: la mano è persa.'; SUONI.effetto('male'); } return disegnaCarte(); }
   while (vale(m.lei) < 17) m.lei.push(carta()); const a = vale(m.tu), c = vale(m.lei); if (c > 21 || a > c) { m.mie++; m.fine = c > 21 ? 'Ha superato 21: la mano è tua!' : 'La mano è tua!'; SUONI.effetto('bene'); } else if (a === c) m.fine = 'Pari: nessuno vince la mano.'; else { m.sue++; m.fine = 'Questa volta ha ragione il banco.'; SUONI.effetto('male'); } disegnaCarte();

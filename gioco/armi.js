@@ -32,15 +32,15 @@ const PIAZZA = {
     const { X, Z, W } = this, F = VIALE.finta, A1 = STANZE.armi, porta = id => A1.porte.filter(p => p.b === id || p.a === id), z0 = Z - W / 2, z1 = Z + W / 2;
     // la facciata della Grande Scuderia, con i suoi fianchi
     const R = { ...A1, id: 'piazza', z0: -14, z1: 14, porte: porta('scuderia'), bordi: { ...A1.bordi, e: 'mattoni' } }, l = lato(R, 'e');
-    if (L.reggia) REGGIA.parete(L, R, 'e', l); else { parete(L, R, 'e'); const D = (h, d) => [d, h, l.len]; L.add('tinta', 'box', 0xf4ead0, pt(l, 14, 14.9, 0.2), D(0.5, 0.7)); L.add('tinta', 'box', 0xf4ead0, pt(l, 14, 10.6, 0.1), D(0.3, 0.4)); L.quad('tinta', pt(l, 0, 15.1, 0.2), pt(l, 28, 15.1, 0.2), pt(l, 25, 19, -3), pt(l, 3, 19, -3), undefined, 0x56677c); }
-    PROFILI.palazzo(L, { ox: X, oz: 13.96, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); PROFILI.palazzo(L, { ox: X + 28, oz: -13.96, dx: -1, dz: 0, nx: 0, nz: -1, len: 28 }, 7, 5); parete(L, F(X, X + 28, -23, -14), 's');
+    const Q = L.povera || L; REGGIA.parete(Q, R, 'e', l);
+    PROFILI.palazzo(Q, { ox: X, oz: 13.96, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); PROFILI.palazzo(Q, { ox: X + 28, oz: -13.96, dx: -1, dz: 0, nx: 0, nz: -1, len: 28 }, 7, 5); parete(L, F(X, X + 28, -23, -14), 's');
     // il muro con la porta del Viale di Parigi e quelli accanto alle due aperture
     parete(L, { ...F(X - 9, X, 14, z0), porte: porta('viale') }, 'e'); parete(L, F(X - 9, X, -z0, -14), 'e'); for (const m of [-1, 1]) parete(L, m < 0 ? F(X - 9, X, -42, -z1) : F(X - 9, X, z1, 42), 'e');
     for (const [a, b] of [[14, z0], [-z0, -14], [-42, -z1], [z1, 42]]) { L.add('tinta', 'box', 0xc9b697, [X, 5.03, (a + b) / 2], [0.56, 0.14, b - a]); L.add('tinta', 'box', 0xd8ccb0, [X, 5.14, (a + b) / 2], [0.42, 0.1, b - a]); }
     for (const m of [-1, 1]) { for (const z of [z0, z1]) this.pilastro(L, X - 0.4, m * z); this.sbarra(L, X - 0.4, m * Z, W - 0.9); }
     for (const k of [-1, 1]) this.pilastro(L, X - 0.4, 20 + k * 2.85);
     // l'ala dei servizi a sud, vista da nord e da levante
-    parete(L, F(92, 101, 26, 44), 'o'); parete(L, F(74, 92, 17, 26), 's'); PROFILI.palazzo(L, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 18 }, 5, 3); PROFILI.palazzo(L, { ox: 91.98, oz: 25.98, dx: -1, dz: 0, nx: 0, nz: -1, len: 17.98 }, 5, 3);
+    parete(L, F(92, 101, 26, 44), 'o'); parete(L, F(74, 92, 17, 26), 's'); PROFILI.palazzo(Q, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 18 }, 5, 3); PROFILI.palazzo(Q, { ox: 91.98, oz: 25.98, dx: -1, dz: 0, nx: 0, nz: -1, len: 17.98 }, 5, 3);
     // a nord la siepe gira l'angolo, con gli alberi dietro
     L.add('foglie', 'box', 0, [91.4, 2.4, -34.7], [1.4, 4.8, 16]); for (let i = 0; i < 4; i++) L.add('foglieTinte', 'sfera', [0xffffff, 0xdfe8c0, 0xb8d0a8][i % 3], [88 - (i % 2) * 2, 7 + i % 3 * 0.7, -39 + i * 3.6], [2.9, 3.6, 2.9]);
     for (const m of [-1, 1]) for (let i = 0; i < 4; i++) albero(L, 96 + i * 5.6, m * 38.4, 1.1 + 0.05 * i);

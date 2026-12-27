@@ -105,6 +105,7 @@ function fondoGalleria(L, r) {
 }
 // una fotografia a 360 gradi si fa grande il doppio e poi si rimpicciolisce: cosi' nei riflessi le linee dritte non hanno scalini
 function fotoCubo(posto, lato2, o, vicino, lontano) {
+  DISSOLVI.intere();
   const xr = rend.xr.enabled, tm = rend.toneMapping; rend.xr.enabled = false; rend.toneMapping = THREE.NoToneMapping;
   const grande = new THREE.WebGLCubeRenderTarget(lato2 * 2, { ...o, generateMipmaps: false, minFilter: THREE.LinearFilter }), c = new THREE.CubeCamera(vicino, lontano, grande); c.position.set(...posto); scena.add(c); c.update(rend, scena); scena.remove(c);
   const fine = new THREE.WebGLCubeRenderTarget(lato2, { ...o, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { foto: { value: grande.texture } }, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform samplerCube foto; varying vec3 vD; void main() { gl_FragColor = vec4(textureCube(foto, vD).rgb, 1.0); }' }), s = new THREE.Scene(), b = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), m); s.add(b);

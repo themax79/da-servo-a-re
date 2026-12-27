@@ -1,7 +1,9 @@
 // GRAFICA BELLA: materiali con rilievo e riflessi, ombre gia' calcolate, raggi di sole e luce di candela.
 // Qui la Galleria degli Specchi; le altre stanze sono in sale.js. La scelta Leggera/Bella vale per il dispositivo, non per il giocatore.
-const GRAFICA = { bella: true, fatta: false };
-try { GRAFICA.bella = localStorage.getItem('da-servo-a-re-grafica') !== 'leggera'; } catch (e) { /* resta Bella */ }
+// tre gradini. scelta = quella del menu, il dettaglio massimo: la cambia solo chi gioca. ora = quella in uso: se il telefono fatica scende di un gradino, e poi risale da sola.
+// Media ha le stesse cose di Bella, ma le finezze compaiono piu' da vicino (DISSOLVI.cala): da una all'altra si passa a poco a poco, senza scatti
+const GRAFICA = { NOMI: ['leggera', 'media', 'bella'], scelta: 'bella', ora: 'bella', bella: true, fatta: false };
+try { const v = localStorage.getItem('da-servo-a-re-dettaglio'); GRAFICA.scelta = GRAFICA.ora = GRAFICA.NOMI.includes(v) ? v : localStorage.getItem('da-servo-a-re-grafica') === 'leggera' ? 'media' : 'bella'; GRAFICA.bella = GRAFICA.ora !== 'leggera'; } catch (e) { /* resta Bella */ } // la vecchia scelta 'leggera' poteva averla messa il gioco da solo
 const BE = { mat: {}, uni: { notte: { value: 0 }, giorno: { value: null }, sera: { value: null } }, probe: [-21, 5.7, 4.2] };
 
 // ---- rilievo: dalle superfici dipinte ricava dove c'e' oro (metallo in rilievo) e dove c'e' una fuga ----
@@ -114,9 +116,13 @@ function balloLeggero(si) {
 }
 function passoBella() { // ogni immagine: sera e giorno, tremolio delle candele
   DISSOLVI.passo();   if (!BE.gruppo) return; { const si = !!(ballo && VR.attiva && GRAFICA.bella); if (si !== !!BE.ballo) balloLeggero(si); } passoSale(); CANDELE.dietro(); if (!GRAFICA.bella) return; BE.uni.notte.value = buio; passoFuori(); const quale = buio > 0.5 ? 1 : 0; if (quale !== BE.quale) { BE.quale = quale; for (const m of [...Object.values(BE.mat), MAT.figuraB, MAT.figuraBs]) if (m) { const c = m.envMap === null || m.envMap === undefined; m.envMap = BE.env[quale]; if (c) m.needsUpdate = true; } }
-  const k = 0.62; for (const n in BE.mat) BE.mat[n].envMapIntensity = k * BE.mat[n].userData.riflesso * (1 - buio * 0.75 * (1 - CANDELE.luce)); if (MAT.figuraB) MAT.figuraB.envMapIntensity = MAT.figuraBs.envMapIntensity = 0.3 + 0.25 * (1 - buio); luciGalleria(buio, tempoTot); if (GRUPPI.galleria.visible) { CANDELE.distanza(); for (const o of BE.minuti) { const b = o.geometry.boundingBox; DISSOLVI.scegli(o.userData.q || (o.userData.q = { v: { si: [o], no: [] } }), !b || Math.max(b.min.z - G.z, G.z - b.max.z) < 11 ? 'si' : 'no'); } }
+  const k = 0.62; for (const n in BE.mat) BE.mat[n].envMapIntensity = k * BE.mat[n].userData.riflesso * (1 - buio * 0.75 * (1 - CANDELE.luce)); if (MAT.figuraB) MAT.figuraB.envMapIntensity = MAT.figuraBs.envMapIntensity = 0.3 + 0.25 * (1 - buio); luciGalleria(buio, tempoTot); if (GRUPPI.galleria.visible) { CANDELE.distanza(); for (const o of BE.minuti) { const b = o.geometry.boundingBox; DISSOLVI.scegli(o.userData.q || (o.userData.q = { v: { si: [o], no: [] } }), !b || Math.max(b.min.z - G.z, G.z - b.max.z) * DISSOLVI.cala < 11 ? 'si' : 'no'); } }
 }
-function impostaGrafica(bella) {
-  DISSOLVI.tutti(); GRAFICA.bella = bella; try { localStorage.setItem('da-servo-a-re-grafica', bella ? 'bella' : 'leggera'); } catch (e) { /* spazio finito */ }
+function scegliGrafica() { // dal menu: il gradino dopo
+  const N = GRAFICA.NOMI, q = N[(N.indexOf(GRAFICA.scelta) + 2) % 3]; GRAFICA.scelta = q; try { localStorage.setItem('da-servo-a-re-dettaglio', q); } catch (e) { /* spazio finito */ } CALO.nuova(); impostaGrafica(q);
+}
+function impostaGrafica(quale) {
+  const era = GRAFICA.ora; GRAFICA.ora = quale === true ? 'bella' : quale === false ? 'leggera' : quale; const bella = GRAFICA.ora !== 'leggera'; if (bella && GRAFICA.fatta && era !== 'leggera' && GRAFICA.bella) { if (rend && !VR.attiva && qualita !== tetto() && (GRAFICA.ora === 'bella' || qualita > tetto())) { qualita = tetto(); provaQ = null; risalite = 0; adatta(); } return; } // fra Bella e Media ci pensa DISSOLVI
+  DISSOLVI.tutti(); DISSOLVI.cala = GRAFICA.ora === 'media' ? DISSOLVI.MEDIA : 1; GRAFICA.bella = bella;
   if (bella) { costruisciFuori(); costruisciBella(); } mostraFuori(bella); if (BE.gruppo) { mostraGalleria(bella); porteBelle(bella); } if (rend) { rend.toneMapping = THREE.NoToneMapping; }
 }

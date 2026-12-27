@@ -154,7 +154,7 @@ function parete(L, r, e) {
 }
 const rotLato = l => Math.atan2(l.nx, l.nz);
 function piano(L, mat, x0, x1, z0, z1, y, t) { L.quad(mat, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], t ? [x0 / t, -z1 / t, x1 / t, -z0 / t] : [0, 0, 1, 1]); }
-const PASSO = { parquet: 2, marmo: 4, corteMarmo: 4, ciottoli: 4, ghiaia: 3, prato: 4, terra: 3, cotto: 3, assi: 2, tavole: 2.4, cottoV: 2.4, lastre: 3.2 };
+const PASSO = { parquet: 2, marmo: 4, corteMarmo: 4, ciottoli: 4, ghiaia: 3, prato: 4, terra: 3, cotto: 3, assi: 2, tavole: 2.4, cottoV: 2.4, lastre: 3.2, terraNuda: 2.9 };
 function pavimento(L, r) {
   const q = r.rampa, t = PASSO[r.pav];
   if (!q) return piano(L, r.pav, r.x0, r.x1, r.z0, r.z1, r.y, t);
@@ -476,7 +476,6 @@ function torcia(L, x, y, z, k) { L.add('tinta', 'asta', LEGNO, [x, y, z], [0.04,
 function stanzaOspite(L, r, col, n) { const x = r.x0, y = r.y; A.letto(L, x + 2, y, -40.4, 0, col, OROC, 2, 2.4); A.tavolo(L, x + 8, y, -40.6, 1.4, 0.8, 0, 0x7b2f23); A.vaso(L, x + 8, y + 0.83, -40.6, 0.7, 0xf3efe4, [0xd43d51, 0xf3c53c, 0xf7efe0][n - 4]); A.sedia(L, x + 8, y, -39.6, Math.PI, col); A.camino(L, r, 'e', 0, -36); A.lampadario(L, x + 5, y + 3.5, -37, 1, 1.4); A.quadro(L, r, 'o', 0, -35, y + 1.6, 1.6, 1.8, n); L.quad('tappeto', [x + 3.6, y + 0.02, -35], [x + 6.6, y + 0.02, -35], [x + 6.6, y + 0.02, -38.6], [x + 3.6, y + 0.02, -38.6]); }
 
 // ---- Esterni ----
-const davantiGalleria = p => p[0] < -25 && p[0] > -27 && Math.abs(p[2]) < 41; // qui dietro ci sono le finestre vere: niente colonne che coprono la vista
 function esterni(LC, LG) {
   let L;
   for (const id in STANZE) {
@@ -484,19 +483,9 @@ function esterni(LC, LG) {
     pavimento(L, r);
     for (const e of 'nsoe') {
       const tipo = r.bordi[e], l = lato(r, e);
-      if (tipo === 'mattoni' && L.reggia) REGGIA.parete(L, r, e, l);
-      else if (tipo === 'pietra' && L.giardino) GIARDINO.parete(L, r, e, l);
-      else if (tipo === 'mattoni' || tipo === 'pietra') {
-        parete(L, r, e); const X = !!l.dx, m = l.len / 2, D = (w, h, d) => (X ? [w, h, d] : [d, h, w]);
-        const varco = porteSulLato(r, e).find(p => p.aperto);
-        if (varco) { // la facciata si interrompe dove le due corti si aprono l'una sull'altra
-          const lato1 = (l.len - varco.w) / 2; for (const c of [lato1 / 2, l.len - lato1 / 2]) { L.add('tinta', 'box', 0xf4ead0, pt(l, c, 14.9, 0.2), D(lato1, 0.5, 0.7)); L.add('tinta', 'box', 0xf4ead0, pt(l, c, 10.6, 0.1), D(lato1, 0.3, 0.4)); const a = c - lato1 / 2, b = c + lato1 / 2, primo = c < l.len / 2; L.quad('tinta', pt(l, a, 15.1, 0.2), pt(l, b, 15.1, 0.2), pt(l, b - (primo ? 3 : 0), 19, -3), pt(l, a + (primo ? 0 : 3), 19, -3), undefined, 0x56677c); }
-          continue;
-        }
-        L.add('tinta', 'box', 0xf4ead0, pt(l, m, 14.9, 0.2), D(l.len, 0.5, 0.7)); L.add('tinta', 'box', 0xf4ead0, pt(l, m, 10.6, 0.1), D(l.len, 0.3, 0.4));
-        if (tipo === 'mattoni') { const s0 = id === 'corte' && e === 's' ? 3 : 0, s1 = id === 'corte' && e === 'n' ? 3 : 0; L.quad('tinta', pt(l, 0, 15.1, 0.2), pt(l, l.len, 15.1, 0.2), pt(l, l.len - s1, 19, -3), pt(l, s0, 19, -3), undefined, 0x56677c); L.add('oro', 'box', OROC, pt(l, (s0 + l.len - s1) / 2, 19.05, -3), D(l.len - s0 - s1, 0.3, 0.3)); for (let u = 4; u < l.len - 2; u += 8) { L.add('tinta', 'box', 0xf4ead0, pt(l, u, 16.5, -0.6), D(1.6, 2, 1)); L.add('tinta', 'box', 0x3a4c62, pt(l, u, 16.5, -0.08), D(0.9, 1.3, 0.05)); L.add('oro', 'palla', OROC, pt(l, u, 17.7, -0.4), [0.3, 0.3, 0.3]); } }
-        else { for (let u = 1; u < l.len; u += 1) L.add('tinta', 'asta', 0xf4ead0, pt(l, u, 15.7, 0.1), [0.14, 1.1, 0.14]); L.add('tinta', 'box', 0xf4ead0, pt(l, m, 16.3, 0.1), D(l.len, 0.2, 0.4)); for (let u = 4; u < l.len; u += 8) L.add('tinta', 'vaso', 0xf4ead0, pt(l, u, 16.4, 0.1), [0.9, 1.7, 0.9]); for (let u = 6; u < l.len; u += 12) for (const k of [-1.2, 1.2]) { const p = pt(l, u + k, 7.6, 0.35); if (!davantiGalleria(p)) L.add('tinta', 'cil', 0xf4ead0, p, [0.3, 5.6, 0.3]); } }
-      } else if (tipo === 'siepe') {
+      if (tipo === 'mattoni') REGGIA.parete(L.povera || L, r, e, l);
+      else if (tipo === 'pietra') GIARDINO.parete(L.povera || L, r, e, l);
+      else if (tipo === 'siepe') {
         const X = !!l.dx; L.add('foglie', 'box', 0, pt(l, l.len / 2, 2.4, -0.6), X ? [l.len, 4.8, 1.4] : [1.4, 4.8, l.len]);
         for (let u = 2; u < l.len; u += 4) { const p = pt(l, u, rnd(6.5, 9), rnd(-6, -3)); L.add('foglieTinte', 'sfera', [0xffffff, 0xdfe8c0, 0xb8d0a8][u % 3], p, [rnd(2.4, 3.4), rnd(3, 4.4), rnd(2.4, 3.4)]); }
       } else if (tipo === 'balaustra') {
@@ -509,10 +498,8 @@ function esterni(LC, LG) {
   // corti
   L = LC;
   piano(L, 'corteMarmo', -4, 11.6, -16, 16, 0.6, 4); BALCONE.ostacoli();
-  for (const m of [-1, 1]) { for (const k of [-2.2, 2.2]) { ost(45, m * 21 + k, 0.8, 1.6); if (!L.reggia) for (const j of [-0.42, 0.42]) L.add('tinta', 'cil', 0x94473b, [45, 2.4, m * 21 + k + j], [0.27, 4.8, 0.27]); } if (!L.reggia) L.add('tinta', 'box', 0xf4ead0, [44.7, 5.1, m * 21], [1.5, 0.4, 6.2]); }
-  if (!L.reggia) { 
-  L.add('oro', 'cil', OROC, [-3.8, 12.6, 0], [1.2, 0.2, 1.2], [0, 0, 1.57]); L.add('tinta', 'cil', 0xfaf6ea, [-3.68, 12.6, 0], [0.95, 0.12, 0.95], [0, 0, 1.57]); L.add('tinta', 'box', NERO, [-3.58, 12.85, 0], [0.04, 0.6, 0.08]); L.add('tinta', 'box', NERO, [-3.58, 12.6, 0.2], [0.04, 0.08, 0.45]); }
-  for (let i = 0; i < 6; i++) for (const m of [-1, 1]) A.busto(L, [3, 9.5, 16, 29.2, 33, 38.5][i], i < 2 ? 0.6 : 0, m * 15.3, m > 0 ? Math.PI : 0, 0xddd2ba);
+  for (const m of [-1, 1]) for (const k of [-2.2, 2.2]) ost(45, m * 21 + k, 0.8, 1.6);
+  for (let i = 0; i < 6; i++) for (const m of [-1, 1]) A.busto(L, [3, 9.5, 16, 29.2, 33, 38.5][i], i < 2 ? 0.6 : 0, m * 15.3, m > 0 ? Math.PI : 0, 0x94473b);
   A.botte(L, 34, 0, 10, 0.01); ost(34, 10, 2, 2); L.add('tinta', 'vasca', 0xcfc2a2, [34, 0, 10], [1, 0.9, 1]); L.add('acqua', 'disco', 0, [34, 0.6, 10], [0.92, 1, 0.92]); for (const k of [-1, 1]) L.add('tinta', 'box', LEGNO, [34 + k * 0.95, 1.4, 10], [0.14, 2.8, 0.14]); L.add('tinta', 'asta', LEGNO, [34, 2.5, 10], [0.09, 2, 0.09], [0, 0, 1.57]); L.add('tinta', 'asta', 0xc9b284, [34, 1.8, 10], [0.02, 1.4, 0.02]); L.add('tinta', 'tronco', 0x8a5a2e, [34, 1.05, 10], [0.2, 0.32, 0.2], [Math.PI, 0, 0]);
   ost(38, -14.4, 3.4, 1.6); for (let r = 0; r < 5; r++) for (let i = 0; i < 9 - r; i++) L.add('tinta', 'asta', [0x8a5a2e, 0x6b4323, 0x9c6b38][(i + r) % 3], [36.6 + i * 0.36 + r * 0.18, 0.17 + r * 0.3, -14.6], [0.17, 1.5, 0.17], [1.57, 0, 0]);
   /* la carrozza a due cavalli della corte e' quella vera che viaggia: viaggio.js */ A.tiro(L, 84, 0, 16, -Math.PI / 2, 4, [[0, 0x3b2618]]);
@@ -520,7 +507,7 @@ function esterni(LC, LG) {
   PIAZZA.disegna(L); // armi.js
   // giardini
   L = LG;
-  for (const [z, w, y] of [[-48.54, 11.6, 0], [-25.46, 11.6, 0], [-5.67, 6.35, 3], [5.67, 6.35, 3], [25.46, 11.6, 0], [48.54, 11.6, 0]]) { ost(-26.57, z, 1.15, w); if (!L.giardino) L.add('tinta', 'box', 0xe5dac2, [-26.57, y + 0.2, z], [1.15, 0.4, w]); } // gli zoccoli degli avancorpi
+  for (const [z, w, y] of [[-48.54, 11.6, 0], [-25.46, 11.6, 0], [-5.67, 6.35, 3], [5.67, 6.35, 3], [25.46, 11.6, 0], [48.54, 11.6, 0]]) { ost(-26.57, z, 1.15, w); void y; } // gli zoccoli degli avancorpi
   const tasso = (x, z, h = 2.6) => { ost(x, z, 1, 1); L.add('foglie', 'cono', 0, [x, h / 2, z], [0.75, h, 0.75]); L.add('foglie', 'palla', 0, [x, h + 0.1, z], [0.28, 0.28, 0.28]); };
   for (const m of [-1, 1]) {
     for (const x of [-74, -52]) { const z0 = m * 25, a = x, w = 8, d = 9; piano(L, 'parterre', a - w, a + w, z0 - d, z0 + d, 0.03); for (const k of [-1, 1]) { L.add('foglie', 'box', 0, [a, 0.25, z0 + k * d], [w * 2, 0.5, 0.5]); L.add('foglie', 'box', 0, [a + k * w, 0.25, z0], [0.5, 0.5, d * 2]); for (const j of [-1, 1]) tasso(a + k * w, z0 + j * d); } ost(a, z0, w * 2, d * 2); A.statua(L, a, 0, z0, 0, MARMO, 1.3, 1.2); }
@@ -533,7 +520,7 @@ function esterni(LC, LG) {
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) A.arancio(L, -76 + i * 5, 0, 45 + j * 5); for (let i = 0; i < 60; i++) L.add('tinta', 'palla', [0xffffff, 0xf7efe0, 0xf3c53c, 0xd43d51, 0x8a4bb0][i % 5], [-52 + rnd(-3, 3), 0.4 + rnd(0.2), -46 + rnd(-1.4, 1.4)], [0.13, 0.13, 0.13]); L.add('foglie', 'box', 0, [-52, 0.2, -46], [6.6, 0.4, 3.2]); ost(-52, -46, 6.6, 3.2);
   // Latona
   const lx = -60; ostTondo(lx, 0, 8.25, 8.25, 24); L.add('tinta', 'vasca', 0xe5dac2, [lx, 0, 0], [8, 0.7, 8]); L.add('acqua', 'disco', 0, [lx, 0.5, 0], [7.5, 1, 7.5]);
-  [[5.2, 0.9], [3.8, 1.6], [2.5, 2.3]].forEach(([q, h], i) => { const marmo = [0xb98a7a, 0xd8c3ae, 0xb98a7a][i]; if (L.giardino) AIUOLE.gradone(L, lx, h, q, marmo); else { L.add('tinta', 'cil', marmo, [lx, h - 0.4, 0], [q, 0.9, q]); L.add('acqua', 'disco', 0, [lx, h + 0.06, 0], [q - 0.1, 1, q - 0.1]); } const n = 14 - i * 3; for (let k = 0; k < n; k++) { const a = k / n * 6.283, X = lx + Math.cos(a) * (q - 0.45), Z = Math.sin(a) * (q - 0.45); if (L.giardino) { FONTANE.rana(L, X, h - 0.03, Z, Math.PI / 2 - a + 0.5 * Math.sin(k * 2.4 + i), 1.45 + 0.2 * Math.sin(k * 1.7)); continue; } L.add('oro', 'sfera', OROC, [X, h + 0.25, Z], [0.32, 0.24, 0.28]); L.add('oro', 'palla', OROC, [X + Math.cos(a) * 0.24, h + 0.4, Z + Math.sin(a) * 0.24], [0.17, 0.13, 0.15]); } });
+  [[5.2, 0.9], [3.8, 1.6], [2.5, 2.3]].forEach(([q, h], i) => { const marmo = [0xb98a7a, 0xd8c3ae, 0xb98a7a][i]; if (L.giardino) AIUOLE.gradone(L, lx, h, q, marmo); else { L.add('tinta', 'cil', marmo, [lx, h - 0.4, 0], [q, 0.9, q]); L.add('acqua', 'disco', 0, [lx, h + 0.06, 0], [q - 0.1, 1, q - 0.1]); } const n = 14 - i * 3; for (let k = 0; k < n; k++) { const a = k / n * 6.283, X = lx + Math.cos(a) * (q - 0.45), Z = Math.sin(a) * (q - 0.45); if (L.giardino) { FONTANE.rana(L, X, h - 0.03, Z, Math.PI / 2 - a + 0.5 * Math.sin(k * 2.4 + i), 1.45 + 0.2 * Math.sin(k * 1.7)); continue; } LEGGERA.rana(L, X, h - 0.03, Z, Math.PI / 2 - a + 0.5 * Math.sin(k * 2.4 + i)); } });
   A.statua(L, lx, 2.6, 0, -Math.PI / 2, MARMO, 1.5, 0.5, 'tinta'); for (const k of [-1, 1]) A.statua(L, lx + 0.7, 2.6, k * 0.9, -Math.PI / 2, MARMO, 0.75, 0.3, 'tinta');
   // Apollo
   const ax = -117; ostTondo(ax, 0, 8.66, 10.31, 28); L.add('tinta', 'vasca', 0xe5dac2, [ax, 0, 0], [8.4, 0.6, 10]); L.add('acqua', 'disco', 0, [ax, 0.45, 0], [7.9, 1, 9.4]);
@@ -561,7 +548,7 @@ function costruisciPorta(p) {
     const u = suLato(I.l, p.x, p.z), v = q => (q - I.yb) / (I.yt - I.yb);
     const verso = I.l.nx + I.l.nz, anta = new THREE.Group(), A2 = new Lotto();
     // il pannello copia esattamente la porzione di parete che nasconde
-    const copre = !pub.fuori && !p.specchio ? 0.012 : 0, h = p.h - 0.004 + copre * 1.4, w = p.w - 0.006 + copre * 2, m = p.specchio ? 'specchio' : I.mat, uv = [(u - w / 2) / I.passo, v(y), (u + w / 2) / I.passo, v(y + h)];
+    const copre = !pub.fuori && !p.specchio ? 0.012 : 0, h = p.h - 0.004 + copre * 1.4, w = p.w - 0.006 + copre * 2, m = p.specchio ? 'specchio' : I.mat, uv = [(u - w / 2) / I.passo, v(y), (u + w / 2) / I.passo, v(y + h)]; if (pub.fuori) uv.splice(0, 4, ...LEGGERA.pannello(pub, I.l, u, w, h));
     A2.quad(m, [0, 0, 0.03], [w, 0, 0.03], [w, h, 0.03], [0, h, 0.03], uv); A2.quad('assi', [w, 0, -0.04], [0, 0, -0.04], [0, h, -0.04], [w, h, -0.04]); A2.add('tinta', 'box', 0x4a331e, [w / 2, h / 2, -0.005], [w, h, 0.05]);
     if (p.specchio) { for (const k of [0.03, w / 3, 2 * w / 3, w - 0.03]) A2.add('oro', 'box', OROC, [k, h / 2, 0.04], [k < 0.1 || k > w - 0.1 ? 0.1 : 0.035, h, 0.035]); for (let q = 0; q <= h; q += h / 4) A2.add('oro', 'box', OROC, [w / 2, q, 0.04], [w, 0.035, 0.035]); }
     anta.add(A2.gruppo());

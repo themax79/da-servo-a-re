@@ -136,9 +136,9 @@ const PASSEGGIO = {
   },
   volta: (o, q) => { o.ry = Math.atan2(q.x - o.x, q.z - o.z); },
   passo(o, dt) {
-    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 1.9 || parli ? null : o.occhi; o.chino = 0;
+    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 3.3 || parli ? null : o.occhi; o.chino = 0;
     if (o.saluta > 0) { o.saluta = Math.max(0, o.saluta - dt); o.chino = 0.24 * Math.sin(Math.PI * (1 - o.saluta / 1.5)); }
-    if (parli || (tu < 1.7 && !o.con)) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
+    if (parli || (tu < 2.2 && !o.con)) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
     if (o.fa === 'parla') { const c = o.disc, q = o.con; if (!q || q.con !== o || c.fine < tempoTot) { this.lascia(o); return false; } this.volta(o, q); if (c.turno < tempoTot) { c.turno = tempoTot + this.fra(2.2, 6.5); c.chi = c.chi === o ? q : o; } f.discorre = c.chi === o && c.turno - tempoTot > 0.7 ? 1 : 0; f.annuisce = c.chi === o ? 0 : 1; return false; }
     if (o.fa === 'aspetta') { if (!o.con || o.con.con !== o) { this.ferma(o, 1); return false; } if (Math.hypot(o.con.x - o.x, o.con.z - o.z) < 5) this.volta(o, o.con); return false; }
     if (o.fa === 'incontro') {
@@ -176,82 +176,17 @@ function muoviGuardie(dt) {
     posa(o, dt, va);
   }
 }
+const SALUTI = ['Tutto tranquillo.', 'Se vedi un ladro, chiamami.', 'Buon servizio.'];
+function salutaGuardia(o) { const F = [...SALUTI, ...VR_FOLLA.ronda[1]]; o.saluti = ((o.saluti === undefined ? ronda.indexOf(o) : o.saluti) + 1) % F.length; parola('Guardia', F[o.saluti], null); VOCI.di('guardia2', F[o.saluti], o); }
 function fermato(o) {
   o.vista = 0; o.riposo = 45; const [t, opz, ok] = FERMI[(st.conta + ronda.indexOf(o)) % FERMI.length];
-  pannello(`<h2>Guardia di ronda</h2><p>${esc(t)}</p><div class="opz">${opz.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join('')}</div>`, b => { if (b.dataset.i === undefined) return; chiudi(); if (+b.dataset.i === ok) { SUONI.effetto('bene'); avviso('«Passa pure.»', 'bene'); } else sbaglio('La guardia ti perquisisce, poi ti lascia andare', 8); }, true);
+  VOCI.di('guardia2', /«([^»]+)»/.exec(t)[1], o); pannello(`<h2>Guardia di ronda</h2><p>${esc(t)}</p><div class="opz">${opz.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join('')}</div>`, b => { if (b.dataset.i === undefined) return; chiudi(); if (+b.dataset.i === ok) { SUONI.effetto('bene'); parola('Guardia', 'Passa pure.', 'guardia2'); } else sbaglio('La guardia ti perquisisce, poi ti lascia andare', 8); }, true);
 }
-const ladroVivo = () => ladro && ladro.stato !== 'preso';
-function chiamaGuardia() { const o = ronda.filter(q => !q.caccia).sort((a, b) => dista(a) - dista(b))[0]; if (!o || !ladroVivo()) return; o.caccia = true; o.ricalcola = 0; avviso('Guardia: «Al ladro! Ci penso io!»'); SUONI.effetto('prendi'); }
-
-// ---------------- Ladri ----------------
-let ladro = null, tLadro = 110;
-const COVI = [[-21, -36], [-1, -37.5], [30, -37], [-10, 37.5], [12, 38.5], [-21, 38], [-21, 14], [70, 31], [49, -36.5], [69, -36.5], [26, -24], [23, 22], [40, -37]];
-function creaLadro(tipo, missione) {
-  const vicini = tipo === 'borsa' ? 12 : 22, posti = COVI.filter(([x, z]) => { const r = stanzaIn(x, z); if (r === stanzaOra || gruppoVisibile(r) || !puoStare(x, z)) return false; const q = percorso(G.x, G.z, x, z, new Set()); return q && q.dist > vicini && q.dist < 95; }), qui = posti.filter(([x, z]) => percorso(G.x, G.z, x, z, new Set()).dist < 55);
-  if (qui.length) posti.splice(0, 99, ...qui); if (!posti.length) return; const [x, z] = posti[Math.floor(Math.random() * posti.length)];
-  const g = persona({ tipo: 'ladro', abito: missione ? 0x3a2c3c : 0x2e2a26, brache: 0x1c1a18, corti: true, capelli: 0x15100c, calze: 0x3a342c, cappello: 0x15100c, piuma: 0x3a342c, gile: 0x3a342c, dettagli: 0x6b5a3a, maschera: true, sacco: true }); scena.add(g);
-  ladro = { g, x, z, ry: 0, tappe: [], via: [], stato: 'agguato', tipo, eta: 0, visto: 0, missione, solido: true, fiato: 7 };
-  const w = stanzaIn(x, z), dove = w ? w.nome.split(',')[0] : 'qui vicino'; avviso(missione ? `Qualcuno si nasconde: ${dove}. Segui la freccia rossa e trovalo` : `Un tipo sospetto si aggira: ${dove}. Va' a vedere`, 'male');
-  SUONI.effetto('male');
-}
-// Scappa davvero solo se ti ha alle spalle: lontano da te va piano e si guarda intorno, e ogni tanto si ferma a riprendere fiato. Prima di FUGA secondi non esce dalla reggia: cambia strada.
-const FUGA = 100;
-function fuggi() { ladro.stato = 'fuga'; ladro.eta = 0; ladro.urti = 0; mandaA(ladro, 87, ladro.z < 0 ? -21 : 21); }
-// Prima si aggira piano dove si e' nascosto: niente succede finche' non lo hai trovato e guardato. Poi si accorge di te, esita, e solo allora agisce
-function passoAgguato(l, dt) {
-  const d = dista(l), r = stanzaIn(l.x, l.z), a = Math.atan2(-(l.x - G.x), -(l.z - G.z)) - G.yaw, visto = l.g.visible && d < 13 && Math.cos(a) > 0.75 && (stanzaIn(G.x, G.z) === r || d < 6) && libera(G.x, G.z, l.x, l.z, 0.02);
-  if (l.scoperto) { l.ry = Math.atan2(G.x - l.x, G.z - l.z); if ((l.scoperto -= dt) > 0) return false; l.eta = 0; const c = st.compito; if (l.tipo === 'borsa' && c && c.zaino) { l.stato = 'insegue'; avviso('Punta a quello che porti: fermalo prima che ti tocchi', 'male'); } else { fuggi(); avviso(l.missione ? 'Scappa! Rincorrilo' : "Scappa con l'argenteria! Rincorrilo", 'male'); } SUONI.effetto('male'); return false; }
-  if (visto) l.visto += dt; if (l.visto > 1.6 || (visto && d < 3.5 && l.visto > 0.5)) { l.scoperto = 3; l.via = []; l.tappe = []; avviso(l.missione ? 'Eccolo! Ti ha visto' : 'È un ladro! Ti ha visto', 'male'); return false; }
-  if (!l.missione && l.eta > 150 && !l.g.visible) { togliLadro(); tLadro = 150; return false; } // non l'hai cercato: se ne va senza fare danni
-  if (l.via.length) return passoVerso(l, 0.7, dt); l.tappe = []; if ((l.sosta = (l.sosta || 0) - dt) > 0) { l.ry += Math.sin(l.eta * 0.9) * dt * 0.9; return false; } l.sosta = 2 + Math.random() * 4;
-  for (let i = 0; i < 12; i++) { const b = Math.random() * 6.28, s = 1 + Math.random() * 2.2, x = l.x + Math.sin(b) * s, z = l.z + Math.cos(b) * s; if (stanzaIn(x, z) === r && puoStare(x, z, 0.35) && libera(l.x, l.z, x, z, 0.3)) { l.via = [{ x, z }]; break; } } return false;
-}
-function passoFuga(l, dt) {
-  const d = dista(l), addosso = d < 9 && Math.abs(stanzaOra && stanzaOra.y || 0) < 9; l.scatto = Math.max(0, (l.scatto || 0) - dt); l.fiato -= dt * (d < 9 ? 1 : 0.4); if (l.fiato < -1.8) l.fiato = 7 + Math.random() * 4;
-  const morso = EVO.E.stato === 'caccia' && Math.hypot(EVO.E.x - l.x, EVO.E.z - l.z) < 2.4 ? 0.8 : 1, vuole = l.scatto ? 5 : l.fiato < 0 ? 1.1 : (addosso ? 3.7 : d < 18 ? 2.7 : 1.9) * morso; l.corre = (l.corre || 0) + (vuole - (l.corre || 0)) * Math.min(1, dt * 4);
-  if (passoVerso(l, Math.max(0.3, l.corre), dt)) { if (l.urti > 5) { l.urti = 0; mandaA(l, 87, l.fine && l.fine[1] < 0 ? 21 : -21); } return true; }
-  if (l.eta < FUGA) { mandaA(l, l.x > 80 && Math.random() < 0.5 ? 100 : 87, l.fine && l.fine[1] < 0 ? 21 : -21); return l.tappe.length > 0; } return false;
-}
-function togliLadro() { if (ladro) smonta(ladro.g); ladro = null; }
-// La refurtiva persa si va a riprendere dove si era presa: mai un vicolo cieco.
-function rimediaFurto() {
-  const c = st.compito; if (!c || !c.rubato) return; const passi = trovaCompito(c.id).passi, cosa = c.rubato; let i = c.passo; while (i > 0 && !daCosa(passi[i])) i--;
-  c.rubato = null; c.passo = i; c.usati = []; if (passi[i].t === 'spesa') { rendiPaga(); delete c.paga; daiPaga(passi[i]); } c.tempo += 40; avviso(`Devi andare a riprendere: ${cosa}`); hud(); salva();
-}
-function prendiLadro(tu) {
-  const l = ladro; if (!l || l.stato === 'preso') return; l.stato = 'preso'; l.eta = 0; st.ladri = (st.ladri || 0) + 1; const c = st.compito;
-  if (c && c.rubato) { c.zaino = c.rubato; c.rubato = null; aggiornaMano(); avviso(`Hai recuperato: ${c.zaino}`, 'bene'); }
-  if (c) c.tempo += 20; punti(tu ? 35 : 20, tu ? 'Hai fermato il ladro' : 'La guardia ha preso il ladro');
-  const p = passoOra(); if (l.missione && p && p.t === 'ladro') { avviso(p.r); avanti(); } tLadro = 170 + Math.random() * 110; salva();
-}
-function muoviLadro(dt) {
-  const p = passoOra(), c = st.compito, missione = p && p.t === 'ladro';
-  if (!ladro) {
-    if (c && c.rubato) return rimediaFurto(); tLadro -= dt; if (missione) { if (tLadro > 4) tLadro = 4; } else if (st.conta < 2 || (p && (p.t !== 'prendi' && p.t !== 'consegna' && p.t !== 'usa' || p.nascosto || p.luogo)) || (c && trovaCompito(c.id).speciale)) { tLadro = Math.max(tLadro, 12); return; }
-    if (tLadro <= 0) { tLadro = 15; creaLadro(!missione && c && c.zaino ? 'borsa' : 'fuga', missione); } return;
-  }
-  const l = ladro; l.eta += dt; let va = false;
-  if (l.missione && !missione && l.stato !== 'preso') return togliLadro();
-  if (l.stato === 'preso') { l.ry = Math.atan2(G.x - l.x, G.z - l.z); if (l.eta > 5 || (l.eta > 1 && !l.g.visible)) return togliLadro(); }
-  else if (l.stato === 'agguato') { va = passoAgguato(l, dt); if (!ladro) return; }
-  else if (l.stato === 'bloccato') { if (EVO.E.stato !== 'caccia') fuggi(); else l.ry = Math.atan2(EVO.E.x - l.x, EVO.E.z - l.z); }
-  else if (l.stato === 'insegue') {
-    if (!c || !c.zaino || l.eta > 40) { if (!l.g.visible) return togliLadro(); fuggi(); }
-    else { l.ricalcola = (l.ricalcola || 0) - dt; if (l.ricalcola <= 0) { l.ricalcola = 0.5; mandaA(l, G.x, G.z); } va = passoVerso(l, 3.9, dt); if (dista(l) < 0.95) { c.rubato = c.zaino; c.zaino = null; aggiornaMano(); avviso(`Ti hanno rubato: ${c.rubato}. Riprendilo!`, 'male'); SUONI.effetto('male'); fuggi(); hud(); salva(); l.scatto = 1.2; } }
-  } else {
-    va = passoFuga(l, dt);
-    if (!va) { avviso(l.missione ? 'Il complice è sfuggito, ma è ancora nei paraggi' : 'Il ladro è scappato', 'male'); togliLadro(); if (c && c.rubato) rimediaFurto(); tLadro = missione ? 5 : 150; return; }
-  }
-  posa(l, dt, va);
-}
-function allarme() {
-  const e = $('allarme'), l = ladro; e.hidden = !ladroVivo(); if (e.hidden) return; const r = percorso(G.x, G.z, l.x, l.z, new Set(st.segreti)), w = stanzaIn(l.x, l.z); if (!r) return;
-  let q = r.punti[0]; if (r.punti.length > 1 && dista(q) < 1.6) q = r.punti[1]; e.querySelector('svg').style.transform = `rotate(${-(Math.atan2(-(q.x - G.x), -(q.z - G.z)) - G.yaw)}rad)`;
-  e.lastElementChild.textContent = l.stato === 'bloccato' ? `Evo ha bloccato il ladro: ${w ? w.nome.split(',')[0] : ''}, ${Math.round(r.dist)} metri` : `${l.stato === 'agguato' ? (l.missione ? 'Si nasconde' : 'Tipo sospetto') : l.stato === 'insegue' ? 'Borseggiatore' : l.missione ? 'Il complice' : 'Ladro in fuga'}: ${w ? w.nome.split(',')[0] : ''}, ${Math.round(r.dist)} metri`;
-}
+// il ladro: vedi ladro.js
 function azioniCorte(out, p, agg) {
-  if (ladroVivo() && dista(ladro) < 2.7 && (ladro.stato !== 'agguato' || ladro.scoperto)) out.push({ testo: 'Ferma il ladro!', f: () => prendiLadro(true), v: -30 });
-  const libere = ronda.some(o => !o.caccia); for (const o of [...ronda.filter(q => !q.caccia), PERSONE.guardia, PERSONE.guardia2]) if (stanzaIn(o.x, o.z) === stanzaOra) { if (ladroVivo() && libere && dista(o) < 4.5) out.push({ testo: 'Chiama la guardia', f: chiamaGuardia, v: -1.2 }); else if (ronda.includes(o)) agg(o, 2.4, 'Saluta la guardia', () => avviso(['Guardia: «Tutto tranquillo.»', 'Guardia: «Se vedi un ladro, chiamami.»', 'Guardia: «Buon servizio.»'][st.conta % 3]), -3); }
+  if (ladroInFuga() && dista(ladro) < 2.7) out.push({ testo: 'Ferma il ladro!', f: () => prendiLadro(true), v: -30 });
+  if (ladroInFuga() && ladro.stato === 'fuga') EVO.offriCaccia(out);
+  const libere = ronda.some(o => !o.caccia); for (const o of [...ronda.filter(q => !q.caccia), PERSONE.guardia, PERSONE.guardia2]) if (stanzaIn(o.x, o.z) === stanzaOra) { if (ladroInFuga() && libere && dista(o) < 4.5) out.push({ testo: 'Chiama la guardia', f: chiamaGuardia, v: -1.2 }); else if (ronda.includes(o)) agg(o, 2.4, 'Saluta la guardia', () => salutaGuardia(o), -3); }
   azioniAvventura(out, p, agg); azioniMusica(out, p, agg); if (!p) return;
   if (p.t === 'origlia') agg(PUNTI[p.punto], 3.2, 'Origlia', () => origlia(p), 4);
   if (p.t === 'ballo' && dista(PISTA) < 6) out.push({ testo: 'Apri le danze', f: invita, v: -8 });

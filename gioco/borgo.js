@@ -44,7 +44,7 @@ function borgo(L) {
   bancarella(L, 194, 29.4, 0xb3202f, [0xf2d679, 0xf6efdc, 0xe0b04a]); bancarella(L, 194, 37, 0x2f6a4c, [0xf0861c, 0x7da843, 0xb3303c]); bancarella(L, 201, 29.4, 0x23408f, [0x9fb0ba, 0xc7d0d4]); bancarella(L, 219.5, 30, 0x8a5a2e, [0xb5653a, 0x7a4a22, 0xc9b284]);
   tavolata(L, 203, 48.5); tavolata(L, 212, 48.5);
   // stagno con le anatre
-  ostTondo(191, 54.4, 3.95, 2.72, 10); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; ost(191 + Math.cos(a) * 4, 54.4 + Math.sin(a) * 2.8, 0.74, 0.66); } L.add('acqua', 'disco', 0, [191, 0.05, 54.4], [4, 1, 2.8]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; L.add('tinta', 'palla', [0x9a9384, 0xb5ac98][i % 2], [191 + Math.cos(a) * 4, 0.12, 54.4 + Math.sin(a) * 2.8], [0.45, 0.25, 0.4]); } for (const [x, z, q] of [[190, 54, 0.4], [192, 55.2, 2], [191.6, 53.6, 4]]) { L.add('tinta', 'sfera', 0xf6f4ee, [x, 0.2, z], [0.17, 0.13, 0.27], [0, q, 0]); L.add('tinta', 'palla', 0x2f6a4c, [x + Math.sin(q) * 0.24, 0.42, z + Math.cos(q) * 0.24], [0.08, 0.09, 0.09]); L.add('tinta', 'cono', 0xe0a030, [x + Math.sin(q) * 0.36, 0.41, z + Math.cos(q) * 0.36], [0.03, 0.1, 0.03], [1.57, 0, -q]); }
+  ostTondo(191, 54.4, 3.95, 2.72, 10); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; ost(191 + Math.cos(a) * 4, 54.4 + Math.sin(a) * 2.8, 0.74, 0.66); } L.add('acqua', 'disco', 0, [191, 0.05, 54.4], [4, 1, 2.8]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; L.add('tinta', 'palla', [0x9a9384, 0xb5ac98][i % 2], [191 + Math.cos(a) * 4, 0.12, 54.4 + Math.sin(a) * 2.8], [0.45, 0.25, 0.4]); } // le papere nuotano davvero: papere.js
   // campi di grano, carro di Grimaud, alberi
   const vero = L instanceof LottoFuori; if (vero) { CAMPAGNA.campi(L); CAMPAGNA.carro(L); } else for (const [x, z, w, d] of [[233.5, 26.5, 9.6, 6], [234, 48, 9, 6.6]]) { ost(x, z, w, d); L.add('tinta', 'box', 0xcfa544, [x, 0.42, z], [w, 0.84, d]); for (let i = 0; i < 90; i++) L.add('tinta', 'cono', [0xe6c35c, 0xd8b04a, 0xf0d27a][i % 3], [x + rnd(-w / 2, w / 2), 0.95 + rnd(0, 0.15), z + rnd(-d / 2, d / 2)], [0.12, 0.55, 0.12]); for (let i = 0; i < 6; i++) L.add('tinta', 'palla', 0xd43d2c, [x + rnd(-w / 2, w / 2), 1.1, z + d / 2 - 0.1], [0.09, 0.07, 0.09]); }
   ost(217.6, 22, 4, 2); if (!vero) L.qui(217.6, 0, 22, 0, () => { L.add('tinta', 'box', 0x7d5128, [0, 0.95, 0], [3.8, 0.12, 1.7]); for (const k of [-0.85, 0.85]) L.add('tinta', 'box', 0x5b3d24, [0, 1.25, k], [3.8, 0.5, 0.08]); for (const k of [-1, 1]) for (const b of [-1.2, 1.2]) { L.add('oro', 'toro', 0x4a3a2a, [b, 0.6, k * 0.98], [0.58, 1.6, 0.58], [1.57, 0, 0]); for (let i = 0; i < 4; i++) L.add('tinta', 'box', 0x5b3d24, [b, 0.6, k * 0.98], [1.1, 0.06, 0.06], [0, 0, i * 0.785]); } for (let i = 0; i < 7; i++) A.sacco(L, -1.4 + (i % 4) * 0.85, 1, i > 3 ? 0.4 : -0.35); L.add('tinta', 'box', 0x2c4a34, [0, 1.25, 0.9], [0.5, 0.4, 0.03]); });
@@ -52,7 +52,7 @@ function borgo(L) {
   // il mulino: torre di pietra sopra il muro
   if (vero) { CAMPAGNA.mulino(L); return; }
   L.add('tinta', 'tronco', 0xd8ccb0, [246, 9.5, 37], [6, 9, 6]); L.add('tinta', 'cono', 0x6b4a32, [246, 16, 37], [5, 4.2, 5]); for (const y of [8, 11]) L.add('tinta', 'box', 0x33465c, [240.9 + (y - 8) * 0.17, y, 38.6], [0.3, 1.1, 0.8]); L.add('tinta', 'asta', LEGNO, [240.2, 13, 37], [0.2, 3.4, 0.2], [0, 0, 1.57]);
-  // i bambini dello stagno
+  // i bambini dello stagno: bimbi.js
 }
 function costruisciPale() {
   const L = new Lotto(), G = new THREE.Group(); L.add('tinta', 'palla', 0x3b2414, [0, 0, 0], [0.4, 0.4, 0.4]);
@@ -61,7 +61,6 @@ function costruisciPale() {
 }
 function costruisciBorgo() {
   const L = new Lotto(); borgo(L); const g = L.gruppo(); GRUPPI.borgo = g; pale = CAMPAGNA.pale(); g.add(pale);
-  for (const [x, z, ry, abito, donna] of [[187.4, 60.2, 1.2, 0x8a6a4a, false], [189, 60.8, 0, 0x6a7a8a, true], [190.6, 60.1, -1.2, 0x7a5a3a, false]]) { const p = persona({ abito, donna, corti: true, capelli: donna ? 0xb58a52 : 0x5a3a20, cuffia: donna, capo: donna ? 'trecce' : undefined, scala: donna ? 0.62 : 0.68, sotto: 0xe6dcc0, dettagli: 0xb0a898 }); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); }
   scena.add(g);
 }
 

@@ -65,7 +65,7 @@ function corredoVR() {
 // ---------------- Entrare e uscire ----------------
 function guastoVR(t) { if (modo === 'titolo') { $('vrAvviso').textContent = t; $('vrAvviso').hidden = false; } else avviso(t, 'male'); }
 async function entraInVR() {
-  if (VR.attiva || VR.apre || !navigator.xr) return; VR.apre = true; $('vrAvviso').hidden = true; SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni, forzaMusica(st.opz.volume));
+  if (VR.attiva || VR.apre || !navigator.xr) return; VR.apre = true; $('vrAvviso').hidden = true; SUONI.avvia(); VOLUME.applica();
   if (modo !== 'titolo') { salva(); if (altrove) { VR.apre = false; return; } }
   let s = null;
   try {
@@ -98,10 +98,9 @@ function guidaVR() {
   pannello(`<h2>In VR</h2><ul><li><b>Levetta sinistra</b>Cammini dove guardi. Tieni la levetta in fondo, o premi l'impugnatura, per correre. Premi la levetta per rileggere che cosa devi fare.</li><li><b>Levetta destra</b>Ti giri a scatti. Nel diario volta pagina.</li><li><b>Grilletto</b>Punta persone, stelle dorate e pulsanti, poi premi.</li><li><b>Tasto A o X</b>Fa quello che leggi nella striscia dorata in basso, e nei dialoghi continua.</li><li><b>Tasto B o Y</b>Apre il menu e chiude le finestre.</li><li><b>Il tuo corpo</b>Abbassa lo sguardo per vedere come sei vestito, o mettiti davanti a uno specchio. L'abito cambia a ogni grado.</li></ul><p class="sotto" style="margin:0">Segui la freccia davanti a te. Il tempo dei compiti scorre più piano che sul telefono. Se ti gira la testa, fai una pausa.${a.fps ? ` Fluidità: ${a.fps} immagini al secondo.` : ''}</p><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function menuVR() {
-  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button>${VOLUME.riga()}<button data-q="suoni">${o.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${o.suoni ? 'accesi' : 'spenti'}</button><button data-q="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
-    const k = b.dataset.q; if (b.dataset.vol) VOLUME.tocca(b); if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { impostaGrafica(!GRAFICA.bella); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
+  const o = st.opz; pannello(`<h2>Menu</h2><p class="sotto">${esc(st.nome)}, ${descrivi(st)}. La partita si salva da sola.</p><div class="opz"><button data-q="diario">${ICONE.copia}Diario</button><button data-q="mappa">${ICONE.sguardo}Mappa della reggia</button>${VOLUME.riga('musica')}${VOLUME.riga('suoni')}<button data-q="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-q="grafica">${ICONE.grafica}Grafica: ${GRAFICA.scelta}</button><button data-q="guida">${ICONE.aiuto}Comandi in VR</button><button data-q="casa">${ICONE.casa}Torna al cancello d'ingresso</button><button data-q="esci" class="rosso">${ICONE.esci}Esci dalla VR</button></div>${CHIUDI}`, b => {
+    const k = b.dataset.q; if (b.dataset.vol) VOLUME.tocca(b); if (k === 'diario') apriDiario(); if (k === 'mappa') apriMappa(); if (k === 'grafica') { scegliGrafica(); VR.attiva.lente = 0; menuVR(); } if (k === 'guida') guidaVR(); if (k === 'casa') tornaCasa(); if (k === 'esci') { chiudi(); VR.attiva.s.end().catch(() => {}); }
     if (k === 'voci') { o.voci = !VOCI.accese(); VOCI.scarica(); salva(); menuVR(); }
-    if (k === 'suoni') { o.suoni = !o.suoni; SUONI.imposta(o.musica, o.suoni); salva(); menuVR(); }
   });
 }
 function videoVR(d, pagina) { VR.video = [d, pagina]; chiudi(); VR.attiva.s.end().catch(() => {}); } // YouTube si vede solo nel browser
@@ -113,7 +112,7 @@ function bersagliVR() {
   const out = []; for (const id in GENTE) out.push({ o: GENTE[id], nome: GENTE[id].dati.nome.split(',')[0], entro: 5, f: () => parla(id) });
   passanti.forEach((p, i) => out.push({ o: p, folla: follaDi(PASSANTI[i].asp) })); ronda.forEach(p => out.push({ o: p, folla: 'ronda' })); return out;
 }
-function chiacchieraVR(t) { const a = VR.attiva, [nome, frasi] = VR_FOLLA[t.folla], k = a.frasi.get(t.o) || 0; a.frasi.set(t.o, k + 1); VR.con = t.o; a.tCon = 4; SUONI.effetto('prendi'); avviso(`${nome}: «${frasi[k % frasi.length]}»`); if (t.folla !== 'ronda') VOCI.di(t.folla, frasi[k % frasi.length], t.o); }
+function chiacchieraVR(t) { const a = VR.attiva, [nome, frasi] = VR_FOLLA[t.folla], k = a.frasi.get(t.o) || 0; a.frasi.set(t.o, k + 1); VR.con = t.o; a.tCon = 4; SUONI.effetto('prendi'); avviso(`${nome}: «${frasi[k % frasi.length]}»`); VOCI.di(t.folla === 'ronda' ? 'guardia2' : t.folla, frasi[k % frasi.length], t.o); }
 // sul telefono: le stesse frasi, con i sottotitoli e il pulsantino accanto a chi parla
 const follaDi = a => (a.cuffia || a.corti ? (a.donna ? 'paesana' : 'paesano') : a.donna ? 'dama' : 'signore'); // chi passeggia in paese dice altre cose
 function chiacchiera(p, folla) { const [nome, frasi] = VR_FOLLA[folla], k = p.frase = ((p.frase === undefined ? -1 : p.frase) + 1) % frasi.length; SUONI.effetto('prendi'); parlato(folla, nome, frasi[k], risposta('A presto', 'data-chiudi="1"'), null, { di: p }); }
@@ -127,7 +126,7 @@ function miraVR(mano, gente, schermi) {
     }
   } else if (modo === 'gioco') {
     let meglio = Infinity; const prova = (x, y, z, largo, t) => { vrC.set(x, y, z).sub(vrA); const k = vrC.dot(vrB); if (k < 0.1) return; const d = Math.sqrt(Math.max(0, vrC.lengthSq() - k * k)); if (d < largo + k * 0.045 && d + k * 0.2 < meglio) { meglio = d + k * 0.2; mano.mira = t; lung = k; } };
-    for (const t of gente) { const o = t.o; if (o.g.visible && dista(o) < 12 && stessoSpazio(o)) for (const h of [0.5, 0.9, 1.3, 1.65]) prova(o.x, o.g.position.y + h, o.z, 0.3, t); }
+    for (const t of gente) { const o = t.o; if (o.g.visible && dista(o) < (t.entro || 5) && stessoSpazio(o)) for (const h of [0.5, 0.9, 1.3, 1.65]) prova(o.x, o.g.position.y + h, o.z, 0.3, t); }
     for (const d of DETTAGLI) if (stelle[d.id].visible && dista(d) < 30) prova(d.x, d.y, d.z, 0.18, { d, o: d, nome: d.nome + (d.video ? VIDEO : ''), entro: 30, f: () => apriDettaglio(d) }); acceso = !!mano.mira;
   }
   mano.raggio.scale.z = lung; mano.raggio.material.opacity = acceso ? 0.95 : 0.4;

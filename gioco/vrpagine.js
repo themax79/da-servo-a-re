@@ -24,7 +24,7 @@ function vrElemento(g, e, X, Y, out, radice) {
   const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; const o = parseFloat(cs.opacity); if (!o) return;
   const r = e.getBoundingClientRect(), x = r.left - X, y = r.top - Y, w = r.width, h = r.height, a0 = g.globalAlpha; g.globalAlpha = a0 * o;
   if (e.tagName === 'svg') { vrSvg(g, e, X, Y); g.globalAlpha = a0; return; }
-  if (e.tagName === 'CANVAS') { try { g.drawImage(e, x, y, w, h); } catch (q) { /* tela vuota */ } g.globalAlpha = a0; return; }
+  if (e.tagName === 'CANVAS' || e.tagName === 'IMG') { try { g.drawImage(e, x, y, w, h); } catch (q) { /* tela vuota */ } g.globalAlpha = a0; return; }
   if (e.matches('.fuoco b,#bCorsa')) { g.globalAlpha = a0; return; } // il segno che corre e' un oggetto a parte, vedi vr.js
   if (!radice && w && h) {
     const rag = parseFloat(cs.borderTopLeftRadius) || 0; if (!vrTrasparente(cs.backgroundColor)) { vrTondo(g, x, y, w, h, rag); g.fillStyle = cs.backgroundColor; g.fill(); }

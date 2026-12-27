@@ -36,41 +36,34 @@ const PROFILI = (() => {
 
   // ---- le ali della Corte d'Onore finiscono al cancello: qui la loro testata, larga come le stanze che ci stanno dentro ----
   const TESTATE = [{ ox: 74, oz: -26, dx: 0, dz: -1, nx: 1, nz: 0, len: 16 }, { ox: 74, oz: 42, dx: 0, dz: -1, nx: 1, nz: 0, len: 16 }];
-  function corti(L) {
-    for (const l of TESTATE) if (vero(L)) {
+  function corti(LC) {
+    const L = LC.povera || LC; for (const l of TESTATE) {
       REGGIA.muro(L, l, 'mattoni', 0, 16, REGGIA.H, 0, [], u => u / 4); REGGIA.ala(L, l, 0, 16, 4, [], { senzaBusti: () => true }); for (const u of [0.32, 15.68]) REGGIA.scatola(L, l, 'pietraT', REGGIA.PIETRA, u, REGGIA.H / 2, 0.05, 0.64, REGGIA.H, 0.12);
       const f = l.oz < 0 ? lato(STANZE.onore, 'n') : lato(STANZE.onore, 's'); REGGIA.scatola(L, f, 'pietraT', REGGIA.PIETRA, suLato(f, 74, 0) + (l.oz < 0 ? -0.32 : 0.32), REGGIA.H / 2, 0.05, 0.64, REGGIA.H, 0.12);
-    } else {
-      L.quad('mattoni', pt(l, 0, 0, 0), pt(l, 16, 0, 0), pt(l, 16, 15, 0), pt(l, 0, 15, 0), [0, 0, 4, 1]); for (const [y, h, d, p] of [[14.9, 0.5, 0.2, 0.7], [10.6, 0.3, 0.1, 0.4]]) scatola(L, l, 'tinta', CHIARA, 8, y, d, 16, h, p);
-      L.quad('tinta', pt(l, -0.2, 15.1, 0), pt(l, 16.2, 15.1, 0), pt(l, 13, 19, 0), pt(l, 3, 19, 0), undefined, CHIARA); scatola(L, l, 'tinta', PIETRA, 8, 19.05, -0.15, 10.3, 0.3, 0.5); scatola(L, l, 'tinta', CHIARA, 8, 16.8, 0.05, 1.7, 2, 0.24); scatola(L, l, 'tinta', VETRO, 8, 16.8, 0.15, 1.1, 1.4, 0.1); // timpano tronco che chiude il tetto
-      camino(L, l.ox - 5, l.oz - 8, 19, 2.4, 0.9, 1.7);
     }
-    if (vero(L)) return; for (const [x, z] of [[-4, 1], [44, 1], [-4, -1], [44, -1]]) { const w = z * (x < 0 ? 16 : 26), A = [x + 0.2, 15.1, w - z * 0.2], C = [x - 3, 19, w + z * 3], e = [x, 19, w + z * 3], o = [x - 3, 19, w]; faccia(L, 'tinta', A, e, C, C, [0, 1, -z], ARD); faccia(L, 'tinta', A, o, C, C, [1, 1, 0], ARD); } // gli angoli rientranti: le due falde si toccano
-    for (const [x, z, s] of [[8, -20, 1], [30, -20, 1], [8, 20, 1], [30, 20, 1], [59, -30.5, 1], [59, 30.5, 1], [-8, -9, 0], [-8, 9, 0]]) camino(L, x, z, 18.9, 2.4, s ? 1.7 : 0.9, s ? 0.9 : 1.7);
   }
 
   // ---- verso i giardini: il tetto basso dietro la balaustra, i comignoli e i due fianchi ----
-  function giardini(L) {
-    const F = vero(L), W = F ? L.ovest : L, l = { ox: -26, oz: 62, dx: 0, dz: -1, nx: -1, nz: 0, len: 124 }, q = { ox: -26, oz: -62, dx: 0, dz: 1, nx: -1, nz: 0, len: 124 }; void l; falda(W, q, 0, 124, 15.02, -2.4, 17.3, -6.2, ARD); for (const z of [-55, -41, -24, -10, 10, 24, 41, 55]) camino(W, -31 + 10.6, z, 16.4, 2.9, 0.9, 1.9);
+  function giardini(LG) {
+    const W = (LG.povera || LG).ovest, l = { ox: -26, oz: 62, dx: 0, dz: -1, nx: -1, nz: 0, len: 124 }, q = { ox: -26, oz: -62, dx: 0, dz: 1, nx: -1, nz: 0, len: 124 }; void l; falda(W, q, 0, 124, 15.02, -2.4, 17.3, -6.2, ARD); for (const z of [-55, -41, -24, -10, 10, 24, 41, 55]) camino(W, -31 + 10.6, z, 16.4, 2.9, 0.9, 1.9);
     for (const s of [-1, 1]) { const f = { ox: s < 0 ? -26 : -14, oz: s * 62, dx: -s, dz: 0, nx: 0, nz: s, len: 12 }; if (s < 0) { f.ox = -14; f.dx = -1; } else { f.ox = -26; f.dx = 1; }
-      W.quad('pietra', pt(f, 0, 0, 0), pt(f, 12, 0, 0), pt(f, 12, 15, 0), pt(f, 0, 15, 0), [0, 0, 3, 1]); if (F) { REGGIA.cornice(W, f, 0, 12, GIARDINO.H - 0.02); REGGIA.balaustrata(W, f, 0, 12, 2, GIARDINO.H); } else { scatola(W, f, 'tinta', CHIARA, 6, 14.9, 0.2, 12, 0.5, 0.7); scatola(W, f, 'tinta', CHIARA, 6, 16.3, 0.1, 12, 0.2, 0.4); for (let u = 0.5; u < 12; u += 1) W.add('tinta', 'asta', CHIARA, pt(f, u, 15.7, 0.1), [0.14, 1.1, 0.14]); } }
+      W.quad('pietra', pt(f, 0, 0, 0), pt(f, 12, 0, 0), pt(f, 12, 15, 0), pt(f, 0, 15, 0), [0, 0, 3, 1]); REGGIA.cornice(W, f, 0, 12, GIARDINO.H - 0.02); REGGIA.balaustrata(W, f, 0, 12, 2, GIARDINO.H); }
   }
 
   // ---- dal villaggio: la Grande Scuderia a nord e l'ala dei servizi a ovest, con i fianchi e il tetto che gira ----
   function palazzo(L, l, n, finestre) { // una facciata sopra il muro del villaggio; il resto, piu' in basso, non si vede
-    const F = vero(L), H = F ? REGGIA.H : 15, w = l.len, y0 = 4.9, P = (u, y, d) => pt(l, u, y, d), c = F ? REGGIA.PIETRA : CHIARA; if (F) INFISSI.facciata(L, L, l, 'mattoni', 0, w, y0, H, H, 0, [], u => u / w * n); else { L.quad('mattoni', P(0, y0, 0), P(w, y0, 0), P(w, H, 0), P(0, H, 0), [0, y0 / H, n, 1]); INFISSI.leggere(L, l, 0, w, [], y0, w / n); }
-    const ea = spigolo(P(0, 0, 0)), eb = spigolo(P(w, 0, 0)), giro = (y, h, p, col = c, m = F ? 'pietraT' : 'tinta') => { const a = ea * p, b = w - eb * p, y1 = y + h / 2, y2 = y - h / 2; L.quad(m, P(a, y2, p), P(b, y2, p), P(b, y1, p), P(a, y1, p), undefined, col); L.quad(m, P(0, y2, 0), P(w, y2, 0), P(b, y2, p), P(a, y2, p), undefined, F ? col : scuroHex(col, 0.7)); L.quad(m, P(a, y1, p), P(b, y1, p), P(w, y1, 0), P(0, y1, 0), undefined, col); }; // cornici che girano l'angolo
-    const S = (col, u, y, d, a, b, p) => scatola(L, l, F ? 'pietraT' : 'tinta', col, u, y, d, a, b, p);
-    if (!F) { giro(14.86, 0.5, 0.55); giro(10.6, 0.3, 0.3); falda(L, l, 0, w, 15.1, 0.3, 19, -3, ARD); falda(L, l, 0, w, 19, -3, 19.7, -7, ARD); const e = falda(L, l, 0, w, 19, -2.98, 19.22, -3, PIETRA); void e; for (let i = 0; i < finestre; i++) lucarna(L, l, (i + 0.5) * w / finestre, 15.75, -0.35); return; }
+    const H = REGGIA.H, w = l.len, y0 = 4.9, P = (u, y, d) => pt(l, u, y, d), c = REGGIA.PIETRA; if (vero(L)) INFISSI.facciata(L, L, l, 'mattoni', 0, w, y0, H, H, 0, [], u => u / w * n); else { L.quad('mattoni', P(0, y0, 0), P(w, y0, 0), P(w, H, 0), P(0, H, 0), [0, y0 / H, n, 1]); LEGGERA.mostre(L, l, 'mattoni', 0, w, y0, H, 0, [], u => u / w * n); }
+    const ea = spigolo(P(0, 0, 0)), eb = spigolo(P(w, 0, 0)), giro = (y, h, p, col = c, m = 'pietraT') => { const a = ea * p, b = w - eb * p, y1 = y + h / 2, y2 = y - h / 2; L.quad(m, P(a, y2, p), P(b, y2, p), P(b, y1, p), P(a, y1, p), undefined, col); L.quad(m, P(0, y2, 0), P(w, y2, 0), P(b, y2, p), P(a, y2, p), undefined, col); L.quad(m, P(a, y1, p), P(b, y1, p), P(w, y1, 0), P(0, y1, 0), undefined, col); }; // cornici che girano l'angolo
+    const S = (col, u, y, d, a, b, p) => scatola(L, l, 'pietraT', col, u, y, d, a, b, p);
     giro(5.31, 0.2, 0.16); giro(H - 0.48, 0.16, 0.16); giro(H - 0.22, 0.2, 0.3); giro(H - 0.04, 0.16, 0.5); giro(H + 0.13, 0.18, 0.24); giro(H + 1.07, 0.14, 0.22); const y = H + 0.2;
     for (let i = 0; i < n; i++) { const u = (i + 0.5) * w / n; S(c, u, 5.5, 0.17, 1.95, 0.13, 0.34); S(c, u, 10.12, 0.06, 0.26, 0.4, 0.14); } if (ea < 0) S(c, 0.32, 8.1, 0.05, 0.64, 6.2, 0.12); if (eb < 0) S(c, w - 0.32, 8.1, 0.05, 0.64, 6.2, 0.12);
     const g = 0.1; L.quad('balaustra', P(ea * g, y, g), P(w - eb * g, y, g), P(w - eb * g, y + 0.8, g), P(ea * g, y + 0.8, g), [0, 0, w, 1]); const m = Math.round(w / 4); for (let i = 0; i <= m; i++) { if ((i === 0 && ea > 0) || (i === m && eb > 0)) continue; const u = i === 0 ? 0.22 : i === m ? w - 0.22 : i * w / m; S(c, u, H + 0.62, 0.02, 0.56, 1.1, 0.5); S(CHIARA, u, H + 1.2, 0.02, 0.66, 0.1, 0.6); if (i % 2) SCULTURE.vaso(L, P(u, H + 1.25, 0.02)); }
     REGGIA.tetto(L, l, 0, w, H + 0.1, 0, false); for (let i = 0; i < finestre; i++) lucarna(L, l, (i + 0.5) * w / finestre, H + 0.95, -0.75);
   }
   function sfondo(L) {
-    const F = vero(L), z = 13.98, su = F ? 17 : 19.2; palazzo(L, { ox: 119, oz: z, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); palazzo(L, { ox: 147, oz: z, dx: 0, dz: -1, nx: 1, nz: 0, len: 28 }, 7, 5);
-    for (const [x, q] of [[126, 8.6], [133, 8.6], [140, 8.6]]) camino(L, x, q, su - 0.4, 3); for (const q of [2, -6]) camino(L, 141.6, q, su - 0.4, 3, 0.9, 1.7);
-    const W = F ? (L.ovest = new LottoFuori()) : L; parete(W, VIALE.finta(92, 101, 26, 44), 'o'); parete(W, VIALE.finta(74, 92, 44, 53), 'n'); if (F) parete(W, VIALE.finta(173, 182, 40, 48), 'e'); palazzo(W, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 18 }, 5, 3); palazzo(W, { ox: 74, oz: 44, dx: 1, dz: 0, nx: 0, nz: 1, len: 17.98 }, 4, 3); if (F) for (const q of [31, 38]) camino(W, 86.8, q, su - 0.4, 3, 0.9, 1.7);
+    const Q = L.povera || L, z = 13.98, su = 17; palazzo(Q, { ox: 119, oz: z, dx: 1, dz: 0, nx: 0, nz: 1, len: 28 }, 7, 5); palazzo(Q, { ox: 147, oz: z, dx: 0, dz: -1, nx: 1, nz: 0, len: 28 }, 7, 5);
+    for (const [x, q] of [[126, 8.6], [133, 8.6], [140, 8.6]]) camino(Q, x, q, su - 0.4, 3); for (const q of [2, -6]) camino(Q, 141.6, q, su - 0.4, 3, 0.9, 1.7);
+    const W = Q.ovest = Q.altro(); parete(W, VIALE.finta(92, 101, 26, 44), 'o'); parete(W, VIALE.finta(74, 92, 44, 53), 'n'); if (vero(L)) parete(W, VIALE.finta(173, 182, 40, 48), 'e'); palazzo(W, { ox: 91.98, oz: 44, dx: 0, dz: -1, nx: 1, nz: 0, len: 18 }, 5, 3); palazzo(W, { ox: 74, oz: 44, dx: 1, dz: 0, nx: 0, nz: 1, len: 17.98 }, 4, 3); for (const q of [31, 38]) camino(W, 86.8, q, su - 0.4, 3, 0.9, 1.7);
     // la copertina sul muro di cinta, dove non ci sono palazzi: senza, il bordo sembra di carta
     const m = 'tinta', C = (x, zz, w, d) => { L.add(m, 'box', 0xc9b697, [x, 5.03, zz], [w, 0.14, d]); L.add(m, 'box', 0xd8ccb0, [x, 5.14, zz], [w - (w < 1 ? 0.14 : 0), 0.1, d - (d < 1 ? 0.14 : 0)]); }; C(182, 40, 0.56, 52); C(211, 14, 58, 0.56); C(240, 40, 0.56, 52); C(188, 66, 12, 0.56); C(210, 66, 4, 0.56); C(239.1, 66, 1.8, 0.56);
     // la prigione, bassa e di pietra, con le finestrelle a sbarre

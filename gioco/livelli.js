@@ -25,11 +25,13 @@ const LIVELLI = (() => {
     if (musica || ballo || STRIGLIA.attiva) return null; let o = null; if (dialogo) o = dialogo.o; else if (modo === 'gioco') { if (azioneOra) o = azioneOra.o; if (VR.attiva && VR.corredo) for (const m of VR.corredo.mani) if (m.mira && m.mira.o && dista(m.mira.o) < (m.mira.entro || 5)) o = m.mira.o; }
     if (VR.attiva && VR.con && !dialogo && dista(VR.con) < 4) o = VR.con;
     if (o && !o.g) { let q = null; for (const id in PERSONE) if (PERSONE[id] === o || (BANCHI[id] && (BANCHI[id] === o || Math.hypot(PERSONE[id].x - o.x, PERSONE[id].z - o.z) < 1.3))) q = GENTE[id]; o = q; } // il pulsante conosce i dati, qui serve la figura
-    return o && o.g && o.g.visible && o.g.userData.fig && !o.g.userData.io ? o : null;
+    return o && o.g && o.g.visible && o.g.userData.fig && !o.g.userData.io && accanto(o) ? o : null;
   }
+  // conta dove sta davvero la figura: a portata di voce e nello stesso ambiente, mai dietro un muro o in un'altra stanza
+  const accanto = o => (dialogo && dialogo.o === o ? dista(o) < 7 : dista(o) < (VR.attiva ? 5 : 3.6) && stessoSpazio(o));
   function passo(dt) {
     let o = scegli(); const d = o && diChi(o); if (!d) o = null; if (o && o !== ora && vista < 0.03) { ora = o; if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 30; scena.add(s); } s.material.map = carta(d); s.material.needsUpdate = true; }
-    vista += ((o && o === ora ? 1 : 0) - vista) * Math.min(1, dt * 7); if (!s) return; s.visible = vista > 0.02 && !!ora && !!ora.g.parent; if (!s.visible) { if (!o) ora = null; return; }
+    if (ora && o !== ora && !accanto(ora)) vista = 0; vista += ((o && o === ora ? 1 : 0) - vista) * Math.min(1, dt * 7); if (!s) return; s.visible = vista > 0.02 && !!ora && !!ora.g.parent; if (!s.visible) { if (!o) ora = null; return; }
     // a fianco della testa, dalla parte opposta alle risposte; sullo schermo sempre grande uguale, e se di lato non ci sta sale sopra il capo
     const a = ora.g.userData.fig.o, k = a.scala || 1, l = Math.max(0.6, Math.hypot(ora.x - G.x, ora.z - G.z)), mezza = Math.tan(camera.fov * Math.PI / 360), dx = (ora.x - G.x) / l, dz = (ora.z - G.z) / l, w = VR.attiva ? 0.42 : Math.min(158, innerWidth * 0.36) * 2 * mezza * l / innerHeight, m = (a.donna ? 0.17 : 0.18) * k + w / 2, y = ora.g.position.y + (1.7 + (a.cappello ? 0.03 : 0)) * k;
     s.position.set(ora.x + dz * m, y, ora.z - dx * m); if (!VR.attiva) {

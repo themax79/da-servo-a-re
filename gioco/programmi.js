@@ -59,4 +59,4 @@ const CARICO = {
   },
   dopo() { for (const o of this.dietro.ora) o.frustumCulled = true; this.dietro.ora.length = 0; if (this.mano) { if (this.mano.parent === scena) scena.remove(this.mano); this.mano = null; } const a = this.ora; if (!a) return; this.ora = null; a.o.geometry.setDrawRange(...a.s); a.o.frustumCulled = a.cull; a.g.visible = a.g.matrixWorldAutoUpdate = false; for (const q of a.spenti) q.visible = true; }
 };
-function disegnaScena() { SETTORI.passo(); CARICO.prima(); rend.render(scena, camera); CARICO.dopo(); }
+function disegnaScena() { SETTORI.passo(); CARICO.prima(); DISSOLVI.vista(camera); rend.render(scena, camera); CARICO.dopo(); }

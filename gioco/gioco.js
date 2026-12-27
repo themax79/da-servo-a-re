@@ -9,10 +9,10 @@ const G = { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }; // yaw: 0 = nord, PI/2 = ove
 
 // ---------------- Stato e salvataggi ----------------
 const CHIAVE = 'da-servo-a-re';
-const nuovoStato = nome => ({ v: 1, soglie: 2, mappa: 3, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, soldi: 10, cesto: [], doni: {}, abito: 0, secondi: 0, opz: { musica: true, volume: 10, suoni: true, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
+const nuovoStato = nome => ({ v: 1, soglie: 2, mappa: 3, nome: nome || 'Jean', punti: 0, fatti: {}, conta: 0, dettagli: [], stanze: [], segreti: [], compito: null, finale: null, re: false, cuore: null, scelte: {}, amici: {}, esiti: {}, ladri: 0, balli: 0, soldi: 10, cesto: [], doni: {}, abito: 0, secondi: 0, opz: { musica: true, volume: 10, suoni: true, volSuoni: 10, sens: 1 }, pos: { x: 68, z: 1, yaw: S / 2, pitch: 0.02 }, ts: 0 });
 let st = nuovoStato();
 const valido = s => s && s.v === 1 && typeof s.punti === 'number' && Array.isArray(s.dettagli) && Array.isArray(s.segreti) && Array.isArray(s.stanze) && s.pos && typeof s.fatti === 'object';
-function normalizza(s) { const n = Object.assign(nuovoStato(), s); if (!s.soglie) { let g = 0; SOGLIE_PRIMA.forEach((v, i) => { if ((Number(s.punti) || 0) >= v) g = i; }); n.gradoMin = g; n.soglie = 2; } if (!s.mappa) { n.pos = { ...s.pos }; if (n.pos.x >= 92 && n.pos.z >= 14) n.pos.x = Number(n.pos.x) + 90; } if ((s.mappa || 0) < 3) { n.mappa = 3; n.pos = { ...n.pos }; if (n.pos.x >= 92 && n.pos.x <= 120 && Math.abs(n.pos.z) < 14) n.pos.x = Number(n.pos.x) + 27; /* la scuderia e' piu' in la' */ } /* il villaggio si e' allontanato: chi era li' ci resta */ n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); if (typeof n.opz.suoni !== 'boolean') n.opz.suoni = !!n.opz.musica; n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti', 'soldi', 'abito'); n.abito = s.abito === undefined ? meritoDi(n.punti, n) : Math.max(0, Math.min(7, Math.round(n.abito))); n.soldi = Math.max(0, Math.round(n.soldi)); n.cesto = Array.isArray(n.cesto) ? n.cesto.filter(bancoCon).slice(0, CESTO_MAX) : []; if (!n.doni || typeof n.doni !== 'object' || Array.isArray(n.doni)) n.doni = {}; num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; const vm = s.opz && s.opz.volume; n.opz.volume = Number.isFinite(vm) ? Math.max(0, Math.min(10, Math.round(vm))) : n.opz.musica ? 10 : 0; n.opz.musica = n.opz.volume > 0; for (const k in n.fatti) num(n.fatti, k);
+function normalizza(s) { const n = Object.assign(nuovoStato(), s); if (!s.soglie) { let g = 0; SOGLIE_PRIMA.forEach((v, i) => { if ((Number(s.punti) || 0) >= v) g = i; }); n.gradoMin = g; n.soglie = 2; } if (!s.mappa) { n.pos = { ...s.pos }; if (n.pos.x >= 92 && n.pos.z >= 14) n.pos.x = Number(n.pos.x) + 90; } if ((s.mappa || 0) < 3) { n.mappa = 3; n.pos = { ...n.pos }; if (n.pos.x >= 92 && n.pos.x <= 120 && Math.abs(n.pos.z) < 14) n.pos.x = Number(n.pos.x) + 27; /* la scuderia e' piu' in la' */ } /* il villaggio si e' allontanato: chi era li' ci resta */ n.opz = Object.assign({ musica: true, sens: 1 }, s.opz); if (typeof n.opz.suoni !== 'boolean') n.opz.suoni = !!n.opz.musica; n.nome = String(n.nome).slice(0, 18); if (!CUORI[n.cuore]) n.cuore = null; impostaCuore(n.cuore); const num = (o, ...k) => k.forEach(q => (o[q] = Number(o[q]) || 0)); num(n, 'conta', 'secondi', 'ladri', 'balli', 'punti', 'soldi', 'abito'); n.abito = s.abito === undefined ? meritoDi(n.punti, n) : Math.max(0, Math.min(7, Math.round(n.abito))); n.soldi = Math.max(0, Math.round(n.soldi)); n.cesto = Array.isArray(n.cesto) ? n.cesto.filter(bancoCon).slice(0, CESTO_MAX) : []; if (!n.doni || typeof n.doni !== 'object' || Array.isArray(n.doni)) n.doni = {}; num(n.pos, 'yaw', 'pitch'); if (![0.6, 1, 1.5].includes(n.opz.sens)) n.opz.sens = 1; const vm = s.opz && s.opz.volume; n.opz.volume = Number.isFinite(vm) ? Math.max(0, Math.min(10, Math.round(vm))) : n.opz.musica ? 10 : 0; n.opz.musica = n.opz.volume > 0; const vs = s.opz && s.opz.volSuoni; n.opz.volSuoni = Number.isFinite(vs) ? Math.max(0, Math.min(10, Math.round(vs))) : n.opz.suoni ? 10 : 0; n.opz.suoni = n.opz.volSuoni > 0; for (const k in n.fatti) num(n.fatti, k);
   for (const [k, ok] of [['dettagli', DETTAGLI.map(d => d.id)], ['segreti', Object.keys(SEGRETI)], ['stanze', Object.keys(STANZE)]]) n[k] = [...new Set(n[k])].filter(v => ok.includes(v));
   for (const k of ['scelte', 'amici']) if (!n[k] || typeof n[k] !== 'object' || Array.isArray(n[k])) n[k] = {}; for (const k in n.amici) num(n.amici, k); for (const k in n.scelte) n.scelte[k] = String(n.scelte[k]);
   if (!n.esiti || typeof n.esiti !== 'object') n.esiti = {}; for (const k in n.esiti) { const e = n.esiti[k]; if (!e || typeof e !== 'object') delete n.esiti[k]; else num(e, 'persi', 'presi', 'ts'); } if (n.compito && !trovaCompito(n.compito.id)) n.compito = null; if (n.compito) { const c = n.compito, C = trovaCompito(c.id); num(c, 'passo', 'tempo', 'totale'); const p = C.passi[c.passo]; if (!p || !(c.totale > 0)) n.compito = null; else { if (!Array.isArray(c.usati)) c.usati = []; if (p.t === 'cerca') c.usati = c.usati.filter(i => i !== p.giusto); } } if (!(trovaCompito(n.finale) || {}).finale) n.finale = null; if (n.compito && !(n.compito.tempo > 0) && !n.esiti[n.compito.id]) n.compito.tempo = n.compito.totale; if (!puoStare(n.pos.x, n.pos.z, 0.34, n.segreti)) n.pos = nuovoStato().pos; return n; }
@@ -228,11 +228,14 @@ function parla(id) {
   if (off) parlato(id, nome, saluto + off.testo, risposta(off.speciale ? 'Accetto la corona' : 'Ci penso io') + risposta('Adesso no', 'data-chiudi="1"', false), b => b.dataset.ok && accetta(off), { voce: off.testo, nota: off.speciale ? 'Nessun limite di tempo' : `Ricompensa ${off.premio} punti, tempo ${tempoTesto(tempoPer(off))}` });
   else parlato(id, nome, saluto + frase, risposta('A presto', 'data-chiudi="1"') + puoRegalare(id), b => b.dataset.dono && apriDono(id), { voce: frase, nota: st.compito ? `Hai già un compito in corso: ${esc(trovaCompito(st.compito.id).titolo)}` : esc(p.ruolo) });
 }
+// Foto vera (se la scheda ce l'ha): foto: { file, l, a, testo, autore, licenza }
+const fotoScheda = f => f ? `<figure class="foto"><img src="foto/${f.file}" width="${f.l}" height="${f.a}" alt="${esc(f.testo)}"><figcaption>${esc(f.testo)}. Foto: ${esc(f.autore)}, ${esc(f.licenza)}</figcaption></figure>` : '';
 function apriDettaglio(d, pagina) { // pagina: quella del diario da cui si arriva
   const nuovo = !st.dettagli.includes(d.id); if (nuovo) { st.dettagli.push(d.id); punti(5, `Hai scoperto: ${d.nome}`); aggiornaStelle(); }
   salva(); // il video apre un'altra app: prima si mette al sicuro la partita
-  const cerca = 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Versailles ' + d.nome.replace(/[«»]/g, ''));
-  pannello(`<h2>${esc(d.nome)}</h2><p>${esc(d.testo)}</p>${d.video ? `<button class="forte" data-video="1">Guarda il video</button><p class="sotto" style="margin:0">${esc(d.video[1])} (${esc(d.video[2])}). ${VR.attiva ? 'Si apre nel browser: esci dalla VR, poi premi «Torna in VR».' : 'Il gioco resta in pausa.'}</p>` : ''}<a class="tasto" target="_blank" rel="noopener" href="${cerca}">Cerca ${d.video ? 'altri video' : 'un video'}</a>${pagina === undefined ? '' : '<button data-diario="1">Torna al diario</button>'}${CHIUDI}`, b => { if (b.dataset.diario) apriDiario(pagina); if (b.dataset.video) apriVideo(d, pagina); });
+  const cerca = 'https://www.youtube.com/results?search_query=' + encodeURIComponent('Versailles ' + d.nome.replace(/[«»]/g, '') + ' italiano');
+  pannello(`<h2>${esc(d.nome)}</h2>${fotoScheda(d.foto)}<p>${esc(d.testo)}</p>${d.video ? `<button class="forte" data-video="1">Guarda il video</button><p class="sotto" style="margin:0">${esc(d.video[1])} (${esc(d.video[2])}). ${VR.attiva ? 'Si apre nel browser: esci dalla VR, poi premi «Torna in VR».' : 'Il gioco resta in pausa.'}</p>` : ''}<a class="tasto" target="_blank" rel="noopener" href="${cerca}">Cerca ${d.video ? 'altri video' : 'un video'}</a>${pagina === undefined ? '' : '<button data-diario="1">Torna al diario</button>'}${CHIUDI}`, b => { if (b.dataset.diario) apriDiario(pagina); if (b.dataset.video) apriVideo(d, pagina); });
+  const img = $('pannello').querySelector('.foto img'); if (img) { img.onload = () => { VR.sporca = true; }; img.onerror = () => img.parentElement.remove(); }
 }
 // Il video si guarda dentro il gioco; il collegamento a YouTube resta per chi lo preferisce o se l'autore cambia i permessi.
 function apriVideo(d, pagina) {
@@ -244,7 +247,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.5';
+const VERSIONE_GIOCO = '1.10.6';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -283,24 +286,38 @@ const ICONE = Object.fromEntries(Object.entries({
   casa: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6', installa: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m-3-3 3 3 3-3M11 19h2', nuova: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5', vr: 'M3 8h18v9h-6l-1.500-2.500h-3L9 17H3zM7 5h10', esci: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4'
 }).map(([k, d]) => [k, `<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 function tornaCasa() { G.x = 68; G.z = 1; G.yaw = S / 2; if (ospite && st.compito && st.compito.segue) { ospite.x = 69; ospite.z = 2; ospite.scia = []; } chiudi(); salva(); }
-function troppoLento() { impostaGrafica(false); avviso('Il gioco rallentava: ho messo la grafica leggera. Puoi cambiarla dal menu.'); }
-// il volume della musica: dieci tacche da toccare o da scorrere col dito, piu' i tasti meno e piu'; nel visore si punta e si preme. Zero = spenta
+const tetto = () => (GRAFICA.ora === 'media' ? Math.max(1, QUALITA * 0.85) : QUALITA); // la nitidezza piu' alta che si puo' usare
+function troppoLento() { CALO.scende(); }
+// se il telefono fatica la grafica scende di un gradino (Bella, Media, Leggera), e quando torna fluido risale. La scelta del menu non cambia mai: e' il massimo a cui si puo' arrivare
+const CALO = {
+  t: 0, attesa: 45, cadute: 0, detto: false,
+  nuova() { this.t = 0; this.attesa = 45; this.cadute = 0; media = 16; contaF = 0; },
+  scende() { const N = GRAFICA.NOMI, i = N.indexOf(GRAFICA.ora); if (i < 1) return; this.t = 0; if (this.cadute++) this.attesa = Math.min(1200, this.attesa * 3); impostaGrafica(N[i - 1]); if (i === 1 && !this.detto) { this.detto = true; avviso('Il gioco rallentava: per ora i dettagli sono di meno.'); } },
+  passo(dt) { // solo quando le immagini scorrono bene da un pezzo; ogni nuova caduta triplica l'attesa, cosi' non va su e giu'
+    const N = GRAFICA.NOMI, i = N.indexOf(GRAFICA.ora); if (i >= N.indexOf(GRAFICA.scelta)) return; if (media < 19) this.t += dt; else this.t = Math.max(0, this.t - dt * 2); if (this.t < this.attesa || (!i && $('velo').hidden)) return; this.t = 0; contaF = 0; impostaGrafica(N[i + 1]); // dalla Leggera si risale mentre e' aperta una finestra, che copre il cambio
+  }
+};
+// i volumi della musica e dei suoni: dieci tacche da toccare o da scorrere col dito, piu' i tasti meno e piu'; nel visore si punta e si preme. Zero = spento
 const VOLUME = {
-  riga() { const v = st.opz.volume; return `<div id="volume" role="group" aria-label="Volume della musica"><span id="musNome">${this.testo()}</span><button data-vol="-" aria-label="Abbassa la musica"${v ? '' : ' disabled'}>−</button><span id="musBarre">${Array.from({ length: 10 }, (_, i) => `<button data-vol="${i + 1}" tabindex="-1" aria-label="Musica a ${i + 1} su 10"${i < v ? ' class="piena"' : ''}><i></i></button>`).join('')}</span><button data-vol="+" aria-label="Alza la musica"${v < 10 ? '' : ' disabled'}>+</button></div>`; },
-  testo() { const v = st.opz.volume; return `${v ? ICONE.musica : ICONE.senzaMusica}Musica: <b>${v || 'spenta'}</b>`; },
-  metti(v) { v = Math.max(0, Math.min(10, v)); const o = st.opz; if (v === o.volume) return; o.volume = v; o.musica = v > 0; SUONI.imposta(o.musica, o.suoni, forzaMusica(v)); const e = $('volume'); if (e) { $('musNome').innerHTML = this.testo(); [...$('musBarre').children].forEach((b, i) => b.classList.toggle('piena', i < v)); e.querySelector('[data-vol="-"]').disabled = !v; e.querySelector('[data-vol="+"]').disabled = v === 10; } clearTimeout(this.t); this.t = setTimeout(salva, 400); },
-  tocca(b) { const q = b.dataset.vol, v = st.opz.volume; this.metti(q === '-' ? v - 1 : q === '+' ? v + 1 : +q); },
-  scorri() { const e = $('musBarre'); if (!e) return; const qui = x => { const r = e.getBoundingClientRect(); this.metti(Math.ceil((x - r.left) / r.width * 10)); }; e.onpointerdown = p => { if (!p.isTrusted) return; e.setPointerCapture(p.pointerId); qui(p.clientX); }; e.onpointermove = p => { if (e.hasPointerCapture(p.pointerId)) qui(p.clientX); }; }
+  TIPI: { musica: ['volume', 'Musica', 'musica', 'senzaMusica', 'spenta', 'della musica'], suoni: ['volSuoni', 'Suoni', 'suoni', 'muto', 'spenti', 'dei suoni'] },
+  riga(k) { const T = this.TIPI[k], v = st.opz[T[0]]; return `<div class="regola" data-che="${k}" role="group" aria-label="Volume ${T[5]}"><span class="che">${this.testo(k)}</span><button data-vol="-" aria-label="Abbassa: ${T[1]}"${v ? '' : ' disabled'}>−</button><span class="barre">${Array.from({ length: 10 }, (_, i) => `<button data-vol="${i + 1}" tabindex="-1" aria-label="${T[1]} a ${i + 1} su 10"${i < v ? ' class="piena"' : ''}><i></i></button>`).join('')}</span><button data-vol="+" aria-label="Alza: ${T[1]}"${v < 10 ? '' : ' disabled'}>+</button></div>`; },
+  testo(k) { const T = this.TIPI[k], v = st.opz[T[0]]; return `${ICONE[v ? T[2] : T[3]]}${T[1]}: <b>${v || T[4]}</b>`; },
+  applica() { const o = st.opz; SUONI.imposta(o.musica, o.suoni, forzaMusica(o.volume), forzaMusica(o.volSuoni)); },
+  metti(k, v) {
+    v = Math.max(0, Math.min(10, v)); const T = this.TIPI[k], o = st.opz; if (v === o[T[0]]) return; o[T[0]] = v; o[k] = v > 0; this.applica(); if (k === 'suoni') { clearTimeout(this.s); this.s = setTimeout(() => SUONI.effetto('prendi'), 120); } // un tocco per sentire quanto e' forte
+    const e = $('pannello').querySelector(`.regola[data-che="${k}"]`); if (e) { e.querySelector('.che').innerHTML = this.testo(k); [...e.querySelector('.barre').children].forEach((b, i) => b.classList.toggle('piena', i < v)); e.querySelector('[data-vol="-"]').disabled = !v; e.querySelector('[data-vol="+"]').disabled = v === 10; } clearTimeout(this.t); this.t = setTimeout(salva, 400);
+  },
+  tocca(b) { const q = b.dataset.vol, k = b.closest('.regola').dataset.che, v = st.opz[this.TIPI[k][0]]; this.metti(k, q === '-' ? v - 1 : q === '+' ? v + 1 : +q); },
+  scorri() { for (const r1 of $('pannello').querySelectorAll('.regola')) { const e = r1.querySelector('.barre'), qui = x => { const r = e.getBoundingClientRect(); this.metti(r1.dataset.che, Math.ceil((x - r.left) / r.width * 10)); }; e.onpointerdown = p => { if (!p.isTrusted) return; e.setPointerCapture(p.pointerId); qui(p.clientX); }; e.onpointermove = p => { if (e.hasPointerCapture(p.pointerId)) qui(p.clientX); }; } }
 };
 const forzaMusica = v => (v / 10) ** 1.6; // l'orecchio sente cosi' tacche tutte uguali
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
-  ${VOLUME.riga()}<button data-m="suoni">${st.opz.suoni ? ICONE.suoni : ICONE.muto}Suoni: ${st.opz.suoni ? 'accesi' : 'spenti'}</button><button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.bella ? 'bella' : 'leggera'}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
+  ${VOLUME.riga('musica')}${VOLUME.riga('suoni')}<button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.scelta}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}${VR.supportata ? `<button data-m="vr">${ICONE.vr}Entra in VR</button>` : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m; if (b.dataset.vol) VOLUME.tocca(b);
-    if (m === 'suoni') { st.opz.suoni = !st.opz.suoni; SUONI.imposta(st.opz.musica, st.opz.suoni); SUONI.effetto('prendi'); salva(); apriMenu(); }
     if (m === 'voci') { st.opz.voci = !VOCI.accese(); VOCI.scarica(); salva(); apriMenu(); }
-    if (m === 'grafica') { impostaGrafica(!GRAFICA.bella); media = 16; contaF = 0; apriMenu(); }
+    if (m === 'grafica') { scegliGrafica(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
     if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') AGG.usa();
     if (m === 'aiuto') aiuto(); if (m === 'copia') apriCopia(); if (m === 'installa') chiediInstalla();
@@ -315,7 +332,7 @@ function lasciaGioco() {
   schermataIniziale(st); $('salvata').textContent = `${erroreSalva ? 'Attenzione: il telefono non ha salvato gli ultimi progressi.' : 'Partita salvata.'} Per chiudere il gioco, torna indietro con il tasto o il gesto del telefono.`; $('salvata').hidden = false; window.close(); setTimeout(() => { if (modo === 'titolo') history.back(); }, 300);
 }
 function aiuto() {
-  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina e corri</b>Trascina il cerchio in basso a sinistra: poco per andare piano, di più per andare svelto. Tienilo in fondo e corri.</li><li><b>Al ladro!</b>Rincorrilo, oppure tocca la sagoma di Evo e digli «Blocca il ladro!». Mentre lo insegui il tempo del compito si ferma.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Cavallo e carrozza</b>Da Valletto puoi montare a cavallo ai pali, davanti alla scuderia, in piazza, al villaggio e al mulino. Da Cavaliere una carrozza ti porta dove vuoi.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
+  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina e corri</b>Trascina il cerchio in basso a sinistra: poco per andare piano, di più per andare svelto. Tienilo in fondo e corri.</li><li><b>Al ladro!</b>Quando qualcuno ruba e scappa, rincorrilo e fermalo. Oppure di' «Evo, bloccalo!»: Evo gli salta al braccio e lo tiene finché non arrivi. Intanto il tempo del compito si ferma.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Cavallo e carrozza</b>Da Valletto puoi montare a cavallo ai pali, davanti alla scuderia, in piazza, al villaggio e al mulino. Da Cavaliere una carrozza ti porta dove vuoi.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Nessuno ti avvisa: se vedi uno che si guarda troppo intorno, tienilo d'occhio. A palazzo puoi anche chiamare una guardia. Occhio a quello che porti.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
   salva(); if (altrove) return;
@@ -349,7 +366,7 @@ MAPPA.disegna = function () {
     if (righe.length * px * 1.12 > alta - 2 || righe.some(t => g.measureText(t).width > larg)) continue; righe.forEach((t, i) => g.fillText(t, cx, cy + (i - (righe.length - 1) / 2) * px * 1.12)); } // il nome compare quando ci sta: ingrandendo si leggono tutti
   const off = st.compito ? {} : offerte(); for (const id in off) { const p = PERSONE[id]; g.fillStyle = '#f0c65c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 11 * segno, 0, 7); g.fill(); g.fillStyle = '#22180a'; g.font = `800 ${17 * segno}px Alegreya, sans-serif`; g.fillText('!', X(p.x), Z(p.z) + 1); }
   if (this.meta) { const m = this.meta, r = this.via; g.strokeStyle = '#ff5562'; g.lineWidth = 5 * segno; if (r) { g.beginPath(); g.moveTo(X(G.x), Z(G.z)); for (const q of r.punti) g.lineTo(X(q.x), Z(q.z)); g.stroke(); } g.fillStyle = '#ff5562'; g.beginPath(); g.arc(X(m.x), Z(m.z), 9 * segno, 0, 7); g.fill(); }
-  for (const [o, c] of [...ronda.map(q => [q, '#6fa8ff']), ...(ladroVivo() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
+  for (const [o, c] of [...ronda.map(q => [q, '#6fa8ff']), ...(ladroInFuga() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
   PALI.segni(g, X, Z, segno);
   g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.scale(segno, segno); g.fillStyle = '#fff'; g.strokeStyle = '#14235a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
 };
@@ -461,7 +478,7 @@ function hud() {
 }
 // 0 = c'e' tempo; sale fino a 1 quando sta per scadere. La musica segue questo valore.
 const affanno = () => { const c = st.compito; if (!c || trovaCompito(c.id).speciale) return 0; const s = Math.max(30, c.totale * 0.25); return c.tempo < s ? Math.min(1, 1 - c.tempo / s + 0.01) : 0; };
-function clima() { const a = modo === 'titolo' ? 0 : affanno(), l = modo !== 'titolo' && ladroVivo(); SUONI.ansia = Math.max(a, l ? 0.3 : 0); SUONI.clima = a || l ? 'fretta' : buio > 0.5 ? 'notte' : 'giorno'; }
+function clima() { const a = modo === 'titolo' ? 0 : affanno(), l = modo !== 'titolo' && ladroInFuga(); SUONI.ansia = Math.max(a, l ? 0.3 : 0); SUONI.clima = a || l ? 'fretta' : buio > 0.5 ? 'notte' : 'giorno'; }
 let tHud = 0, testoVisto = '', tLarga = 0; // la striscia del compito si riduce da sola a freccia, metri e tempo
 function allarga() { tLarga = 6; $('missione').classList.remove('stretta'); }
 function guida(dt) {
@@ -478,7 +495,7 @@ function guida(dt) {
   if (!m.vago && !(st.compito && passoOra().luogo && dista(m) < 5) && !(m.nome && PERSONE[Object.keys(PERSONE).find(k => PERSONE[k].x === m.x)] && dista(m) < 4)) { const w = stanzaIn(q.x, q.z); if (w) { faro.visible = true; faro.position.set(q.x, altezza(w, q.x, q.z), q.z); } }
 }
 function orologio(dt) {
-  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale || ladroVivo()) return; /* mentre insegui un ladro il tempo del compito aspetta */ c.tempo -= dt * (VR.attiva ? VR_TEMPO : 1);
+  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale || ladroInFuga() || (ladro && ladro.missione)) return; /* mentre insegui un ladro il tempo del compito aspetta */ c.tempo -= dt * (VR.attiva ? VR_TEMPO : 1);
   if (c.tempo <= 0) scaduto();
 }
 
@@ -487,14 +504,14 @@ function posa(o, dt, cammina) {
   if (o.x !== o.qx || o.z !== o.qz) { o.qx = o.x; o.qz = o.z; o.qr = stanzaIn(o.x, o.z); o.qy = o.qr ? altezza(o.qr, o.x, o.z) : 0; } const r = o.qr; o.t = // chi sta fermo resta nella sua stanza: si ricalcola solo se si muove
     (o.t || Math.random() * 6) + dt * (cammina ? 9 : 1.6);
   o.g.position.set(o.x, o.qy, o.z);
-  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5); o.g.visible = !r || gruppoVisibile(r); animaFigura(o.g, dt, o.chino || 0); void cammina;
+  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5); o.g.visible = !r || gruppoVisibile(r); o.g.userData.fig.siede = !!o.siede; animaFigura(o.g, dt, o.chino || 0); void cammina;
 }
 const gruppoVisibile = r => { const g = GRUPPI[chiaveGruppo(r.id)]; return g && g.visible; };
 // QUIETE: durante un'animazione da vicino (carezza, pasto, strumento) il gioco lavora solo per quella. Si fermano i lavori preparati in anticipo e tutto cio' che non e' nello sguardo;
 // chi si vede continua a muoversi, altrimenti sembrerebbe una statua. Per un'animazione nuova basta aggiungere qui il suo motivo.
 const QUIETE = {
   si: false, x: 0, z: 0, motivi: [() => EVO.coccole() || (EVO.E.stato === 'vieni' && EVO.E.coccola), () => PASTO.attivo, () => modo === 'musica', () => STRIGLIA.attiva],
-  passo() { this.si = (modo === 'gioco' || modo === 'musica' || modo === 'striglia') && this.motivi.some(f => f()) && !affanno() && !ladroVivo(); this.x = -Math.sin(G.yaw); this.z = -Math.cos(G.yaw); if (VR.attiva) { const v = VR.attiva.sguardo || 0, a = VR.corredo.carro.rotation.y + v; this.x = -Math.sin(a); this.z = -Math.cos(a); } },
+  passo() { this.si = (modo === 'gioco' || modo === 'musica' || modo === 'striglia') && this.motivi.some(f => f()) && !affanno() && !ladroInFuga(); this.x = -Math.sin(G.yaw); this.z = -Math.cos(G.yaw); if (VR.attiva) { const v = VR.attiva.sguardo || 0, a = VR.corredo.carro.rotation.y + v; this.x = -Math.sin(a); this.z = -Math.cos(a); } },
   ferma(x, z) { if (!this.si) return false; const dx = x - G.x, dz = z - G.z, d = Math.hypot(dx, dz); return d > 3 && (dx * this.x + dz * this.z) / d < 0.1; } // fuori dallo sguardo
 };
 function muoviGente(dt) {
@@ -582,7 +599,7 @@ async function costruisci() {
   faro = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 2.6, 18, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, map: tela(4, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,214,90,0)'); q.addColorStop(1, 'rgba(255,214,90,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { fermo: true }) })); faro.geometry.translate(0, 1.3, 0); scena.add(faro);
   await passo('Lucido gli specchi');
   { const g = new THREE.Group(); scena.remove(GRUPPI.galleria); g.add(GRUPPI.galleria); GRUPPI.galleria = g; scena.add(g); }
-  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); await OPERAI.attendi(); impostaGrafica(GRAFICA.bella); if (GRAFICA.bella) for (const id of saleDaFare()) { costruisciSala(id); await passo('Lucido marmi e dorature'); } $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); ripristinaFuori(); if (BE.gruppo) { fotografaGalleria(); rifotografa(); } mostraFuori(GRAFICA.bella); }, 50));
+  riflessi(); await passo('Accendo le candele'); trovaSpecchi(); await OPERAI.attendi(); impostaGrafica(GRAFICA.ora); if (GRAFICA.bella) for (const id of saleDaFare()) { costruisciSala(id); await passo('Lucido marmi e dorature'); } $('scena').addEventListener('webglcontextrestored', () => setTimeout(() => { riflessi(); ripristinaFuori(); if (BE.gruppo) { fotografaGalleria(); rifotografa(); } mostraFuori(GRAFICA.bella); }, 50));
   await passo(); barra.style.width = '100%'; OPERAI.riposa();
 }
 // un'unica fotografia a 360 gradi della Galleria fa da riflesso per specchi e dorature
@@ -613,7 +630,7 @@ function fotogramma(dt) {
   tempoTot += dt;
   if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt);
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
-  seguiDialogo(dt); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
+  seguiDialogo(dt); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); PRIGIONE.tetra(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   const av = EVO.avanti || 0; camera.position.set(G.x - Math.sin(G.yaw) * av, G.y + ALTEZZA_OCCHI + MONTA.alza + MONTA.onda() - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z - Math.cos(G.yaw) * av); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
@@ -624,10 +641,10 @@ function ciclo(t) {
   requestAnimationFrame(ciclo); const ms = Math.min(100, t - ultimo); ultimo = t; if (document.hidden || VR.attiva) return;
   const t0 = performance.now(); fotogramma(ms / 1000); clima(); SUONI.aggiorna(); lavoro += (Math.min(50, performance.now() - t0) - lavoro) * 0.02;
   // se la scheda grafica fatica si abbassa la nitidezza, un gradino piccolo alla volta. Se a faticare e' il processore non servirebbe; e se dopo due gradini non va meglio si torna nitidi
-  if (QUIETE.si) { contaF = Math.min(contaF, 60); return; } // cambiare nitidezza ferma l'immagine: mai durante un'animazione da vicino
+  if (QUIETE.si) { contaF = Math.min(contaF, 60); return; } CALO.passo(ms / 1000); // cambiare nitidezza ferma l'immagine: mai durante un'animazione da vicino
   media += (Math.min(ms, 50) - media) * 0.02; if (++contaF > 110 && media > 23 && qualita > 0.8 && lavoro < media * 0.7 && !(provaQ && provaQ.inutile)) { provaQ = provaQ || { q: qualita, m: media, n: 0 }; if (provaQ.n === 2 && media > provaQ.m * 0.93) { qualita = provaQ.q; provaQ.inutile = true; } else { if (provaQ.n === 2) provaQ = { q: qualita, m: media, n: 0 }; provaQ.n++; qualita = Math.max(0.75, qualita - 0.15); } contaF = 0; media = 20; adatta(); }
-  else if (GRAFICA.bella && contaF > 400 && media > 36) { contaF = 0; media = 20; troppoLento(); }
-  else if (contaF > 600 && media < 19 && risalite < 3 && qualita < QUALITA) { risalite++; qualita = Math.min(QUALITA, qualita + 0.15); contaF = 0; provaQ = null; adatta(); }
+  else if (GRAFICA.bella && (GRAFICA.ora === 'bella' ? contaF > 200 && media > 28 : contaF > 400 && media > 36)) { contaF = 0; media = 20; troppoLento(); }
+  else if (contaF > 600 && media < 19 && risalite < 3 && qualita < tetto()) { risalite++; qualita = Math.min(tetto(), qualita + 0.15); contaF = 0; provaQ = null; adatta(); }
 }
 
 // ---------------- Comandi ----------------
@@ -671,7 +688,7 @@ addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden 
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
   impostaCuore(st.cuore); STRIGLIA.via(); SELLA.azzera(); CARROZZA.azzera(); if (ballo) chiudiBallo(); if (musica) chiudiMusica(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); if (!stanzaIn(st.pos.x, st.pos.z)) st.pos = nuovoStato(st.nome).pos; /* salvata dove adesso c'e' un muro: si riparte dall'inizio della strada */ Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); SUONI.imposta(st.opz.musica, st.opz.suoni, forzaMusica(st.opz.volume)); VOCI.prepara(); hud(); if (nuova) { apreCapitolo(1); if (VR.attiva) aiuto(); else { const s = st; setTimeout(() => { if (st === s && modo === 'gioco' && !st.compito) aiuto(); }, 4700); } } else tDaSola = 0; salva();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); VOLUME.applica(); VOCI.prepara(); hud(); if (nuova) { apreCapitolo(1); if (VR.attiva) aiuto(); else { const s = st; setTimeout(() => { if (st === s && modo === 'gioco' && !st.compito) aiuto(); }, 4700); } } else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 // Tre viste: chi continua, il nome del nuovo giocatore, l'elenco dei giocatori.

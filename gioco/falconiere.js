@@ -82,7 +82,7 @@ const FALCONIERE = (() => {
     parlato('falconiere', 'Guillaume', D[0], risposta('Dammi il guanto') + risposta("Un'altra volta", 'data-chiudi="1"', false), b => { if (!b.dataset.ok) return; F.fase = 'attesa'; SUONI.effetto('prendi'); parlaF(); }, { nota: 'Prova facoltativa' });
   }
   const attesa = () => { F.fase = 'attesa'; A.vuole = 0; A.fermo = 0; F.suggerito = -99; };
-  function basta(lontano) { chiudi(); F.fase = 'riposo'; A.vuole = 0; F.finisce = false; if (lontano) avviso(`Guillaume: «${D[9]}»`); else parola('Guillaume', D[7], 'falconiere'); }
+  function basta(lontano) { chiudi(); F.fase = 'riposo'; A.vuole = 0; F.finisce = false; if (lontano) parola('Guillaume', D[9], 'falconiere'); else parola('Guillaume', D[7], 'falconiere'); }
   const SUGG = () => (VR.attiva ? "Allarga davvero il braccio sinistro di lato, all'altezza della spalla, e tienilo fermo un secondo." : 'Premi «Allarga il braccio» e resta fermo.');
   function azioni(out) { // un solo pulsante alla volta, quello che serve adesso
     if (!prova() || occupato()) return; if (F.fase === 'attesa' && !F.chiedi) out.push({ testo: VR.attiva ? 'Chiama il falco' : 'Allarga il braccio', v: -30, f: () => { if (VR.attiva && !A.ok) return avviso(SUGG()); A.vuole = 1; chiama(); } });

@@ -20,8 +20,9 @@ const BALCONE = {
   // ---- la grafica leggera: il balcone visto dalla corte e il pezzo di muro che chiude la porta ----
   semplice() {
     const B = new Lotto(); this.piano(B); this.ringhiera(B); const g = new THREE.Group(); this.base = B.gruppo(); g.add(this.base); GRUPPI.balcone = g; scena.add(g);
-    const V1 = new Lotto(); for (const z of [-6.3, -2.1, 2.1, 6.3]) for (const k of [-0.42, 0.42]) V1.add('tinta', 'cil', 0x94473b, [-2.45, 2.4, z + k], [0.27, 4.8, 0.27]); V1.add('tinta', 'box', 0xf4ead0, [-3, 5.1, 0], [2, 0.4, 14]); V1.add('oro', 'box', OROC, [-2.1, 6.2, 0], [0.06, 0.08, 14]); for (let i = 0; i < 29; i++) V1.add('oro', 'box', OROC, [-2.1, 5.75, -7 + i * 0.5], [0.04, 0.9, 0.04]);
-    const I = infoParete(STANZE.corte, 'o'), p = this.porta, u = suLato(I.l, -4, 0); tratto(V1, I, u - p.w / 2, u + p.w / 2, this.Y, this.Y + p.h); this.vecchio = V1.gruppo(); scena.add(this.vecchio);
+    // chi sta sul balcone vede la facciata alla sua altezza, come nella Bella
+    const F = new LottoPovero(), busto = REGGIA.busto, l = lato(STANZE.corte, 'o'); REGGIA.busto = () => {}; try { REGGIA.centro(F, l, new LottoPovero(), [{ u: l.len / 2, w: this.porta.w, h: this.Y - this.GIU + this.porta.h }]); } finally { REGGIA.busto = busto; }
+    this.vecchio = F.gruppo(); this.vecchio.position.y = this.GIU; g.add(this.vecchio);
   },
   // ---- la grafica bella ----
   fuori(G1) {
@@ -44,7 +45,7 @@ const BALCONE = {
   },
   passo() {
     const sopra = !!stanzaOra && stanzaOra.id === 'balcone', dentro = G.x < -4 && !sopra, b = GRAFICA.bella && !!this.bella; this.base.visible = !b; if (this.bella) { this.bella.visible = b; this.facciata.visible = b && sopra; const q = FUORI.gruppi.corti; if (q && q.centro) { q.centro.visible = !dentro && !sopra; if (b) q.ovest.visible = !dentro; } }
-    this.vecchio.visible = !b && !sopra && !dentro && GRUPPI.corti.visible;
+    this.vecchio.visible = !b && sopra;
   }
 };
 

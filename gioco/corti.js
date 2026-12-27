@@ -45,8 +45,6 @@ const CORTI = {
   },
   // la prima costruzione (grafica semplice) segna gli ostacoli per tutte e due: forme povere negli stessi posti
   semplice(L) {
-    for (const [x, z] of CORTI.garitte) { ost(x, z, 1.5, 1.5); L.add('tinta', 'box', 0x3a5a9c, [x, 1.25, z], [1.3, 2.5, 1.3]); L.add('tinta', 'cono', 0x56677c, [x, 3, z], [0.9, 1, 0.9]); }
-    for (const [x, z] of CORTI.paracarri) { ost(x, z, 0.5, 0.5); L.add('tinta', 'tronco', CORTI.SASSO, [x, 0.45, z], [0.24, 0.9, 0.24]); }
-    for (const [x, z] of CORTI.pali) { ost(x, z, 0.5, 0.5); L.add('tinta', 'asta', CORTI.FERRO, [x, 1.4, z], [0.05, 2.8, 0.05]); L.add('luce', 'ott', 0xffc95a, [x, 3, z], [0.1, 0.2, 0.1]); }
+    for (const [x, z] of CORTI.garitte) ost(x, z, 1.5, 1.5); for (const [x, z] of [...CORTI.paracarri, ...CORTI.pali]) ost(x, z, 0.5, 0.5); CORTI.tutto(L.povera);
   }
 };

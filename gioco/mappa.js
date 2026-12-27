@@ -64,7 +64,7 @@ stanza('viale', 'Viale di Parigi', 119, 182, 14, 28, { fuori: true, h: 5, borgo:
 stanza('villaggio', 'Villaggio di Versailles', 182, 240, 14, 66, { fuori: true, h: 5, borgo: true, pav: 'ciottoli', bordi: { n: 'conci', s: 'conci', o: 'conci', e: 'conci' } });
 stanza('mulino', 'Mulino a vento', 240, 252, 30, 44, { h: 7, muro: 'pietra', pav: 'tavole', sof: 'travi' });
 stanza('locanda', 'Locanda del Cavallo Bianco', 194, 208, 66, 78, { h: 4.5, muro: 'intonaco', pav: 'cottoV', sof: 'travi' });
-stanza('prigione', 'Prigione del villaggio', 212, 226, 66, 76, { h: 3.7, muro: 'pietra', pav: 'lastre', sof: 'travi' });
+stanza('prigione', 'Prigione del villaggio', 212, 226, 66, 76, { h: 3.7, muro: 'pietra', pav: 'terraNuda', sof: 'travi' });
 stanza('corridoio', 'Corridoio degli ospiti', 44, 74, -32, -26, { h: 5, muro: 'boiserie', pav: 'marmo', sof: 'semplice' });
 stanza('blu', 'Stanza Blu', 44, 54, -42, -32, { h: 5, muro: 'damascoBlu', pav: 'parquet', sof: 'semplice', ospiti: true });
 stanza('verde', 'Stanza Verde', 54, 64, -42, -32, { h: 5, muro: 'damascoVerde', pav: 'parquet', sof: 'semplice', ospiti: true });

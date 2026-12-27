@@ -17,7 +17,7 @@ const midi = n => { const m = n.match(/^([A-G][#b]?)(\d)$/); return SEMITONI[m[1
 for (const k in BRANI) { const b = BRANI[k]; b.q = b.terzine ? 6 : 8; b.acc = b.acc.split(' ').map(a => { const m = a.endsWith('m'), r = SEMITONI[m ? a.slice(0, -1) : a]; return [r, r + (m ? 3 : 4), r + 7]; }); b.mel = b.mel.split('|').map(x => x.split(' ')); }
 
 const SUONI = {
-  ctx: null, acceso: true, volume: 1, piano: false, effetti: true, zitto: false, // acceso = musica, effetti = suoni del gioco
+  ctx: null, acceso: true, volume: 1, volumeSuoni: 1, piano: false, effetti: true, zitto: false, // acceso = musica, effetti = suoni del gioco
   prossimo: 0, passo: 0, brano: null, giro: 0, indice: Math.floor(Math.random() * SCALETTA.length), clima: 'giorno', ansia: 0, balla: false,
   avvia() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -25,8 +25,9 @@ const SUONI = {
     this.imposta(this.acceso, this.effetti); this.prepara();
   },
   monta(ctx) {
-    const c = this.ctx = ctx, limite = c.createDynamicsCompressor(); this.uscita = c.createGain(); this.uscita.gain.value = 0.5; limite.threshold.value = -16; limite.ratio.value = 5; this.uscita.connect(limite); limite.connect(c.destination);
-    this.orchestra = c.createGain(); this.orchestra.gain.value = 1.7; this.orchestra.connect(this.uscita);
+    const c = this.ctx = ctx, via = () => { const g = c.createGain(), limite = c.createDynamicsCompressor(); g.gain.value = 0.5; limite.threshold.value = -16; limite.ratio.value = 5; g.connect(limite); limite.connect(c.destination); return g; };
+    this.uscita = via(); this.parole = via(); this.banda = via(); this.uscita.gain.value = 0.5 * this.volumeSuoni; // tre strade separate: suoni (passi, animali, Evo, ambiente), voci, musica dal vivo. Alzare o spegnere l'una non tocca le altre
+    this.orchestra = c.createGain(); this.orchestra.gain.value = 1.7; this.orchestra.connect(this.banda);
     this.musica = c.createGain(); this.musica.gain.value = this.volume; this.musica.connect(c.destination);
     this.rumore = c.createBuffer(1, c.sampleRate / 2, c.sampleRate); const r = this.rumore.getChannelData(0); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
     this.prossimo = c.currentTime + 0.3;
@@ -34,7 +35,7 @@ const SUONI = {
   // riverbero di una sala grande: serve solo quando si suona dal vivo
   sala() {
     const c = this.ctx, n = Math.floor(c.sampleRate * 1.5), eco = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = eco.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
-    const sala = c.createConvolver(), quanto = c.createGain(); sala.buffer = eco; quanto.gain.value = 0.22; this.orchestra.connect(sala); sala.connect(quanto); quanto.connect(this.uscita);
+    const sala = c.createConvolver(), quanto = c.createGain(); sala.buffer = eco; quanto.gain.value = 0.22; this.orchestra.connect(sala); sala.connect(quanto); quanto.connect(this.banda);
   },
   // ---- i brani registrati ----
   registrata: null, dati: {}, pronti: {}, disco: null, vuole: null, volta: 0,
@@ -103,7 +104,7 @@ const SUONI = {
     if (this.passo >= b.q * b.acc.length) { this.passo = 0; this.giro++; if (this.giro > 1) { this.giro = fuga || b.dolce ? 1 : 0; if (!fuga && !b.dolce) { this.indice++; this.brano = null; this.prossimo += d * 2; } } }
   },
   // il minuetto del ballo, un tempo alla volta
-  minuetto(nota, t) { const n = nota % 24, B = BASSI[Math.floor(n / 3)]; if (MELODIA[n]) this.tenuta(MELODIA[n], t, 0.42 * 0.9, 0.05, { attacco: 0.03, taglio: 3400, vibra: 10 }); if (n % 3 === 0) { for (const u of [12, 16, 19]) this.tenuta(B + u, t, 0.42 * 2.9, 0.018, { attacco: 0.1, taglio: 1700, scorda: 9 }); if (nota >= 24) this.colpo('cassa', t, 0.12); } else if (nota >= 24) this.colpo('piatto', t, 0.012); if (n % 3 === 0) this.nota(B, t, 1.1, 0.07); else for (const u of [16, 19]) this.nota(B + u, t, 0.4, 0.022); if (MELODIA[n]) this.nota(MELODIA[n], t, 0.7, 0.06); if (MELODIA[n] && n % 3 === 2) this.nota(MELODIA[n] - 2 + n % 2, t + 0.42 / 2, 0.4, 0.035); },
+  minuetto(nota, t) { const O = this.orchestra, n = nota % 24, B = BASSI[Math.floor(n / 3)]; if (MELODIA[n]) this.tenuta(MELODIA[n], t, 0.42 * 0.9, 0.05, { attacco: 0.03, taglio: 3400, vibra: 10 }); if (n % 3 === 0) { for (const u of [12, 16, 19]) this.tenuta(B + u, t, 0.42 * 2.9, 0.018, { attacco: 0.1, taglio: 1700, scorda: 9 }); if (nota >= 24) this.colpo('cassa', t, 0.12); } else if (nota >= 24) this.colpo('piatto', t, 0.012); if (n % 3 === 0) this.nota(B, t, 1.1, 0.07, undefined, O); else for (const u of [16, 19]) this.nota(B + u, t, 0.4, 0.022, undefined, O); if (MELODIA[n]) this.nota(MELODIA[n], t, 0.7, 0.06, undefined, O); if (MELODIA[n] && n % 3 === 2) this.nota(MELODIA[n] - 2 + n % 2, t + 0.42 / 2, 0.4, 0.035, undefined, O); },
   effetto(tipo) {
     if (!this.ctx || !this.effetti) return;
     if (tipo === 'pagina') return this.fruscio();
@@ -117,9 +118,8 @@ const SUONI = {
     q.connect(f); f.connect(g); g.connect(this.uscita); q.start(t);
   },
   abbassa(v) { this.piano = !!v; if (!this.ctx) return; this.musica.gain.setTargetAtTime((v ? 0.3 : 1) * this.volume, this.ctx.currentTime, v ? 0.08 : 0.5); this.orchestra.gain.setTargetAtTime(!this.acceso ? 0 : (v ? 0.5 : 1.7) * this.volume, this.ctx.currentTime, v ? 0.08 : 0.5); }, // la musica si fa da parte quando qualcuno parla
-  silenzio(v) { this.zitto = v; if (this.uscita) this.uscita.gain.value = v ? 0 : 0.5; }, // durante i video
-  // la musica passa tutta dall'orchestra, gli effetti vanno dritti all'uscita: si spengono separatamente
-  imposta(musica, effetti, volume = this.volume) { // volume: da 0 a 1, quello scelto nel menu
-    this.acceso = musica; this.effetti = effetti; this.volume = volume; if (!this.ctx) return; const t = this.ctx.currentTime, k = this.piano ? 0.3 : 1; this.musica.gain.setTargetAtTime(k * volume, t, 0.04); this.orchestra.gain.setTargetAtTime(musica ? 1.7 * k * volume : 0, t, 0.04); if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume();
+  silenzio(v) { this.zitto = v; if (this.uscita) { this.uscita.gain.value = v ? 0 : 0.5 * this.volumeSuoni; this.parole.gain.value = this.banda.gain.value = v ? 0 : 0.5; } }, // durante i video
+  imposta(musica, effetti, volume = this.volume, suoni = this.volumeSuoni) { // volumi: da 0 a 1, quelli scelti nel menu
+    this.acceso = musica; this.effetti = effetti; this.volume = volume; this.volumeSuoni = suoni; if (!this.ctx) return; const t = this.ctx.currentTime, k = this.piano ? 0.3 : 1; if (!this.zitto) this.uscita.gain.setTargetAtTime(0.5 * suoni, t, 0.04); this.musica.gain.setTargetAtTime(k * volume, t, 0.04); this.orchestra.gain.setTargetAtTime(musica ? 1.7 * k * volume : 0, t, 0.04); if ((musica || effetti) && this.ctx.state === 'suspended') this.ctx.resume();
   }
 };
