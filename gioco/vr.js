@@ -187,7 +187,7 @@ function cicloVR(t, frame) {
   if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); carro.updateMatrixWorld(true);
   a.testa.set(carro.position.x + hx, carro.position.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
-  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); SARTO.passo(dt); disegnaScena();
+  schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); ioTocca(); SARTO.passo(dt); disegnaScena();
 }
 // nel ballo contano anche i movimenti veri: un inchino o un passo di lato
 function gestiVR(p) {

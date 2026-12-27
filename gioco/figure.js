@@ -548,9 +548,17 @@ function arnesiF(L, o) { L.con(OS.arnese, FIN.legno, () => {
 }); }
 
 // la tua mano, con polsino e manica: si vede quando porti qualcosa e sui controller della VR
-function tuaMano(s, chiuse) {
-  if (!MAT.figuraL) preparaFigure(); const L = new Figura(1), abito = abitoMio(); L.mia = true; L.con(0, FIN.pelle, () => { manoF(L, s, 0xdfa987, chiuse); L.tubo([[-0.008, 0.021, 0.026], [0.05, 0.026, 0.029]], 12, 2, 0xdfa987); }); L.con(0, FIN.stoffa, () => { L.tubo([[0.02, 0.043, 0.047], [0.045, 0.036, 0.039], [0.1, 0.034, 0.037]], 30, 3, 0xf3eee2, { pieghe: (a, y) => 0.1 * Math.sin(a * 11) * liscia(0.05, 0.02, y) }); L.tubo([[0.066, 0.05, 0.053], [0.075, 0.053, 0.056], [0.13, 0.052, 0.055], [0.135, 0.046, 0.049], [0.36, 0.06, 0.062]], 22, 10, (a, y) => (y < 0.074 ? tinta3(abito.dettagli || 0xb89a5a) : tinta3(abito.abito)), { pieghe: (a, y) => 0.03 * Math.sin(y * 60 + a * 2) * liscia(0.13, 0.2, y) }); });
-  const m = new THREE.Mesh(montaF(L), GRAFICA.bella ? MAT.figuraB : MAT.figuraL); m.geometry.boundingSphere = new THREE.Sphere(V(0, 0.1, 0), 0.4); m.rotation.set(Math.PI / 2, Math.PI, 0, 'ZXY'); return m;
+function tuaMano(s, chiuse, braccio) { // braccio: la manica prosegue fino a questa misura, per quando ti allunghi
+  if (!MAT.figuraL) preparaFigure(); const L = new Figura(1), abito = abitoMio(); L.mia = true; L.con(0, FIN.pelle, () => { manoF(L, s, 0xdfa987, chiuse); L.tubo([[-0.008, 0.021, 0.026], [0.05, 0.026, 0.029]], 12, 2, 0xdfa987); }); L.con(0, FIN.stoffa, () => { L.tubo([[0.02, 0.043, 0.047], [0.045, 0.036, 0.039], [0.1, 0.034, 0.037]], 30, 3, 0xf3eee2, { pieghe: (a, y) => 0.1 * Math.sin(a * 11) * liscia(0.05, 0.02, y) }); L.tubo([[0.066, 0.05, 0.053], [0.075, 0.053, 0.056], [0.13, 0.052, 0.055], [0.135, 0.046, 0.049], [0.36, 0.06, 0.062], ...(braccio ? [[(0.36 + braccio) / 2, 0.066, 0.068], [braccio, 0.074, 0.076]] : [])], 22, braccio ? 42 : 10, (a, y) => (y < 0.074 ? tinta3(abito.dettagli || 0xb89a5a) : tinta3(abito.abito)), { pieghe: (a, y) => 0.03 * Math.sin(y * 60 + a * 2) * liscia(0.13, 0.2, y) }); });
+  const m = new THREE.Mesh(montaF(L), GRAFICA.bella ? MAT.figuraB : MAT.figuraL); m.geometry.boundingSphere = new THREE.Sphere(V(0, 0.1, 0), 0.4 + (braccio || 0)); m.rotation.set(Math.PI / 2, Math.PI, 0, 'ZXY'); return m;
+}
+
+// la mano che accarezza: mano e manica separate, cosi' il polso si piega. Polso all'origine; dita verso -y, palmo verso +x, manica verso +y
+function manoCarezzevole() {
+  if (!MAT.figuraL) preparaFigure(); const abito = abitoMio(), fai = (f, r) => { const L = new Figura(1); L.mia = true; f(L); const m = new THREE.Mesh(montaF(L), GRAFICA.bella ? MAT.figuraB : MAT.figuraL); m.geometry.boundingSphere = new THREE.Sphere(V(0, 0, 0), r); m.frustumCulled = false; return m; }, g = new THREE.Group();
+  g.add(fai(L => L.con(0, FIN.pelle, () => { manoF(L, -1, 0xdfa987, [0.42, 0.46, undefined, 1.5]); L.tubo([[-0.008, 0.021, 0.026], [0.045, 0.024, 0.027]], 14, 3, 0xdfa987); }), 0.3));
+  g.add(fai(L => L.con(0, FIN.stoffa, () => { L.tubo([[0.02, 0.04, 0.043], [0.045, 0.034, 0.037], [0.1, 0.033, 0.036]], 30, 3, 0xf3eee2, { pieghe: (a, y) => 0.1 * Math.sin(a * 11) * liscia(0.05, 0.02, y) }); L.tubo([[0.066, 0.046, 0.049], [0.075, 0.049, 0.052], [0.13, 0.048, 0.051], [0.135, 0.043, 0.046], [0.3, 0.05, 0.053], [0.6, 0.062, 0.064], [1.15, 0.074, 0.076]], 24, 42, (a, y) => (y < 0.074 ? tinta3(abito.dettagli || 0xb89a5a) : tinta3(abito.abito)), { pieghe: (a, y) => 0.03 * Math.sin(y * 60 + a * 2) * liscia(0.13, 0.2, y) }); }), 1.3));
+  return g;
 }
 
 // ---------------- Montaggio e movimento ----------------

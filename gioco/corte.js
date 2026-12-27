@@ -82,7 +82,7 @@ function mandaA(o, x, z) { const r = percorso(o.x, o.z, x, z, new Set()); o.tapp
 function passoVerso(o, vel, dt) {
   if (!o.via.length) { if (!o.tappe.length) return false; o.via = strada(o, o.tappe.shift()); }
   let q = o.via[0], d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= vel * dt) { o.x = q.x; o.z = q.z; o.via.shift(); return true; }
-  let ux = (q.x - o.x) / d, uz = (q.z - o.z) / d; const s = vel < 3 ? scansa(o, ux, uz) : null; // chi corre dietro a un ladro non si ferma a fare complimenti
+  let ux = (q.x - o.x) / d, uz = (q.z - o.z) / d; const s = vel < 3 && !(o.tira > 0) ? scansa(o, ux, uz) : null; // chi corre dietro a un ladro non si ferma a fare complimenti
   if (s) {
     if (s.fermo && o !== attore) { o.attesa = (o.attesa || 0) + dt; o.ry = Math.atan2(ux, uz); if (o.attesa > 3) { o.attesa = 0; o.via = []; o.tappe = []; return false; } return true; } // strada chiusa: torna indietro
     if (!s.fermo) { [ux, uz] = s; o.devia = true; }
@@ -92,7 +92,8 @@ function passoVerso(o, vel, dt) {
 // se davanti c'e' qualcuno ci si fa da parte, ognuno alla propria destra; se non c'e' posto si aspetta
 function* altraGente(o) { yield G; for (const g of [passanti, ronda, Object.values(GENTE), [ospite, attore, ladro]]) for (const a of g) if (a && a !== o) yield a; }
 function scansa(o, ux, uz) {
-  let v = null, D = 1.7; for (const a of altraGente(o)) { const x = a.x - o.x, z = a.z - o.z; if (Math.abs(x) > D || Math.abs(z) > D) continue; const d = Math.hypot(x, z); if (d < D && x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) < 0.95) { D = d; v = { x, z }; } }
+  const fermi = new Set(Object.values(GENTE)); // chi sta fermo al suo posto e' gia' aggirato dalla strada: si scansa solo chi e' proprio davanti
+  let v = null, D = 1.7; for (const a of altraGente(o)) { const x = a.x - o.x, z = a.z - o.z; if (Math.abs(x) > D || Math.abs(z) > D) continue; const d = Math.hypot(x, z); if (d < D && x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) < (fermi.has(a) ? 0.5 : 0.95)) { D = d; v = { x, z }; } }
   if (!v) return null; const dx = -uz, dz = ux, lat = v.x * dx + v.z * dz, avanti = D < 0.95 ? 0 : 0.55;
   for (const k of lat > 0.12 ? [-1, 1] : [1, -1]) { const x = ux * avanti + dx * k, z = uz * avanti + dz * k, n = Math.hypot(x, z); if (puoStare(o.x + x / n * 0.35, o.z + z / n * 0.35, 0.3)) return [x / n, z / n]; } return { fermo: true };
 }

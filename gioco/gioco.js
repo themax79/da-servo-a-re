@@ -244,7 +244,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.2';
+const VERSIONE_GIOCO = '1.10.3';
 let nuovaPronta = false; // una versione piu' nuova e' gia' sul telefono e aspetta solo di essere aperta
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nuovaPronta = true; mostraVersione(''); }); // subito: puo' arrivare durante il caricamento
 function mostraVersione(t) { const e = $('versione'); if (e) e.innerHTML = `<b>Versione ${VERSIONE_GIOCO}</b>. ${nuovaPronta ? 'Ce n\'è una più nuova, già scaricata.' : t}`; const b = $('pannello').querySelector('[data-m="aggiorna"]'); if (b) b.hidden = !nuovaPronta; }
@@ -443,7 +443,7 @@ function muoviGente(dt) {
 const CON_VISTA = new Set(Object.keys(FINESTRE));
 function porteEVista(dt) {
   for (const p of PORTE) {
-    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = noto && qui && (d < 2.6 + p.w / 2 || (!p.seg && girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8)));
+    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = noto && qui && (d < (EVO.trattiene(p) || 2.6 + p.w / 2) || (!p.seg && girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8)));
     if (ap && p.apertura === 0) { const v = p.asse === 'x' ? Math.sign(G.x - p.x) : Math.sign(p.z - G.z); p.verso = (p.asse === 'x' ? -v : v) >= 0 ? -1 : 1; if (p.asse === 'x') p.verso = G.x < p.x ? 1 : -1; else p.verso = G.z < p.z ? 1 : -1; SUONI.effetto('porta'); }
     const t = ap ? 1 : 0; if (p.apertura !== t) muoviPorta(p, Math.abs(p.apertura - t) < dt * 2.6 ? t : p.apertura + Math.sign(t - p.apertura) * dt * 2.6);
   }
@@ -470,8 +470,8 @@ const PRESE = { vassoio: sotto(0.195, -0.024), pane: sotto(0.195, -0.024), frutt
   bottiglia: [[-1, [1.05, 1.1], [0, 0.03, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.055], [1, [0.35, 0.45], [-0.02, -0.042, 0.03], [0.75, 0, -0.65], [0, 1, 0], 'palmo']],
   candele: [[-1, [1.45, 1.5], [0, 0.0, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.033]], fiori: [[-1, [1.6, 1.7], [0, -0.055, 0], [-0.3, 0.1, -1], [0, 1, 0], 0.024]],
   secchio: [[-1, [1.8, 1.85], [0, 0.218, 0], [-1, 0.22, -0.1], [0, 0, 1], 0.013]], violino: [[-1, [1.7, 1.75], [0.215, 0.045, 0], [0, 0.1, -1], [1, 0, 0], 0.013], [1, [0.35, 0.45], [-0.09, 0.0, 0.03], [0.75, 0, -0.65], [0, 1, 0], 'palmo']] };
-function manoCheTiene(s, dita, dove, verso, asse, presa) { // 'palmo': la cosa poggia sul palmo; un numero: raggio dell'asta stretta nel pugno
-  const q = tuaMano(s, dita), y = new THREE.Vector3(...verso).normalize().negate(), k = new THREE.Vector3(...asse).normalize(), x = new THREE.Vector3(), z = new THREE.Vector3(), P = new THREE.Vector3(...dove), M = new THREE.Matrix4();
+function manoCheTiene(s, dita, dove, verso, asse, presa, braccio) { // 'palmo': la cosa poggia sul palmo; un numero: raggio dell'asta stretta nel pugno
+  const q = tuaMano(s, dita, braccio), y = new THREE.Vector3(...verso).normalize().negate(), k = new THREE.Vector3(...asse).normalize(), x = new THREE.Vector3(), z = new THREE.Vector3(), P = new THREE.Vector3(...dove), M = new THREE.Matrix4();
   if (presa === 'palmo') { x.copy(k).addScaledVector(y, -k.dot(y)).normalize().multiplyScalar(-s); z.crossVectors(x, y); } else { z.copy(k).addScaledVector(y, -k.dot(y)).normalize(); x.crossVectors(y, z); }
   M.makeBasis(x, y, z); q.quaternion.setFromRotationMatrix(M); q.position.copy(P).sub((presa === 'palmo' ? new THREE.Vector3(-s * 0.0145, -0.075, 0) : new THREE.Vector3(-s * (0.016 + presa), presa > 0.04 ? -0.07 : -0.092, 0)).applyMatrix4(M)); return q;
 }
@@ -546,7 +546,7 @@ function fotogramma(dt) {
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
   seguiDialogo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
-  camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
+  camera.position.set(G.x, G.y + ALTEZZA_OCCHI - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
   vita(dt); passoIo(dt); SERVITU.passo(); ANIMALI.passo(dt); SARTO.passo(dt);
   disegnaScena();
