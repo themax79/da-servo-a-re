@@ -24,7 +24,11 @@ function vestiIo(subito) {
   if (IO.corpo) IO.corpo.geometry = IO.corpo.userData[VR.attiva || IO.diLato ? 'intero' : 'chino'];
 }
 // sullo schermo, quando guardi in giu', il busto sta un po' indietro: cosi' la giacca non copre le gambe ne' il cane che ci gioca
-function ioChino(g) { const n = g.clone(), p = n.attributes.position, l = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; for (let i = 0; i < p.count; i++) { const k = l(0.55, 0.95, p.getY(i)), z = p.getZ(i); p.setZ(i, z + (z * 0.5 - 0.13 - z) * k - 0.5 * l(0.19, 0.215, Math.abs(p.getX(i)))); } /* le braccia dietro: non spuntano ai lati */ p.needsUpdate = true; return n; }
+function ioChino(g) {
+  const n = g.clone(), p = n.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, B = new Set([OS.spallaS, OS.gomitoS, OS.manoS, OS.spallaD, OS.gomitoD, OS.manoD]), l = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let i = 0; i < p.count; i++) { let b = 0; for (let e = 0; e < 4; e++) if (B.has(S.getComponent(i, e))) b += W.getComponent(i, e); const z = p.getZ(i), busto = (-z * 0.5 - 0.13) * l(0.55, 0.95, p.getY(i)); p.setZ(i, z + busto + (-0.13 - busto) * Math.min(1, b)); } // il braccio va indietro tutto intero, dalla spalla alle dita: mai un pezzo si' e uno no, o la mano si stira
+  p.needsUpdate = true; return n;
+}
 
 // ---------------- Mettersi in posa ----------------
 const ioA = new THREE.Vector3(), ioB = new THREE.Vector3(), ioC = new THREE.Vector3(), ioD = new THREE.Vector3(), ioE = new THREE.Vector3(), ioF = new THREE.Vector3(), ioM = new THREE.Matrix4(), ioQ = new THREE.Quaternion(), ioR = new THREE.Quaternion();

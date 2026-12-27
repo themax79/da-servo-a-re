@@ -244,7 +244,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.4';
+const VERSIONE_GIOCO = '1.10.5';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -315,7 +315,7 @@ function lasciaGioco() {
   schermataIniziale(st); $('salvata').textContent = `${erroreSalva ? 'Attenzione: il telefono non ha salvato gli ultimi progressi.' : 'Partita salvata.'} Per chiudere il gioco, torna indietro con il tasto o il gesto del telefono.`; $('salvata').hidden = false; window.close(); setTimeout(() => { if (modo === 'titolo') history.back(); }, 300);
 }
 function aiuto() {
-  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina</b>Trascina il cerchio in basso a sinistra.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Cavallo e carrozza</b>Da Valletto puoi montare a cavallo ai pali, davanti alla scuderia, in piazza, al villaggio e al mulino. Da Cavaliere una carrozza ti porta dove vuoi.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
+  pannello(`<h2>Come si gioca</h2><ul><li><b>Cammina e corri</b>Trascina il cerchio in basso a sinistra: poco per andare piano, di più per andare svelto. Tienilo in fondo e corri.</li><li><b>Al ladro!</b>Rincorrilo, oppure tocca la sagoma di Evo e digli «Blocca il ladro!». Mentre lo insegui il tempo del compito si ferma.</li><li><b>Guardati intorno</b>Trascina il dito in qualsiasi altro punto.</li><li><b>Che cosa devi fare</b>Lo leggi in alto a sinistra. Dopo qualche secondo restano solo la freccia, i metri e il tempo: tocca lì per rileggerlo.</li><li><b>Parla e lavora</b>Il pulsante dorato appare quando puoi fare qualcosa. Chi ha un compito per te ha un punto esclamativo sulla testa.</li><li><b>Osserva</b>Tocca le stelle dorate: ogni dettaglio ha la sua storia. Se al centro c'è il simbolo ▶ rosso, c'è anche un video.</li><li><b>Cavallo e carrozza</b>Da Valletto puoi montare a cavallo ai pali, davanti alla scuderia, in piazza, al villaggio e al mulino. Da Cavaliere una carrozza ti porta dove vuoi.</li><li><b>Fai attenzione</b>Oggetti sbagliati, risposte scortesi e tempo scaduto tolgono punti, ma mai più della metà del premio. Quando la musica accelera, sbrigati! I compiti non riusciti si possono rifare dal diario.</li><li><b>Guardie e ladri</b>Se scatta l'allarme, raggiungi il ladro e fermalo, oppure chiama una guardia. Occhio ai borseggiatori quando porti qualcosa.</li><li><b>Mestieri</b>Impasti il pane, cucini, pesi i sacchi, giochi a carte e leggi i registri: le istruzioni compaiono ogni volta.</li><li><b>Cerca i segreti</b>I passaggi nascosti accorciano la strada e ti fanno guadagnare tempo.</li></ul><button class="forte" data-chiudi="1">Ho capito</button>`);
 }
 function apriCopia() {
   salva(); if (altrove) return;
@@ -383,6 +383,8 @@ function puoStare(x, z, r = 0.34, noti = st.segreti) {
   return true;
 }
 const dista = o => Math.hypot(o.x - G.x, o.z - G.z);
+// L'andatura: poca leva passo lento, molta leva passo svelto; se la tieni in fondo, dopo mezzo secondo si corre
+const ANDATURA = { passo: 3.5, corsa: 6.2, k: 0, tieni: 0, dopo(n, dt) { this.tieni = n > 0.93 ? this.tieni + dt : 0; const v = this.tieni > 0.45 ? 1 : 0; this.k = v ? Math.min(1, this.k + dt * 1.7) : Math.max(0, this.k - dt * 4); return this.k; } };
 const leva = { id: null, x: 0, y: 0 }, tasti = {}; let sguardo = null, passoSuono = 0;
 function sposta(dx, dz) {
   if ((dx || dz) && !puoStare(G.x, G.z)) { let m = null; for (let r = 0.06; r < 2.4 && !m; r += 0.06) for (let i = 0; i < 16; i++) { const x = G.x + Math.sin(i * Math.PI / 8) * r, z = G.z + Math.cos(i * Math.PI / 8) * r; if (puoStare(x, z)) { m = [x, z]; break; } } if (m) [G.x, G.z] = m; } // finito dentro qualcosa (un'anta, una carrozza che si ferma)? Si esce dal lato piu' vicino
@@ -406,10 +408,10 @@ function muovi(dt) {
   let mx = leva.x, my = leva.y; // my positivo = avanti
   if (tasti.KeyW || tasti.ArrowUp) my += 1; if (tasti.KeyS || tasti.ArrowDown) my -= 1; if (tasti.KeyA) mx -= 1; if (tasti.KeyD) mx += 1; if (tasti.ArrowLeft) G.yaw += 2 * dt; if (tasti.ArrowRight) G.yaw -= 2 * dt;
   if (CARROZZA.dentro) return 0; if (SELLA.su) { const t = tasti.KeyW || tasti.ArrowUp; SELLA.guida(dt, Math.max(-1, Math.min(1, mx)), Math.max(-1, Math.min(1, my)) * (t && !tasti.ShiftLeft && !tasti.ShiftRight ? 0.7 : 1), !!t && !!(tasti.ShiftLeft || tasti.ShiftRight)); return 0; }
-  const n = Math.hypot(mx, my); if (n < 0.08) return 0; if (n > 1) { mx /= n; my /= n; }
-  const s = Math.sin(G.yaw), c = Math.cos(G.yaw), v = VEL * dt; const dx = (-s * my + c * mx) * v, dz = (-c * my - s * mx) * v;
+  const n = Math.hypot(mx, my), corsa = ANDATURA.dopo(n, dt); $('leva').classList.toggle('corsa', corsa > 0.5); if (n < 0.08) return 0; if (n > 1) { mx /= n; my /= n; }
+  const s = Math.sin(G.yaw), c = Math.cos(G.yaw), v = (ANDATURA.passo + (ANDATURA.corsa - ANDATURA.passo) * corsa) * dt; const dx = (-s * my + c * mx) * v, dz = (-c * my - s * mx) * v;
   sposta(dx, dz);
-  return Math.min(1, n);
+  return Math.min(1, n) * v / dt / VEL;
 }
 function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementChild.style.transform = ''; $('leva').className = ''; sguardo = null; for (const k in tasti) tasti[k] = false; }
 
@@ -417,7 +419,7 @@ function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementCh
 function azioni() {
   if (CARROZZA.dentro) return CARROZZA.azioniDentro(); if (SELLA.su) return SELLA.azioniSu();
   const out = [], p = passoOra(), sx = -Math.sin(G.yaw), sz = -Math.cos(G.yaw);
-  const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, v: d - dir * 1.5 - peso }); };
+  const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, o, v: d - dir * 1.5 - peso }); };
   if (p) {
     if (p.t === 'prendi') { const f = FONTI[p.fonte]; agg(f, 3, 'Prendi', () => prendi(p.fonte), 3); }
     if (p.t === 'usa') for (const q of p.punti) if (!st.compito.usati.includes(q)) agg(PUNTI[q], 2.9, p.azione || (p.cosa ? `Usa ${PUNTI[q].nome}` : 'Sali al trono'), () => usa(q, p), 3);
@@ -476,7 +478,7 @@ function guida(dt) {
   if (!m.vago && !(st.compito && passoOra().luogo && dista(m) < 5) && !(m.nome && PERSONE[Object.keys(PERSONE).find(k => PERSONE[k].x === m.x)] && dista(m) < 4)) { const w = stanzaIn(q.x, q.z); if (w) { faro.visible = true; faro.position.set(q.x, altezza(w, q.x, q.z), q.z); } }
 }
 function orologio(dt) {
-  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale) return; c.tempo -= dt * (VR.attiva ? VR_TEMPO : 1);
+  st.secondi += dt; const c = st.compito; if (!c || trovaCompito(c.id).speciale || ladroVivo()) return; /* mentre insegui un ladro il tempo del compito aspetta */ c.tempo -= dt * (VR.attiva ? VR_TEMPO : 1);
   if (c.tempo <= 0) scaduto();
 }
 
@@ -508,7 +510,7 @@ function muoviGente(dt) {
 const CON_VISTA = new Set(Object.keys(FINESTRE));
 function porteEVista(dt) {
   for (const p of PORTE) {
-    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = CARROZZA.apre(p) || noto && qui && (d < (EVO.trattiene(p) || 2.6 + p.w / 2) || (!p.seg && girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8)));
+    if (p.aperto) continue; const noto = (!p.seg || st.segreti.includes(p.seg)) && !(p.b === 'prigione' && PRIGIONE.chiusa()), d = Math.hypot(p.x - G.x, p.z - G.z), qui = stanzaOra && (stanzaOra.id === p.a || stanzaOra.id === p.b), ap = CARROZZA.apre(p) || noto && qui && (d < (EVO.trattiene(p) || 2.6 + p.w / 2) || (!p.seg && (girovaghi().some(o => Math.hypot(p.x - o.x, p.z - o.z) < 1.8) || EVO.E.stato === 'caccia' && Math.hypot(p.x - EVO.E.x, p.z - EVO.E.z) < 1.8)));
     if (ap && p.apertura === 0) { const v = p.asse === 'x' ? Math.sign(G.x - p.x) : Math.sign(p.z - G.z); p.verso = (p.asse === 'x' ? -v : v) >= 0 ? -1 : 1; if (p.asse === 'x') p.verso = G.x < p.x ? 1 : -1; else p.verso = G.z < p.z ? 1 : -1; SUONI.effetto('porta'); }
     const t = ap ? 1 : 0; if (p.apertura !== t) muoviPorta(p, Math.abs(p.apertura - t) < dt * 2.6 ? t : p.apertura + Math.sign(t - p.apertura) * dt * 2.6);
   }
@@ -611,7 +613,7 @@ function fotogramma(dt) {
   tempoTot += dt;
   if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt);
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
-  seguiDialogo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
+  seguiDialogo(dt); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   const av = EVO.avanti || 0; camera.position.set(G.x - Math.sin(G.yaw) * av, G.y + ALTEZZA_OCCHI + MONTA.alza + MONTA.onda() - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z - Math.cos(G.yaw) * av); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);

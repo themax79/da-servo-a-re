@@ -91,6 +91,7 @@ Poi apri http://localhost:8123. Ti muovi con W, A, S, D e trascini per guardarti
 | `gioco/capitolo2.js` | storia, capitolo 2: Il profumo del pane |
 | `gioco/capitolo3.js` … `capitolo10.js` | storia, capitoli dal 3 (Il primo ballo) al 10 (La corona) |
 | `gioco/storia.js` | attrezzi comuni ai capitoli dal 3 in poi |
+| `gioco/livelli.js` | il cartiglio con livello sociale e grado accanto alla testa di chi puoi avvicinare |
 | `gioco/comparse.js` | musicisti, invitati, detenuti: chi riempie le scene solo quando la storia lo vuole |
 | `gioco/prigione.js` | la prigione del villaggio |
 | `gioco/servitu.js`, `servizi.js`, `alloggi.js` | alloggi, lavanderia, cucine, forno e dispensa |

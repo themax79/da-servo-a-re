@@ -40,7 +40,7 @@ function azioniSpesa(out, p, agg) {
   const cerca = inSpesa() ? mancaSpesa(p) : [];
   for (const k in BANCHI) { // davanti al banco si compra anche senza guardare dritto il mercante
     if (stanzaIn(PERSONE[k].x, PERSONE[k].z) !== stanzaOra) continue; const testo = `Compra da ${PERSONE[k].nome}`, f = () => apriBanco(k), serve = cerca.some(m => BANCHI[k].merci[m]), d = dista(BANCHI[k].qui);
-    if (d < 1.5) out.push({ testo, f, v: d - (serve ? 4.5 : 0.8) }); else agg(PERSONE[k], 4.6, testo, f, serve ? 3 : 0.6);
+    if (d < 1.5) out.push({ testo, f, o: PERSONE[k], v: d - (serve ? 4.5 : 0.8) }); else agg(PERSONE[k], 4.6, testo, f, serve ? 3 : 0.6);
   }
 }
 

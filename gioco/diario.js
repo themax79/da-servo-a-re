@@ -55,10 +55,10 @@ function apriDiario(pagina = 1) {
     if (b.dataset.rifai) { const d = trovaCompito(b.dataset.rifai); if (d && !st.compito) accetta(d, !st.esiti[d.id].fatto); return; }
     if (b.dataset.d) return apriDettaglio(DETTAGLI.find(q => q.id === b.dataset.d), libro.i);
     if (b.dataset.cap) return giraA(libro.inizio[b.dataset.cap]);
-    if (b.dataset.gira) giraA(libro.i + b.dataset.gira * libro.per);
+    if (b.dataset.gira) giraA(paginaOra() + b.dataset.gira * libro.per);
   });
   $('pannello').className = 'libro'; $('pannello').setAttribute('aria-label', 'Diario');
-  $('pannello').onkeydown = e => { const v = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (v && libro) { e.preventDefault(); giraA(libro.i + v * libro.per); } };
+  $('pannello').onkeydown = e => { const v = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (v && libro) { e.preventDefault(); giraA(paginaOra() + v * libro.per); } };
   libro = { i: 0, per: 1, pagine: [], inizio: {}, foglio: null }; impagina(pagina); apriCopertina(); sfoglia($('libro'));
 }
 
@@ -103,7 +103,7 @@ function disegna() {
 const fermoImmagine = () => !!VR.attiva || matchMedia('(prefers-reduced-motion:reduce)').matches;
 function apriCopertina() {
   const v = libro.volume; if (fermoImmagine()) return v.classList.add('aperto'); v.classList.add('chiuso'); v.getBoundingClientRect();
-  const L = libro; L.mossa = true; setTimeout(() => { if (libro === L) L.volume.classList.replace('chiuso', 'apre'); }, 260); setTimeout(() => { if (libro === L) { L.mossa = false; L.volume.classList.remove('apre'); L.volume.classList.add('aperto'); } }, 960); SUONI.effetto('pagina');
+  const L = libro; L.mossa = true; setTimeout(() => { if (libro === L) L.volume.classList.replace('chiuso', 'apre'); }, 260); setTimeout(() => { if (libro === L) { L.mossa = false; L.volume.classList.remove('apre'); L.volume.classList.add('aperto'); if (L.attesa !== undefined) { const p = L.attesa; L.attesa = undefined; giraA(p); } } }, 960); SUONI.effetto('pagina');
 }
 function chiudiDiario() {
   const L = libro; if (L.chiude) return; if (fermoImmagine()) return chiudi();
@@ -123,31 +123,36 @@ function alza(j) {
 }
 function piega(p) { const f = libro.foglio; f.p = p; f.el.style.transform = `translateZ(var(--hm)) rotateY(${-180 * (f.avanti ? p : 1 - p)}deg)`; }
 function posaFoglio(gira) {
-  const f = libro.foglio, L = libro; f.el.getBoundingClientRect(); f.el.classList.add('scorre'); piega(gira ? 1 : 0); f.chiude = true;
-  L.timer = setTimeout(() => { if (libro !== L) return; if (gira) L.i = f.j; L.foglio = null; disegna(); }, 430);
+  const f = libro.foglio, L = libro; f.el.getBoundingClientRect(); f.el.classList.add('scorre'); piega(gira ? 1 : 0); f.chiude = true; f.gira = gira;
+  f.fine = () => { clearTimeout(L.timer); if (libro !== L || L.foglio !== f) return; if (gira) L.i = f.j; L.foglio = null; disegna(); }; L.timer = setTimeout(f.fine, 430);
   if (gira) { SUONI.effetto('pagina'); spessore(f.j); }
 }
+// chi sfoglia in fretta non aspetta: la pagina che sta ancora girando arriva subito a posto
+const paginaOra = () => (libro.mossa && libro.attesa !== undefined ? posto(libro.attesa) : libro.foglio && libro.foglio.chiude && libro.foglio.gira ? libro.foglio.j : libro.i);
+function finisciFoglio() { const f = libro.foglio; if (!f) return; if (!f.chiude) posaFoglio(false); f.fine(); }
 function giraA(p) {
-  if (!libro || libro.foglio || libro.mossa || libro.chiude) return; const j = posto(p); if (j === libro.i) return;
+  if (!libro || libro.chiude) return; if (libro.mossa) { libro.attesa = p; return; } // la copertina si sta aprendo: si gira appena ha finito
+  finisciFoglio(); const j = posto(p); if (j === libro.i) return;
   if (fermoImmagine()) { libro.i = j; return disegna(); }
   alza(j); posaFoglio(true);
 }
 function sfoglia(L) {
   let t = null, mosso = false;
-  L.addEventListener('pointerdown', e => { if (t || !libro || libro.foglio || libro.mossa || libro.chiude) return; mosso = false; t = { id: e.pointerId, x: e.clientX, y: e.clientY, ora: performance.now() }; });
+  L.addEventListener('pointerdown', e => { if (!libro || libro.chiude || (t && !e.isPrimary)) return; mosso = false; t = // un tocco nuovo vince sempre: se il dito di prima si e' perso fuori dal libro non blocca piu' niente
+    { id: e.pointerId, x: e.clientX, y: e.clientY, ora: performance.now() }; });
   L.addEventListener('pointermove', e => {
-    if (!t || e.pointerId !== t.id || !libro) return; const dx = e.clientX - t.x, dy = e.clientY - t.y;
-    if (!libro.foglio) {
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+    if (!t || e.pointerId !== t.id || !libro || libro.chiude) return; if (e.pointerType === 'mouse' && !e.buttons) return su(e); const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (libro.mossa) return; if (!libro.foglio || !t.preso) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return; finisciFoglio();
       const j = posto(libro.i + (dx < 0 ? libro.per : -libro.per)); mosso = true; if (j === libro.i) return;
-      try { L.setPointerCapture(e.pointerId); } catch (x) { /* dito gia' sollevato */ } alza(j);
+      try { L.setPointerCapture(e.pointerId); } catch (x) { /* dito gia' sollevato */ } alza(j); t.preso = true;
     }
     const f = libro.foglio; if (!f.chiude) piega(Math.max(0, Math.min(1, (f.avanti ? -dx : dx) / (L.clientWidth * 0.85))));
   });
   const su = e => {
-    if (!t || e.pointerId !== t.id) return; const veloce = performance.now() - t.ora < 350; t = null; const f = libro && libro.foglio;
-    if (f && !f.chiude) posaFoglio(e.type === 'pointerup' && (f.p > 0.35 || (veloce && f.p > 0.06)));
+    if (!t || e.pointerId !== t.id) return; const veloce = performance.now() - t.ora < 350, preso = t.preso; t = null; const f = libro && libro.foglio;
+    if (f && preso && !f.chiude) posaFoglio(e.type === 'pointerup' && (f.p > 0.35 || (veloce && f.p > 0.06)));
   };
-  L.addEventListener('pointerup', su); L.addEventListener('pointercancel', su);
+  L.addEventListener('pointerup', su); L.addEventListener('pointercancel', su); L.addEventListener('lostpointercapture', e => { if (e.target === L) su(e); });
   L.addEventListener('click', e => { if (mosso) { e.stopPropagation(); e.preventDefault(); mosso = false; } }, true); // un trascinamento non preme i pulsanti
 }
