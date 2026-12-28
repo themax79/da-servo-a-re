@@ -15,41 +15,72 @@ const RIASSUNTI = [
   "Nel doppio fondo trovi la matrice del sigillo falso. L'uomo con la maschera ti dice la verità: è tuo padre, ed è il fratello del Re. Al ballo in maschera la cera smaschera Rochebrune. Il Re ritrova suo fratello e ti chiama nipote.",
   "Il Re viene operato, e tu gli dici la verità. Decidi la sorte di Rochebrune, porti il pane al villaggio e trovi il tuo cognome nel registro della chiesa. Tuo padre cammina al sole senza maschera. Tu impari che cosa promette un re, e la tua prima legge è un piatto di lenticchie calde."
 ];
-function capitoliStoria() {
-  const nomi = STORIE.map(s => /^Capitolo (\d+): (.+)$/.exec(s.nome)).filter(Boolean), finito = n => COMPITI.some(c => c.capitolo === n && c.finale && st.fatti[c.id]);
-  return ['<h2>I capitoli</h2>', `<p>Ne hai finiti ${nomi.filter(m => finito(+m[1])).length} di ${nomi.length}.</p>`, ...nomi.flatMap(m => {
-    const b = `<b>${m[1]}. ${esc(m[2])}</b>`; if (!finito(+m[1])) return [`<div class="voce">${b}<i>? ... da scoprire</i></div>`];
-    const t = RIASSUNTI[m[1] - 1], k = t.indexOf('. ') + 1; return [`<div class="voce" style="border:0;padding:0">${b}${esc(t.slice(0, k))}</div>`, `<div class="voce">${esc(t.slice(k + 1))}</div>`]; // in due pezzi: sui telefoni bassi continua alla pagina dopo
-  })];
+// Il diario ha tre parti: Adesso (il capitolo che stai vivendo), Capitoli (gli altri, e le storie), Cosa manca (quel che resta da scoprire).
+const capFinito = n => COMPITI.some(c => c.capitolo === n && c.finale && st.fatti[c.id]);
+const nomiCapitoli = () => STORIE.map(s => /^Capitolo (\d+): (.+)$/.exec(s.nome)).filter(Boolean).map(m => ({ n: +m[1], nome: m[2] }));
+const capitoloOra = () => nomiCapitoli().find(q => !capFinito(q.n)) || null;
+const SI = '<div class="riga si"><i>\u2713</i>', NO = '<div class="riga"><i>\u25CB</i>'; // fatto e da fare: segni veri, cosi' li dipinge anche il visore
+const voceD = (t, s, cl = '') => `<div class="voce ${cl}"><b>${esc(t)}</b>${esc(s)}</div>`;
+const luogoDi = o => { const r = o && stanzaIn(o.x, o.z); return r ? r.nome.split(',')[0] : ''; };
+const nomeBreve = id => PERSONE[id].nome.split(',')[0];
+function comeProseguire(c) { // che cosa serve per far andare avanti la storia: sempre una frase sola
+  const prima = [].concat(c.dopo || []).filter(k => !st.fatti[k] && trovaCompito(k)).map(k => trovaCompito(k)).find(q => q.capitolo !== c.capitolo);
+  if (prima) return `Prima finisci il compito «${prima.titolo}»: te lo dà ${nomeBreve(prima.da)}.`;
+  if (c.g > gradoDi(st.punti)) return meritoDi(st.punti) > gradoDi(st.punti) ? `Per continuare ti serve un abito nuovo: vai da Fabrice, il sarto.` : `Per continuare devi diventare ${GRADI[c.g][0]}: ti mancano ${Math.max(0, GRADI[c.g][1] - st.punti)} punti. Fai i compiti che trovi qui sotto.`;
+  const o = offerte()[c.da], d = luogoDi(PERSONE[c.da]); return `Vai da ${nomeBreve(c.da)}${d ? ` (${d})` : ''}.${o && o.id !== c.id ? ` Prima ti chiederà un altro compito: «${o.titolo}».` : ''}`;
+}
+function paginaAdesso() {
+  const q = capitoloOra(), C = q ? COMPITI.filter(c => c.capitolo === q.n) : [], fatti = C.filter(c => st.fatti[c.id]), resta = C.filter(c => !st.fatti[c.id]), poi = resta[0], d = st.compito && trovaCompito(st.compito.id), off = offerte(), out = [];
+  out.push(q ? `<h2>${esc(q.nome)}</h2>` : `<h2>${st.re ? 'Il tuo regno' : 'La corona'}</h2>`, ...(q ? [`<p class="quale">Capitolo ${q.n}</p>`] : []), '<h3>Che cosa devo fare</h3>');
+  if (d) { let dove = ''; try { dove = luogoDi(posPasso(passoOra())); } catch (e) { /* passo senza un luogo */ }
+    out.push(voceD($('mTesto').textContent || d.titolo, dove ? `Dove: ${dove}.` : '', 'ora'), `<p>Compito: ${esc(d.titolo)}. ${esc(nomeBreve(d.da))} ti ha detto: «${esc(d.testo)}»</p>`, '<button data-lascia="1">Abbandona il compito</button>'); }
+  else if (poi) out.push(voceD(poi.titolo, comeProseguire(poi), 'ora'));
+  else if (st.re) out.push('<p>Sei il Re: la storia è finita. Puoi rifare i compiti e cercare quello che manca.</p>');
+  else out.push(voceD('Diventa Re', prontoRe() && off.re === INCORONAZIONE ? 'Il Re ti aspetta.' : 'I capitoli sono finiti. Guarda in «Cosa manca» che cosa serve per la corona.', 'ora'));
+  if (q) {
+    out.push(`<h3>Già fatto: ${fatti.length} di ${C.length}</h3>`, ...(fatti.length ? fatti.map(c => `${SI}${esc(c.titolo)}</div>`) : ['<p>Il capitolo comincia adesso.</p>']));
+    const dopo = resta.filter(c => c !== poi && c !== d).length + (d && poi && d !== poi ? 1 : 0); if (dopo) out.push('<h3>Mi manca</h3>', `<p>${dopo === 1 ? 'Ancora un compito' : `Ancora ${dopo} compiti`} per finire il capitolo. ${dopo === 1 ? 'Lo scoprirai' : 'Li scoprirai'} andando avanti.</p>`);
+  }
+  const primaDi = poi && [].concat(poi.dopo || []), altri = d ? [] : Object.keys(off).filter(k => off[k] !== INCORONAZIONE && !off[k].capitolo && !(poi && (k === poi.da || primaDi.includes(off[k].id)))); /* quello che serve alla storia e' gia' scritto sopra */ if (altri.length) out.push('<h3>Se vuoi, intanto</h3>', '<p>Compiti fuori dalla storia: portano punti e monete.</p>', ...altri.map(k => `${NO}${esc(off[k].titolo)}: ${esc(nomeBreve(k))}, ${esc(luogoDi(PERSONE[k]))}</div>`));
+  out.push(...borsaDiario()); return out;
+}
+function paginaCapitoli() {
+  const N = nomiCapitoli(), ora = capitoloOra(), F = N.filter(q => capFinito(q.n)), resta = N.filter(q => !capFinito(q.n) && q !== ora && (!ora || q.n !== ora.n)), altre = capitoloStorie(true);
+  return [`<h2>I capitoli</h2>`, `<p>Finiti: ${F.length} di ${N.length}.</p>`, ...(ora ? [`<div class="voce ora"><b>${ora.n}. ${esc(ora.nome)}</b>È il capitolo di adesso.</div>`] : []),
+    ...(F.length ? ['<h3>Capitoli finiti</h3>', ...F.flatMap(q => { const t = RIASSUNTI[q.n - 1], k = t.indexOf('. ') + 1; return [`<div class="voce" style="border:0;padding:0"><b>${q.n}. ${esc(q.nome)}</b>${esc(t.slice(0, k))}</div>`, `<div class="voce">${esc(t.slice(k + 1))}</div>`]; })] : []), // in due pezzi: sui telefoni bassi continua alla pagina dopo
+    ...(resta.length ? ['<h3>Capitoli da scoprire</h3>', ...resta.map(q => `${NO}${q.n}. ${esc(q.nome)}</div>`)] : []), ...altre, ...registro()];
+}
+function paginaManca() {
+  const N = nomiCapitoli(), F = N.filter(q => capFinito(q.n)).length, S = STORIE.filter(s => s.cap.length && !/^Capitolo/.test(s.nome)), fin = S.filter(s => s.cap.every(c => st.fatti[c[0]])), visti = DETTAGLI.filter(q => st.dettagli.includes(q.id)), nS = Object.keys(SEGRETI).length, dove = {};
+  for (const q of DETTAGLI) if (!st.dettagli.includes(q.id)) { const k = luogoDi(q) || 'Altri luoghi'; dove[k] = (dove[k] || 0) + 1; }
+  const conto = (t, a, b) => `${a >= b ? SI : NO}${t}: ${a} di ${b}</div>`;
+  return ['<h2>Cosa manca</h2>', conto('Capitoli', F, N.length), conto('Altre storie', fin.length, S.length), conto('Passaggi segreti', st.segreti.length, nS), conto('Dettagli', visti.length, DETTAGLI.length),
+    ...(st.re ? [] : ['<h3>Per diventare Re</h3>', conto('Compiti', Math.min(compitiFatti(), quotaCorona()), quotaCorona()), conto('Punti', Math.min(st.punti, GRADI[8][1]), GRADI[8][1]), `${st.abito >= 7 ? SI : NO}L'abito da ${GRADI[7][0]}</div>`, `${st.fatti.c10_8 ? SI : NO}L'ultima cena del capitolo 10</div>`, `${st.fatti.consiglio ? SI : NO}Il Consiglio del Re</div>`]),
+    ...(fin.length < S.length ? ['<h3>Storie da finire</h3>', ...S.filter(s => !fin.includes(s)).map(s => voceD(s.nome, s.cap.some(c => st.fatti[c[0]]) ? 'È cominciata: continua.' : s.inizio))] : []),
+    ...(st.segreti.length < nS ? ['<h3>Passaggi da scoprire</h3>', ...Object.keys(SEGRETI).filter(k => !st.segreti.includes(k)).map(k => `${NO}${esc(SEGRETI[k][1])}</div>`)] : []),
+    ...(st.segreti.length ? ['<h3>Passaggi trovati</h3>', ...Object.keys(SEGRETI).filter(k => st.segreti.includes(k)).map(k => `${SI}${esc(SEGRETI[k][0])}</div>`)] : []),
+    ...(visti.length < DETTAGLI.length ? ['<h3>Dettagli da trovare</h3>', '<p>Cerca le stelle dorate in questi luoghi.</p>', ...Object.keys(dove).map(k => `${NO}${esc(k)}: ${dove[k]}</div>`)] : []),
+    ...(visti.length ? ['<h3>Dettagli trovati</h3>', `<p>Toccane uno per rileggerlo. Il simbolo${VIDEO} indica un video.</p>`, ...visti.map(q => `<button data-d="${q.id}">${esc(q.nome)}${q.video ? VIDEO : ''}</button>`)] : [])];
 }
 
-// Ogni capitolo e' una lista di blocchi; un capitolo comincia sempre su una pagina nuova.
+// Ogni parte e' una lista di blocchi; una parte comincia sempre su una pagina nuova.
 function capitoli() {
-  const c = st.compito, d = c && trovaCompito(c.id), off = offerte(), visti = DETTAGLI.filter(q => st.dettagli.includes(q.id));
-  const voce = (t, s) => `<div class="voce"><b>${esc(t)}</b>${esc(s)}</div>`;
   return {
-    titolo: [`<div class="frontespizio"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><h2>Diario di ${esc(st.nome)}</h2><p>${esc(GRADI[gradoDi(st.punti)][0])} a Versailles</p><p>${st.punti} punti, compiti svolti: ${st.conta}</p></div>`],
-    compiti: d
-      ? ['<h2>Compito in corso</h2>', corona(), ...borsaDiario(), `<h3>${esc(d.titolo)}</h3>`, `<p>${esc(PERSONE[d.da].nome.split(',')[0])} ti ha detto: «${esc(d.testo)}»</p>`, `<button data-lascia="1">Abbandona il compito</button>`, ...registro()]
-      : ['<h2>Chi ti sta cercando</h2>', corona(), ...borsaDiario(), ...Object.keys(off).map(k => voce(PERSONE[k].nome, `${off[k].titolo}. ${stanzaIn(PERSONE[k].x, PERSONE[k].z).nome}`)), ...registro()],
-    trama: capitoliStoria(),
-    storie: capitoloStorie(),
-    segreti: [`<h2>Passaggi segreti</h2>`, `<p>Ne hai scoperti ${st.segreti.length} di ${Object.keys(SEGRETI).length}.</p>`, ...Object.keys(SEGRETI).map(k => voce(st.segreti.includes(k) ? SEGRETI[k][0] : 'Da scoprire', SEGRETI[k][1]))],
-    dettagli: [`<h2>Dettagli osservati</h2>`, `<p>${st.dettagli.length} di ${DETTAGLI.length}. ${visti.length ? `Toccane uno per rileggerlo: il simbolo${VIDEO} indica che c'è un video.` : `Cerca le stelle dorate nelle stanze e toccale: quelle con il simbolo${VIDEO} hanno anche un video.`}</p>`,
-      ...visti.map(q => `<button data-d="${q.id}">${esc(q.nome)}${q.video ? VIDEO : ''}</button>`)]
+    titolo: [`<div class="frontespizio"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><h2>Diario di ${esc(st.nome)}</h2><p>${esc(GRADI[gradoDi(st.punti)][0])} a Versailles</p><p>${st.punti} punti</p></div>`],
+    adesso: paginaAdesso(), trama: paginaCapitoli(), manca: paginaManca()
   };
 }
 
-const corona = () => (st.re ? '' : `<p><b>Compiti per la corona: ${compitiFatti()} di ${quotaCorona()}</b><br>Servono anche ${GRADI[8][1]} punti, l'ultima cena del capitolo 10 e il Consiglio del Re.</p>`);
 // Il registro dei compiti: riusciti e no, punti presi e persi, e la possibilita' di rifarli
 function registro() {
   const ora = st.compito && st.compito.id, righe = Object.keys(st.esiti).filter(id => id !== ora && trovaCompito(id)).map(id => ({ ...st.esiti[id], d: trovaCompito(id) })).sort((a, b) => a.fatto - b.fatto || b.ts - a.ts);
   if (!righe.length) return [];
-  return ['<h3 class="registro">Registro dei compiti</h3>', ...righe.map(r => `<div class="voce esito"><span><b>${esc(r.d.titolo)}</b><i class="${r.fatto ? 'si' : 'no'}">${r.fatto ? 'Riuscito' : 'Non riuscito'}</i>${r.presi ? ' <em class="si">+' + r.presi + '</em>' : ''}${r.persi ? ' <em class="no">−' + r.persi + '</em>' : ''}${r.presi || r.persi ? ' punti' : ''}</span>${!ora && (!r.fatto || !r.d.unico) ? `<button data-rifai="${r.d.id}">Rifai</button>` : ''}</div>`)];
+  return ['<h3 class="registro">Compiti fatti e da rifare</h3>', ...righe.map(r => `<div class="voce esito"><span><b>${esc(r.d.titolo)}</b><i class="${r.fatto ? 'si' : 'no'}">${r.fatto ? 'Riuscito' : 'Non riuscito'}</i>${r.presi ? ' <em class="si">+' + r.presi + '</em>' : ''}${r.persi ? ' <em class="no">−' + r.persi + '</em>' : ''}${r.presi || r.persi ? ' punti' : ''}</span>${!ora && (!r.fatto || !r.d.unico) ? `<button data-rifai="${r.d.id}">Rifai</button>` : ''}</div>`)];
 }
 
 function apriDiario(pagina = 1) {
-  pannello(`<div class="segnalibri"><button data-cap="compiti">Compiti</button><button data-cap="trama">Capitoli</button><button data-cap="storie">Storie</button><button data-cap="segreti">Segreti</button><button data-cap="dettagli">Dettagli</button></div>
+  ANTICO.prepara(); if (!document.fonts.check('italic 18px Corsivo')) document.fonts.load('italic 18px Corsivo').then(() => { if (libro && !libro.chiude && !libro.mossa && !libro.foglio) { const i = libro.i; impagina(i); if (libro.volume) libro.volume.classList.add('aperto'); } }).catch(() => {}); // se la scrittura arriva dopo, si rimisurano le pagine
+  pannello(`<div class="segnalibri"><button data-cap="adesso">Adesso</button><button data-cap="trama">Capitoli</button><button data-cap="manca">Cosa manca</button></div>
   <button class="gira" data-gira="-1" aria-label="Pagina precedente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><div id="libro"></div><button class="gira" data-gira="1" aria-label="Pagina successiva"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>${CHIUDI}`, b => {
     if (b.dataset.lascia) return abbandona();
     if (b.dataset.rifai) { const d = trovaCompito(b.dataset.rifai); if (d && !st.compito) accetta(d, !st.esiti[d.id].fatto); return; }
@@ -67,16 +98,16 @@ const ALTO = 46;
 function impagina(pagina) {
   const L = $('libro'); if (!libro || !L || libro.chiude) return;
   clearTimeout(libro.timer); libro.foglio = null; const due = L.clientWidth > 560 && L.clientWidth > L.clientHeight; libro.per = due ? 2 : 1; L.className = due ? 'doppio' : '';
-  L.innerHTML = `<div class="volume">${due ? '<div class="piatto sin"></div>' : ''}<div class="piatto des"></div><div class="blocchi">${due ? '<i class="taglio sin"></i><i class="base sin"></i>' : ''}<i class="taglio des"></i><i class="base des"></i></div><div class="strato"></div>
+  L.innerHTML = `<div class="volume">${due ? '<div class="piatto sin"></div>' : ''}<div class="piatto des"></div><div class="blocchi">${due ? '<i class="taglio sin"></i><i class="base sin"></i>' : ''}<i class="taglio des"></i><i class="base des"></i></div><div class="strato"></div><i class="nastro"></i>
   <div class="copertina"><div class="fronte"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><b>Diario</b><span>${esc(st.nome)}</span></div><div class="risguardo"></div></div></div>`;
   libro.volume = L.firstChild; libro.strato = L.querySelector('.strato');
   const prova = document.createElement('div'); prova.className = 'pagina destra'; prova.style.visibility = 'hidden'; prova.innerHTML = '<div class="corpo"></div>'; libro.strato.append(prova);
   const corpo = prova.firstChild, cap = capitoli(); libro.pagine = [];
-  for (const k in cap) {
+  for (const k in cap) { cap[k] = cap[k].map(b => ANTICO.adorna(b));
     libro.inizio[k] = libro.pagine.length; let tieni = []; corpo.innerHTML = '';
     for (const b of cap[k]) {
       corpo.innerHTML = tieni.concat(b).join('');
-      if (tieni.length && corpo.scrollHeight > corpo.clientHeight + 1) { libro.pagine.push(tieni.join('')); tieni = []; }
+      if (tieni.length && corpo.scrollHeight > corpo.clientHeight + 1) { const solo = tieni.length > 1 && /^<h3/.test(tieni[tieni.length - 1]) ? [tieni.pop()] : []; libro.pagine.push(tieni.join('')); tieni = solo; } // un titolo non resta mai solo in fondo alla pagina
       tieni.push(b);
     }
     libro.pagine.push(tieni.join(''));

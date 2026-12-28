@@ -1,7 +1,7 @@
 // PAGINE IN VR: ridisegna su una tela le finestre HTML del gioco (testi, pulsanti, icone, mappa), cosi' in VR si vedono e si premono
 // le stesse identiche finestre del telefono. Restituisce i pulsanti trovati, con la loro posizione.
 const vrMisura = document.createElement('canvas').getContext('2d');
-const vrFont = cs => `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+const vrFont = cs => `${cs.fontStyle === 'italic' ? 'italic ' : ''}${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
 function vrTondo(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 const vrTrasparente = c => !c || c === 'transparent' || /, 0\)$/.test(c);
 function vrSvg(g, svg, X, Y) {
@@ -13,11 +13,11 @@ function vrSvg(g, svg, X, Y) {
   } g.restore();
 }
 function vrTesto(g, nodo, cs, X, Y) {
-  const t = nodo.data, re = /\S+/g, R = document.createRange(); let m; g.font = vrFont(cs); g.fillStyle = cs.color; g.textBaseline = 'alphabetic'; const f = g.measureText('Hg'), su = f.fontBoundingBoxAscent, alto = su + f.fontBoundingBoxDescent;
+  const t = nodo.data, re = /\S+/g, R = document.createRange(); let m; g.font = vrFont(cs); g.fillStyle = cs.color; g.textBaseline = 'alphabetic'; const tratto = parseFloat(cs.webkitTextStrokeWidth) || 0; g.lineWidth = tratto; g.strokeStyle = cs.color; g.lineJoin = 'round'; const scrivi = (q, x, y) => { g.fillText(q, x, y); if (tratto) g.strokeText(q, x, y); }; const f = g.measureText('Hg'), su = f.fontBoundingBoxAscent, alto = su + f.fontBoundingBoxDescent;
   while ((m = re.exec(t))) {
     R.setStart(nodo, m.index); R.setEnd(nodo, m.index + m[0].length); const q = R.getClientRects(); if (!q.length) continue;
-    if (q.length === 1) { g.fillText(m[0], q[0].left - X, q[0].top - Y + (q[0].height - alto) / 2 + su); continue; }
-    for (let i = 0; i < m[0].length; i++) { R.setStart(nodo, m.index + i); R.setEnd(nodo, m.index + i + 1); const u = R.getClientRects()[0]; if (u) g.fillText(m[0][i], u.left - X, u.top - Y + (u.height - alto) / 2 + su); } // parola spezzata su due righe
+    if (q.length === 1) { scrivi(m[0], q[0].left - X, q[0].top - Y + (q[0].height - alto) / 2 + su); continue; }
+    for (let i = 0; i < m[0].length; i++) { R.setStart(nodo, m.index + i); R.setEnd(nodo, m.index + i + 1); const u = R.getClientRects()[0]; if (u) scrivi(m[0][i], u.left - X, u.top - Y + (u.height - alto) / 2 + su); } // parola spezzata su due righe
   }
 }
 function vrElemento(g, e, X, Y, out, radice) {
@@ -45,15 +45,15 @@ function dipingiVR(pag, el, fondo, k = 1.7) {
   const g = pag.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.setTransform(W / w, 0, 0, H / h, 0, 0); if (fondo) fondo(g, w, h);
   pag.w = w; pag.h = h; pag.pulsanti = []; pag.barra = null; vrElemento(g, el, r.left, r.top, pag, true); pag.t.needsUpdate = true; return pag;
 }
-const fondoBlu = (g, w, h) => { vrTondo(g, 1.5, 1.5, w - 3, h - 3, 18); g.fillStyle = 'rgba(20,35,90,.97)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c9973a'; g.stroke(); };
-const fondoFrase = (g, w, h) => { vrTondo(g, 0, 0, w, h, 16); g.fillStyle = 'rgba(8,14,40,.74)'; g.fill(); };
-const fondoCarta = destra => (g, w, h) => { g.fillStyle = '#f6ecd2'; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(destra ? 0 : w, 0, destra ? w : 0, 0); q.addColorStop(0, 'rgba(80,45,15,.45)'); q.addColorStop(0.06, 'rgba(80,45,15,.1)'); q.addColorStop(0.16, 'rgba(80,45,15,0)'); q.addColorStop(0.92, 'rgba(120,80,30,0)'); q.addColorStop(1, 'rgba(120,80,30,.14)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+const fondoBlu = (g, w, h) => { vrTondo(g, 1.5, 1.5, w - 3, h - 3, 18); g.fillStyle = 'rgba(12,14,24,.72)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(240,198,92,.55)'; g.stroke(); };
+const fondoFrase = (g, w, h) => { vrTondo(g, 0, 0, w, h, 16); g.fillStyle = 'rgba(12,14,24,.5)'; g.fill(); };
+const fondoCarta = destra => (g, w, h) => { g.drawImage(ANTICO.carta, 0, 0, w, h); const q = g.createLinearGradient(destra ? 0 : w, 0, destra ? w : 0, 0); q.addColorStop(0, 'rgba(80,45,15,.45)'); q.addColorStop(0.06, 'rgba(80,45,15,.1)'); q.addColorStop(0.16, 'rgba(80,45,15,0)'); q.addColorStop(0.92, 'rgba(120,80,30,0)'); q.addColorStop(1, 'rgba(120,80,30,.14)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
 
 // ---------------- Il diario: un libro vero, da tenere davanti ----------------
 const VRL = { w: 0.37, h: 0.482, alto: 0.05 }; // misure di una pagina, in metri
 function libroVR() {
   const g = new THREE.Group(), b = { g, pag: [0, 1, 2, 3].map(nuovaPaginaVR), i: -1, volta: null, apre: 0, stato: 'chiuso', el: null }, { w, h } = VRL, L = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
-  const cuoio = L(0x7d1f2a), righe = tela(8, 64, q => { q.fillStyle = '#fbf2d9'; q.fillRect(0, 0, 8, 64); q.fillStyle = '#b99f70'; for (let y = 0; y < 64; y += 4) q.fillRect(0, y, 8, 1); }), taglio = new THREE.MeshLambertMaterial({ map: righe });
+  const cuoio = new THREE.MeshLambertMaterial({ map: tela(300, 400, q => q.drawImage(ANTICO.cuoio, 0, 0), { fermo: true }) }), righe = tela(8, 64, q => { q.fillStyle = '#e6d3a0'; q.fillRect(0, 0, 8, 64); q.fillStyle = '#94743f'; for (let y = 0; y < 64; y += 4) q.fillRect(0, y, 8, 1); }), taglio = new THREE.MeshLambertMaterial({ map: righe });
   const scatola = m => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m), pagina = m => new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-S / 2), m);
   b.dorso = scatola(cuoio); b.dorso.scale.set(0.05, 0.008, h + 0.03); b.dorso.position.y = -0.006; b.piattoD = scatola(cuoio); b.piattoD.scale.set(w + 0.02, 0.008, h + 0.03); b.piattoD.position.set((w + 0.02) / 2, -0.005, 0);
   b.bloccoD = scatola(taglio); b.bloccoS = scatola(taglio); const foglio = () => new THREE.MeshBasicMaterial({ fog: false });
@@ -67,7 +67,7 @@ function libroVR() {
   g.add(b.dorso, b.piattoD, b.bloccoD, b.bloccoS, b.destra, b.sinistra, b.fronte, b.retro, b.cop, b.barraL); g.visible = false; return b;
 }
 function copertinaVR(b) {
-  const m = b.piattoS.material[2]; if (m.map) m.map.dispose(); m.map = tela(512, 640, (g, w, h) => { const q = g.createRadialGradient(w / 2, h * 0.35, 20, w / 2, h * 0.4, h * 0.7); q.addColorStop(0, '#a12c39'); q.addColorStop(1, '#6a1822'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = '#f0c65c'; for (const [d, l] of [[18, 4], [30, 2]]) { g.lineWidth = l; g.strokeRect(d, d, w - d * 2, h - d * 2); } g.fillStyle = '#f0c65c'; g.save(); g.translate(w / 2 - 90, 170); g.scale(1.5, 1.5); g.fill(new Path2D('M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z')); g.restore(); g.textAlign = 'center'; g.font = '400 84px Fell, Georgia, serif'; g.fillText('Diario', w / 2, 380); g.font = '500 40px Alegreya, sans-serif'; g.fillText(st.nome || '', w / 2, 440, w - 90); }, { fermo: true }); m.needsUpdate = true;
+  const m = b.piattoS.material[2]; if (m.map) m.map.dispose(); m.map = tela(512, 640, (g, w, h) => { g.drawImage(ANTICO.piatto, 0, 0, w, h); g.fillStyle = '#e0b356'; g.save(); g.translate(w / 2 - 66, 190); g.scale(1.1, 1.1); g.fill(new Path2D('M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z')); g.restore(); g.textAlign = 'center'; g.font = '400 84px Fell, Georgia, serif'; g.fillText('Diario', w / 2, 380); g.font = '500 40px Alegreya, sans-serif'; g.fillText(st.nome || '', w / 2, 440, w - 90); }, { fermo: true }); m.needsUpdate = true;
 }
 function piegaVR(b, a) { // a: 0 = a destra, 1 = a sinistra
   const { w } = VRL, th = a * Math.PI, base = Math.max(b.hd, b.hs) + 0.002, n = 14, X = [0], Y = [0]; let x = 0, y = 0;

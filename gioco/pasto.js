@@ -24,7 +24,7 @@ const PASTO = (() => {
     if (P.attivo) return; if (mie() < COSTO) { const m = COSTO - mie(); return parola('Odette', `Il pasto costa ${soldi(COSTO)}, e a te ne ${m === 1 ? 'manca uno' : 'mancano ' + m}. Finisci un compito e torna con la paga. La zuppa ti aspetta.`, 'odette'); }
     P.attivo = true; pagato = false; t = u = 0; via = null; prima = { x: G.x, z: G.z, yaw: G.yaw, pitch: G.pitch }; P.sazio = false; $('avvisi').textContent = ''; const L = P.posti.lato = !VR.attiva && camera.aspect > 1.15; P.posti.lontano = L ? { x: 202.74, z: 71.12 } : { x: 201.82, z: 70.12 }; if (EVO.E.stato !== 'cuccia' && dista(EVO.E) < 8) EVO.cambia('tavola'); SUONI.effetto('prendi');
   }
-  function paga() { if (pagato) return true; if (mie() < COSTO) { alzati(); return false; } st.soldi -= COSTO; pagato = true; hud(); salva(); avviso(`Hai pagato ${soldi(COSTO)}. Nella borsa: ${soldi(st.soldi)}`); return true; }
+  function paga() { if (pagato) return true; if (mie() < COSTO) { alzati(); return false; } st.soldi -= COSTO; pagato = true; hud(); salva(); return true; }
   function alzati() { if (!P.attivo || via) return; via = { t: 0, x: G.x, z: G.z }; if (P.boccone) { P.boccone.fine = true; } if (EVO.E.stato === 'tavola') EVO.cambia('segue'); nascondi(); }
   function chiudiTutto() { P.attivo = false; via = null; P.giu = 0; nascondi(); if (P.boccone) { scena.remove(P.boccone.g); P.boccone = null; } if (piatti) { const g = piatti, k = q; piatti = null; DISSOLVI.scegli(k, 'no'); setTimeout(() => { GRUPPI[chiaveGruppo('locanda')].remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }, 1600); } if (mano2) mano2.visible = false; }
   const restano = () => pezzi.filter(p => p.t < 0).length + P.zuppa.vuole;

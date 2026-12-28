@@ -16,13 +16,13 @@ const LIVELLI = (() => {
   function carta([liv, grado]) {
     const k = liv + grado; if (carte.has(k)) return carte.get(k); const [nome, n, col] = L[liv], c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = f => `${f} Alegreya, Georgia, serif`;
     const scrivi = (t, y, mis, peso, tinta) => { let m = mis; do g.font = F(`${peso} ${m}px`); while (g.measureText(t).width > W - 72 && (m -= 2) > 20); g.fillStyle = tinta; g.fillText(t, W / 2, y); };
-    g.fillStyle = 'rgba(22,30,70,.9)'; g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 34); g.fill(); g.strokeStyle = '#d8a94a'; g.lineWidth = 5; g.stroke(); g.strokeStyle = 'rgba(216,169,74,.45)'; g.lineWidth = 2; g.beginPath(); g.roundRect(18, 18, W - 36, H - 36, 24); g.stroke();
+    g.fillStyle = 'rgba(12,14,24,.6)'; g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 34); g.fill(); g.strokeStyle = '#d8a94a'; g.lineWidth = 5; g.stroke(); g.strokeStyle = 'rgba(216,169,74,.45)'; g.lineWidth = 2; g.beginPath(); g.roundRect(18, 18, W - 36, H - 36, 24); g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; scrivi(nome, 70, 66, 800, col); scrivi(grado, 134, 50, 500, '#fff8e6');
     for (let i = 0; i < 7; i++) { const x = W / 2 + (i - 3) * 42; g.beginPath(); for (const [q, w] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) g.lineTo(x + q * 12, 190 + w * 12); g.closePath(); g.fillStyle = i < n ? '#f2c25a' : 'rgba(255,255,255,.14)'; g.fill(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; carte.set(k, t); return t;
   }
   function scegli() {
-    if (musica || ballo || STRIGLIA.attiva) return null; let o = null; if (dialogo) o = dialogo.o; else if (modo === 'gioco') { if (azioneOra) o = azioneOra.o; if (VR.attiva && VR.corredo) for (const m of VR.corredo.mani) if (m.mira && m.mira.o && dista(m.mira.o) < (m.mira.entro || 5)) o = m.mira.o; }
+    if (musica || ballo || STRIGLIA.attiva) return null; let o = null; if (dialogo) return null; /* mentre si parla basta il nome sopra la testa */ if (modo === 'gioco') { if (azioneOra) o = azioneOra.o; if (VR.attiva && VR.corredo) for (const m of VR.corredo.mani) if (m.mira && m.mira.o && dista(m.mira.o) < (m.mira.entro || 5)) o = m.mira.o; }
     if (VR.attiva && VR.con && !dialogo && dista(VR.con) < 4) o = VR.con;
     if (o && !o.g) { let q = null; for (const id in PERSONE) if (PERSONE[id] === o || (BANCHI[id] && (BANCHI[id] === o || Math.hypot(PERSONE[id].x - o.x, PERSONE[id].z - o.z) < 1.3))) q = GENTE[id]; o = q; } // il pulsante conosce i dati, qui serve la figura
     return o && o.g && o.g.visible && o.g.userData.fig && !o.g.userData.io && accanto(o) ? o : null;
@@ -33,7 +33,7 @@ const LIVELLI = (() => {
     let o = scegli(); const d = o && diChi(o); if (!d) o = null; if (o && o !== ora && vista < 0.03) { ora = o; if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 30; scena.add(s); } s.material.map = carta(d); s.material.needsUpdate = true; }
     if (ora && o !== ora && !accanto(ora)) vista = 0; vista += ((o && o === ora ? 1 : 0) - vista) * Math.min(1, dt * 7); if (!s) return; s.visible = vista > 0.02 && !!ora && !!ora.g.parent; if (!s.visible) { if (!o) ora = null; return; }
     // a fianco della testa, dalla parte opposta alle risposte; sullo schermo sempre grande uguale, e se di lato non ci sta sale sopra il capo
-    const a = ora.g.userData.fig.o, k = a.scala || 1, l = Math.max(0.6, Math.hypot(ora.x - G.x, ora.z - G.z)), mezza = Math.tan(camera.fov * Math.PI / 360), dx = (ora.x - G.x) / l, dz = (ora.z - G.z) / l, w = VR.attiva ? 0.42 : Math.min(158, innerWidth * 0.36) * 2 * mezza * l / innerHeight, m = (a.donna ? 0.17 : 0.18) * k + w / 2, y = ora.g.position.y + (1.7 + (a.cappello ? 0.03 : 0)) * k;
+    const a = ora.g.userData.fig.o, k = a.scala || 1, l = Math.max(0.6, Math.hypot(ora.x - G.x, ora.z - G.z)), mezza = Math.tan(camera.fov * Math.PI / 360), dx = (ora.x - G.x) / l, dz = (ora.z - G.z) / l, w = VR.attiva ? 0.32 : Math.min(112, innerWidth * 0.27) * 2 * mezza * l / innerHeight, m = (a.donna ? 0.17 : 0.18) * k + w / 2, y = ora.g.position.y + (1.7 + (a.cappello ? 0.03 : 0)) * k;
     s.position.set(ora.x + dz * m, y, ora.z - dx * m); if (!VR.attiva) {
       camera.updateMatrixWorld(); dove.copy(s.position).project(camera); const bordo = -0.96 + w / (2 * mezza * camera.aspect * l), fuori = Math.max(0, bordo - dove.x), alza = Math.min(1, fuori / 0.12); // quanto manca al bordo
       if (fuori) { const q = fuori * mezza * camera.aspect * l; s.position.x -= dz * q; s.position.z += dx * q; s.position.y += alza * ((a.sfarzosa ? 0.42 : a.cappello || a.donna ? 0.27 : 0.23) * k + w * H / W / 2); }

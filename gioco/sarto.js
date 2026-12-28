@@ -22,7 +22,7 @@ const SARTO = {
     const g = this.prossimo(), D = this.DICE, no = risposta('A presto', 'data-chiudi="1"', !g);
     if (!g) { const v = st.re ? D.re : st.abito > 6 ? D.basta : D.presto; return parlato('sarto', 'Fabrice', v, no, () => {}, { nota: st.re || st.abito > 6 ? '' : `Il prossimo abito è da ${GRADI[st.abito + 1][0]}: servono ${GRADI[st.abito + 1][1]} punti, ne hai ${st.punti}` }); }
     const c = this.PREZZI[g], ok = this.miei() >= c;
-    parlato('sarto', 'Fabrice', ok ? D.vieni : D.corto, (ok ? risposta(`Compro l'abito: ${soldi(c)}`, 'data-abito="1"') : '') + no, b => b.dataset.abito && this.compra(g), { nota: `${maiuscola(ABITI[g].nome)}. Grado: ${GRADI[g][0]}. Costa ${soldi(c)}, di tuo hai ${soldi(this.miei())}` });
+    parlato('sarto', 'Fabrice', ok ? D.vieni : D.corto, (ok ? risposta(`Compro l'abito: ${soldi(c)}`, 'data-abito="1"') : '') + no, b => b.dataset.abito && this.compra(g), { nota: `${maiuscola(ABITI[g].nome)}. Grado: ${GRADI[g][0]}. Costa ${MONETA}${c}, ne hai ${this.miei()}` });
   },
   compra(g) {
     if (g !== this.prossimo() || this.miei() < this.PREZZI[g]) return; chiudi(); st.soldi -= this.PREZZI[g]; st.abito = g; SUONI.effetto('grado'); banner(GRADI[g][0]);

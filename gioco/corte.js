@@ -42,12 +42,12 @@ const STORIE = [
   { nome: 'Margot ed Étienne', inizio: 'Alla scuderia qualcuno sospira.', cap: [['amore1', () => 'Étienne ha mandato dei tulipani a Margot, senza dire il suo nome.'], ['amore2', () => 'Margot ha risposto con una brioche a forma di cuore.'], ['amore3', () => 'Il Re ha dato il permesso: domenica si sposano.']] },
   { nome: 'La congiura', inizio: 'Madame de Maintenon ha dei sospetti.', cap: [['congiura1', () => 'In cantina hai sentito due uomini parlare di una lettera falsa, pagata dal Marchese.'], ['congiura2', () => 'Il Marchese ha provato a comprarti. La lettera falsa è finita al Re.'], ['congiura3', () => 'Il complice aveva nel sacco un guanto verde che profuma di violetta.'], ['congiura4', () => 'Il marchese di Rochebrune è stato arrestato davanti a tutta la corte.']] }
 ];
-function capitoloStorie() {
-  const out = ['<h2>La tua storia</h2>'];
-  for (const s of STORIE) { const f = s.cap.filter(c => st.fatti[c[0]]); if (s.cap.length > 5) { out.push(`<h3>${esc(s.nome)}</h3>`, ...(f.length ? f.map(c => `<div class="voce">${esc(c[1]())}</div>`) : [`<p>${esc(s.inizio)}</p>`]), ...(f.length && f.length < s.cap.length ? ['<p><i>Continua...</i></p>'] : [])); continue; } out.push(`<div class="voce"><b>${esc(s.nome)}</b>${f.length ? '' : esc(s.inizio)}${f.map(c => esc(c[1]())).join('<br>')}${f.length && f.length < s.cap.length ? '<br><i>Continua...</i>' : ''}</div>`); }
+function capitoloStorie() { // solo le storie fuori dai capitoli: i capitoli li racconta il diario
+  const out = ['<h3>Altre storie</h3>'];
+  for (const s of STORIE) { if (/^Capitolo \d/.test(s.nome)) continue; const f = s.cap.filter(c => st.fatti[c[0]]); if (s.cap.length > 5) { out.push(`<h3>${esc(s.nome)}</h3>`, ...(f.length ? f.map(c => `<div class="voce">${esc(c[1]())}</div>`) : [`<p>${esc(s.inizio)}</p>`]), ...(f.length && f.length < s.cap.length ? ['<p><i>Continua...</i></p>'] : [])); continue; } out.push(`<div class="voce"><b>${esc(s.nome)}</b>${f.length ? '' : esc(s.inizio)}${f.map(c => esc(c[1]())).join('<br>')}${f.length && f.length < s.cap.length ? '<br><i>Continua...</i>' : ''}</div>`); }
   out.push(`<div class="voce"><b>Guardie e ladri</b>${st.ladri ? `Ladri fermati: ${st.ladri}.` : 'Se vedi un ladro, fermalo o chiama una guardia.'}${st.balli ? ` Balli: ${st.balli}.` : ''}</div>`);
   const am = Object.keys(st.amici).filter(k => PERSONE[k] && st.amici[k]); if (am.length) out.push(`<div class="voce"><b>Amicizie</b>${am.map(k => `${esc(chiParla(k))}: ${st.amici[k] > 1 ? 'si fida di te' : st.amici[k] > 0 ? 'ti ha in simpatia' : 'è ancora in freddo con te'}`).join('<br>')}</div>`);
-  return out;
+  out.push(...IMPREVISTI.diario()); return out;
 }
 
 // Chi ha un appuntamento si sposta quando non lo vedi; il Marchese sparisce dopo l'arresto.
@@ -92,7 +92,7 @@ function passoVerso(o, vel, dt) {
     if (s.fermo && o !== attore) { o.attesa = (o.attesa || 0) + dt; o.ry = Math.atan2(ux, uz); if (o.attesa > 3) { o.attesa = 0; o.via = []; o.tappe = []; return false; } return true; } // strada chiusa: torna indietro
     if (!s.fermo) { [ux, uz] = s; o.devia = true; }
   } else if (o.devia) { o.devia = false; o.via.splice(0, 1, ...strada(o, q)); q = o.via[0]; d = Math.hypot(q.x - o.x, q.z - o.z) || 1; ux = (q.x - o.x) / d; uz = (q.z - o.z) / d; }
-  o.attesa = 0; o.ry = Math.atan2(ux, uz); if (o.solido) return passoSolido(o, ux * vel * dt, uz * vel * dt, dt); o.x += ux * vel * dt; o.z += uz * vel * dt; return true;
+  o.attesa = 0; o.ry = Math.atan2(ux, uz); if (o.solido) return passoSolido(o, ux * vel * dt, uz * vel * dt, dt); if (o.piano && !cisiSta(o.x + ux * vel * dt, o.z + uz * vel * dt) && cisiSta(o.x, o.z)) { o.via = []; o.tappe = []; return false; } /* chi si e' scansato vicino a un muro non ci passa dentro: si ferma e cambia strada */ o.x += ux * vel * dt; o.z += uz * vel * dt; return true;
 }
 // chi corre (ladro, guardie) ha un corpo: non entra mai in siepi, muri, ante o mobili. Se urta scivola di lato, e se non passa cerca un'altra strada
 const cisiSta = (x, z) => puoStare(x, z, 0.14);
@@ -118,37 +118,38 @@ function smonta(g) { smontaFigura(g); g.traverse(o => o.geometry && o.geometry.d
 // Ognuno fa pochi passi, si ferma, si guarda intorno; se vicino c'e' un altro libero gli va incontro, si salutano e parlano a turno. Chi e' fuori vista non viene calcolato.
 const PASSEGGIO = {
   fra: (a, b) => a + Math.random() * (b - a),
+  ritmo: { riposo: [10, 24], dura: [25, 60], cerca: 1.4, voglia: 0.95, fuori: 34, dentro: 28, sosta: [4, 10], nuovo: 14 }, // quanto spesso si fermano a parlare: riposo fra una chiacchierata e l'altra, quanto dura, quanto passeggiando si va verso gli altri, voglia di farne una, da quanto lontano si cercano, quanto si preferisce chi non si e' appena salutato
   andatura(o, dt, piano) { // parte e si ferma a poco a poco; prima si gira, poi cammina
     if (o.lena === undefined) o.lena = 0; let e = o.ry - o.g.rotation.y; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); const u = o.via.length === 1 && !o.tappe.length ? Math.min(1, 0.3 + Math.hypot(o.via[0].x - o.x, o.via[0].z - o.z) * 0.9) : 1;
     o.lena += ((e > 1.2 ? 0.12 : 1 - 0.55 * e) * u - o.lena) * Math.min(1, dt * 2.6); return piano * Math.max(0.1, o.lena);
   },
   ferma(o, t) { o.fa = 'sosta'; o.pausa = t; o.via = []; o.tappe = []; o.lena = 0; o.occhi = null; o.guardo = 0; },
   meta(o) { // un posto vicino, davanti se si puo': non si torna subito indietro
-    const r = stanzaIn(o.x, o.z); if (!r) return false; const [x0, z0] = [Math.min(o.a[0], o.b[0]), Math.min(o.a[1], o.b[1])], [x1, z1] = [Math.max(o.a[0], o.b[0]), Math.max(o.a[1], o.b[1])], L = r.fuori ? 3.2 : 1.6; let m = null, voto = -9;
-    for (let i = 0; i < 9; i++) { const a = o.ry + (Math.random() + Math.random() - 1) * (i < 6 ? 1.5 : 3.1), l = this.fra(3.5, r.fuori ? 13 : 9), x = o.x + Math.sin(a) * l, z = o.z + Math.cos(a) * l; if (x < x0 - L || x > x1 + L || z < z0 - L || z > z1 + L || stanzaIn(x, z) !== r || !puoStare(x, z, o.raggio + 0.15) || !ANIMALI.portaLibera(x, z) || Object.values(PERSONE).some(p => Math.hypot(p.x - x, p.z - z) < 1.7) || !libera(o.x, o.z, x, z, o.raggio)) continue; const v = Math.random() + (Math.hypot(x - G.x, z - G.z) < 2 ? -2 : 0) - Math.abs(a - o.ry) * 0.3; if (v > voto) { voto = v; m = { x, z }; } }
+    const r = stanzaIn(o.x, o.z); if (!r) return false; const [x0, z0] = [Math.min(o.a[0], o.b[0]), Math.min(o.a[1], o.b[1])], [x1, z1] = [Math.max(o.a[0], o.b[0]), Math.max(o.a[1], o.b[1])], L = r.fuori ? 3.2 : 1.6; let m = null, voto = -9, q = null, D = 40; if ((o.sazio || 0) < tempoTot + 8) for (const p of passanti) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (p !== o && !p.con && !p.sedia && p.g.visible && d < D && stanzaIn(p.x, p.z) === r) { D = d; q = p; } } // q: qualcuno verso cui passeggiare
+    for (let i = 0; i < 9; i++) { const a = o.ry + (Math.random() + Math.random() - 1) * (i < 6 ? 1.5 : 3.1), l = this.fra(3.5, r.fuori ? 13 : 9), x = o.x + Math.sin(a) * l, z = o.z + Math.cos(a) * l; if (x < x0 - L || x > x1 + L || z < z0 - L || z > z1 + L || stanzaIn(x, z) !== r || !puoStare(x, z, o.raggio + 0.15) || !ANIMALI.portaLibera(x, z) || Object.values(PERSONE).some(p => Math.hypot(p.x - x, p.z - z) < 1.7) || !libera(o.x, o.z, x, z, o.raggio)) continue; const v = Math.random() + (Math.hypot(x - G.x, z - G.z) < 2 ? -2 : 0) - Math.abs(a - o.ry) * 0.3 + (q ? this.ritmo.cerca * (D - Math.hypot(q.x - x, q.z - z)) / l : 0); if (v > voto) { voto = v; m = { x, z }; } }
     if (m) { o.via = [m]; o.tappe = []; } else { o.verso = !o.verso; mandaA(o, ...(o.verso ? o.b : o.a)); } o.fa = 'va'; o.eta = 0; return true;
   },
-  amico(o) { const r = stanzaIn(o.x, o.z); let m = null, D = r && r.fuori ? 24 : 14; for (const q of passanti) { if (q === o || q.con || !q.g.visible || (q.sazio || 0) > tempoTot || (dialogo && dialogo.o === q) || VR.con === q || stanzaIn(q.x, q.z) !== r) continue; const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < D && ANIMALI.portaLibera(q.x, q.z) && libera(o.x, o.z, q.x, q.z, 0.3)) { D = d; m = q; } } return m; },
-  lascia(o) { const q = o.con; for (const p of [o, q]) if (p) { p.con = null; p.occhi = null; p.sazio = tempoTot + this.fra(35, 80); p.g.userData.fig.discorre = p.g.userData.fig.annuisce = 0; if (p.fa !== 'sosta') this.ferma(p, this.fra(0.6, 2.5)); } },
+  amico(o) { const r = stanzaIn(o.x, o.z); let m = null, L = r && r.fuori ? this.ritmo.fuori : this.ritmo.dentro, D = 99; for (const q of passanti) { if (q === o || q.con || q.sedia || !q.g.visible || (q.sazio || 0) > tempoTot || (dialogo && dialogo.o === q) || VR.con === q || stanzaIn(q.x, q.z) !== r) continue; const l = Math.hypot(q.x - o.x, q.z - o.z), d = l + (o.ultimo === q ? this.ritmo.nuovo : 0); if (l < L && d < D && ANIMALI.portaLibera(q.x, q.z) && (r && r.fuori || libera(o.x, o.z, q.x, q.z, 0.3))) { D = d; m = q; } } return m; },
+  lascia(o) { const q = o.con; for (const p of [o, q]) if (p) { p.con = null; p.occhi = null; p.sazio = tempoTot + this.fra(...this.ritmo.riposo); p.g.userData.fig.discorre = p.g.userData.fig.annuisce = 0; if (p.fa !== 'sosta') this.ferma(p, this.fra(0.6, 2.5)); } },
   incontra(o) { // si avvicina, si ferma a un passo e saluta
     const q = this.amico(o); if (!q) return false; const d = Math.hypot(q.x - o.x, q.z - o.z) || 1, s = 0.5 + o.raggio + q.raggio, x = q.x + (o.x - q.x) / d * s, z = q.z + (o.z - q.z) / d * s; if (d > s && !puoStare(x, z, o.raggio)) return false;
-    this.ferma(q, 99); q.fa = 'aspetta'; q.con = o; q.occhi = o; o.con = q; o.occhi = q; o.via = d > s ? [{ x, z }] : []; o.tappe = []; o.fa = 'incontro'; o.eta = 0; return true;
+    this.ferma(q, 99); q.fa = 'aspetta'; q.con = o; q.occhi = o; o.con = q; o.occhi = q; o.via = d > s ? strada(o, { x, z }) : []; o.tappe = []; o.fa = 'incontro'; o.eta = 0; return true;
   },
   volta: (o, q) => { o.ry = Math.atan2(q.x - o.x, q.z - o.z); },
   passo(o, dt) {
-    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 3.3 || parli ? null : o.occhi; o.chino = 0;
+    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 3.3 || parli ? null : o.occhi; o.chino = 0; if (o.sedia) return SEDUTI.passo(o, dt);
     if (o.saluta > 0) { o.saluta = Math.max(0, o.saluta - dt); o.chino = 0.24 * Math.sin(Math.PI * (1 - o.saluta / 1.5)); }
     if (parli || (tu < 2.2 && !o.con)) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
     if (o.fa === 'parla') { const c = o.disc, q = o.con; if (!q || q.con !== o || c.fine < tempoTot) { this.lascia(o); return false; } this.volta(o, q); if (c.turno < tempoTot) { c.turno = tempoTot + this.fra(2.2, 6.5); c.chi = c.chi === o ? q : o; } f.discorre = c.chi === o && c.turno - tempoTot > 0.7 ? 1 : 0; f.annuisce = c.chi === o ? 0 : 1; return false; }
     if (o.fa === 'aspetta') { if (!o.con || o.con.con !== o) { this.ferma(o, 1); return false; } if (Math.hypot(o.con.x - o.x, o.con.z - o.z) < 5) this.volta(o, o.con); return false; }
     if (o.fa === 'incontro') {
-      const q = o.con; o.eta += dt; if (!q || o.eta > 40) { this.lascia(o); return false; } if (o.via.length && passoVerso(o, this.andatura(o, dt, o.piano), dt) && o.via.length) return true;
-      if (Math.hypot(q.x - o.x, q.z - o.z) > 2.2) { this.lascia(o); return false; } o.via = []; o.lena = 0; o.fa = q.fa = 'parla'; o.disc = q.disc = { fine: tempoTot + this.fra(18, 45), turno: tempoTot + 1.6, chi: q }; o.saluta = q.saluta = 1.5; return false;
+      const q = o.con; o.eta += dt; if (!q || o.eta > 80) { this.lascia(o); return false; } if (o.via.length && passoVerso(o, this.andatura(o, dt, o.piano), dt) && o.via.length) return true;
+      if (Math.hypot(q.x - o.x, q.z - o.z) > 2.2) { this.lascia(o); return false; } o.via = []; o.lena = 0; o.fa = q.fa = 'parla'; o.disc = q.disc = { fine: tempoTot + this.fra(...this.ritmo.dura), turno: tempoTot + 1.6, chi: q }; o.saluta = q.saluta = 1.5; o.ultimo = q; q.ultimo = o; return false;
     }
-    if (o.fa === 'va') { o.eta += dt; if (o.eta < 45 && passoVerso(o, this.andatura(o, dt, o.piano), dt) && (o.via.length || o.tappe.length)) return !o.attesa; this.ferma(o, this.fra(5, 16)); return false; }
+    if (o.fa === 'va') { o.eta += dt; if (o.eta < 45 && passoVerso(o, this.andatura(o, dt, o.piano), dt) && (o.via.length || o.tappe.length)) return !o.attesa; this.ferma(o, this.fra(...this.ritmo.sosta)); return false; }
     // in sosta: guarda qua e la', a volte si gira; poi va da qualcuno, oppure riprende a passeggiare
     if ((o.guardo = (o.guardo || 0) - dt) <= 0) { o.guardo = this.fra(2.5, 6); if (Math.random() < 0.35) o.ry += this.fra(-0.8, 0.8); const a = o.ry + this.fra(-0.9, 0.9); o.occhi = Math.random() < 0.7 ? { x: o.x + Math.sin(a) * 5, z: o.z + Math.cos(a) * 5 } : null; }
-    if ((o.pausa -= dt) <= 0) { o.occhi = null; if (!((o.sazio || 0) < tempoTot && Math.random() < 0.8 && this.incontra(o))) this.meta(o); } return false;
+    if ((o.pausa -= dt) <= 0) { o.occhi = null; if (SEDUTI.cerca(o)) return false; if (!((o.sazio || 0) < tempoTot && Math.random() < this.ritmo.voglia && this.incontra(o))) this.meta(o); } return false;
   }
 };
 

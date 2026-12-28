@@ -68,9 +68,9 @@ const trovaCompito = id => (id === 'incoronazione' ? INCORONAZIONE : COMPITI.fin
 // I punti dicono il grado meritato; quello vero e' dell'abito comprato dal sarto (sarto.js). Le partite di prima hanno gia' l'abito del loro grado.
 const gradoDi = (p, s = st) => (s.re ? 8 : s.abito === undefined ? meritoDi(p, s) : s.abito);
 function meritoDi(p, s = st) { let g = Math.min(7, Number(s.gradoMin) || 0); for (let i = 0; i < 8; i++) if (p >= GRADI[i][1]) g = Math.max(g, i); return g; }
-function punti(n, motivo) {
+function punti(n, motivo, zitto) { // il numero compare in alto, sotto il punteggio (GUADAGNI); in basso resta solo il motivo, quando dice qualcosa di nuovo
   const prima = meritoDi(st.punti); st.punti = Math.max(0, st.punti + n); const dopo = meritoDi(st.punti);
-  avviso(`${n > 0 ? '+' : '−'}${Math.abs(n)} ${motivo}`, n > 0 ? 'bene' : 'male');
+  if (!zitto) avviso(maiuscola(motivo), n > 0 ? '' : 'male');
   if (dopo > prima && dopo > st.abito) setTimeout(() => { SUONI.effetto('grado'); avviso(`Ora meriti il grado di ${GRADI[dopo][0]}`, 'bene'); setTimeout(() => SARTO.prossimo() && avviso('Vai dal sarto, nel corridoio degli ospiti: ti serve l\'abito nuovo.', 'bene'), 2200); }, 900);
   else SUONI.effetto(n > 0 ? 'bene' : 'male');
   hud(); salva();
@@ -140,7 +140,7 @@ function fineCompito(d) {
   const c = st.compito; st.compito = null; st.fatti[d.id] = (st.fatti[d.id] || 0) + 1; st.conta++; aggiornaMano();
   if (ospite) { congedaOspite(); }
   if (d.speciale) return incorona();
-  const veloce = c.tempo > c.totale * 0.5, e = esito(d.id); e.fatto = true; e.presi = d.premio + (veloce ? 10 : 0); e.ts = Date.now(); punti(d.premio, d.titolo); if (veloce) setTimeout(() => punti(10, 'per la rapidità'), 700); guadagna(Math.round(d.premio / 12), 'la tua paga');
+  const veloce = c.tempo > c.totale * 0.5, e = esito(d.id); e.fatto = true; e.presi = d.premio + (veloce ? 10 : 0); e.ts = Date.now(); punti(d.premio, d.titolo, true); if (veloce) setTimeout(() => punti(10, 'per la rapidità', true), 700); guadagna(Math.round(d.premio / 12));
   if (d.finale) { st.finale = d.id; tDaSola = 0; } hud(); salva();
 }
 function sbaglio(t, n) {
@@ -214,10 +214,10 @@ let azioneP = null, bloccato = false, apertoA = 0, fattaA = 0;
 function pannello(html, su, blocca) { lasciaDialogo(); libro = null; SUONI.silenzio(false); $('pannello').className = ''; $('pannello').onkeydown = null; $('pannello').removeAttribute('aria-label'); $('pannello').innerHTML = html; azioneP = su; bloccato = !!blocca; apertoA = performance.now(); $('velo').hidden = false; $('pannello').scrollTop = 0; if (modo === 'gioco') modo = 'pausa'; ferma(); $('pannello').focus({ preventScroll: true }); }
 function chiudi() { lasciaDialogo(); libro = null; SUONI.silenzio(false); const f = $('pannello').querySelector('iframe'); if (f) f.remove(); $('velo').hidden = true; azioneP = null; bloccato = false; if (modo === 'pausa') modo = 'gioco'; }
 const CHIUDI = '<button class="chiudi" data-chiudi="1">Chiudi</button>';
-function parola(nome, t, chi) { avviso(`${nome}: «${t}»`); if (chi) VOCI.di(chi, t); }
+function parola(nome, t, chi) { const scrivi = () => avviso(`${nome}: ${t}`, 'detto'), muta = SOTTOTITOLI.muta(chi, t); if (!muta) scrivi(); if (chi) VOCI.di(chi, t).then(ok => ok || !muta || scrivi()); }
 function parla(id) {
   if (id === 'sarto') return SARTO.apri();
-  if (BANCHI[id]) return apriBanco(id); const p = PERSONE[id], passo = passoOra();
+  const p = PERSONE[id], passo = passoOra(); if (IMPREVISTI.apri(id)) return; if (BANCHI[id]) return apriBanco(id);
   if (passo && alPosto(passo)) {
     if (passo.t === 'consegna' && passo.a === id) return consegna(passo);
     if (siParla(passo) && passo.chi === id) return apriPasso(passo);
@@ -225,7 +225,7 @@ function parla(id) {
   const off = st.compito ? null : offerte()[id], frase = p.frasi[(st.conta + st.stanze.length) % p.frasi.length];
   const saluto = st.re && id !== 're' ? 'Maestà! ' : '';
   const nome = p.nome.split(',')[0];
-  if (off) parlato(id, nome, saluto + off.testo, risposta(off.speciale ? 'Accetto la corona' : 'Ci penso io') + risposta('Adesso no', 'data-chiudi="1"', false), b => b.dataset.ok && accetta(off), { voce: off.testo, nota: off.speciale ? 'Nessun limite di tempo' : `Ricompensa ${off.premio} punti, tempo ${tempoTesto(tempoPer(off))}` });
+  if (off) parlato(id, nome, saluto + off.testo, risposta(off.speciale ? 'Accetto la corona' : 'Ci penso io') + risposta('Adesso no', 'data-chiudi="1"', false), b => b.dataset.ok && accetta(off), { voce: off.testo });
   else parlato(id, nome, saluto + frase, risposta('A presto', 'data-chiudi="1"') + puoRegalare(id), b => b.dataset.dono && apriDono(id), { voce: frase, nota: st.compito ? `Hai già un compito in corso: ${esc(trovaCompito(st.compito.id).titolo)}` : esc(p.ruolo) });
 }
 // Foto vera (se la scheda ce l'ha): foto: { file, l, a, testo, autore, licenza }
@@ -247,7 +247,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.8';
+const VERSIONE_GIOCO = '1.10.9';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -277,7 +277,7 @@ if (AGG.attivo) {
   if (navigator.serviceWorker.controller) setTimeout(() => AGG.cerca(), 0); // chi ha gia' giocato: si controlla subito, mentre il gioco si prepara
   document.addEventListener('visibilitychange', () => { if (!document.hidden && modo === 'titolo') AGG.cerca(); });
 }
-const ICONE = Object.fromEntries(Object.entries({
+const ICONE = Object.fromEntries(Object.entries({ mappa: 'M5 6h14v12H5zM4 3h16v3H4zM4 18h16v3H4zM8 14q3-4 6-1M15 9.500l2.500 2.500M17.500 9.500 15 12', libro: 'M7 3h12v18H7q-2 0-2-2V5q0-2 2-2zM8.500 3v18M12 7h4v6h-4z', sottotitoli: 'M3 5h18v14H3zM6 12h5M13 12h5M6 15.500h8M16 15.500h2',
   grafica: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16.500 9v.1',
   aggiorna: 'M12 4v11m-5-5 5 5 5-5M5 20h14', suoni: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', senzaMusica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM3 3l18 18', musica: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', muto: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6',
   sguardo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', aiuto: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .8-1 1.700M12 16.800v.1', copia: 'M9 9h11v11H9zM15 9V4H4v11h5',
@@ -313,10 +313,11 @@ const VOLUME = {
 const forzaMusica = v => (v / 10) ** 1.6; // l'orecchio sente cosi' tacche tutte uguali
 function apriMenu() {
   pannello(`<h2>Menu</h2><p class="sotto">La partita si salva da sola, anche se chiudi il gioco.</p><p id="versione" role="status"></p><div class="opz"><button class="forte" data-m="aggiorna" hidden>${ICONE.aggiorna}Aggiorna adesso</button>
-  ${VOLUME.riga('musica')}${VOLUME.riga('suoni')}<button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button><button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.scelta}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
+  ${VOLUME.riga('musica')}${VOLUME.riga('suoni')}<button data-m="voci">${ICONE.voci}Voci: ${VOCI.accese() ? 'accese' : 'spente'}</button>${SOTTOTITOLI.tasto('data-m')}<button data-m="grafica">${ICONE.grafica}Grafica: ${GRAFICA.scelta}</button><button data-m="sens">${ICONE.sguardo}Velocità dello sguardo: ${{ 0.6: 'lenta', 1: 'normale', 1.5: 'veloce' }[st.opz.sens]}</button>
   <button data-m="aiuto">${ICONE.aiuto}Come si gioca</button><button data-m="copia">${ICONE.copia}Copia di sicurezza dei progressi</button><button data-m="casa">${ICONE.casa}Torna al cancello d'ingresso</button>${installa ? '<button data-m="installa">' + ICONE.installa + 'Installa sul telefono</button>' : ''}${VR.supportata ? `<button data-m="vr">${ICONE.vr}Entra in VR</button>` : ''}<button data-m="nuova">${ICONE.nuova}Ricomincia da capo</button><button data-m="esci" class="rosso">${ICONE.esci}Esci dal gioco</button></div>${CHIUDI}`, b => {
     const m = b.dataset.m; if (b.dataset.vol) VOLUME.tocca(b);
     if (m === 'voci') { st.opz.voci = !VOCI.accese(); VOCI.scarica(); salva(); apriMenu(); }
+    if (m === 'sottotitoli') { SOTTOTITOLI.cambia(); apriMenu(); }
     if (m === 'grafica') { scegliGrafica(); apriMenu(); }
     if (m === 'sens') { st.opz.sens = { 0.6: 1, 1: 1.5, 1.5: 0.6 }[st.opz.sens]; salva(); apriMenu(); }
     if (m === 'esci') lasciaGioco(); if (m === 'vr') entraInVR(); if (m === 'aggiorna') AGG.usa();
@@ -355,20 +356,12 @@ MAPPA.zoom = function (q, px = this.w / 2, py = this.h / 2) { // il punto sotto 
 MAPPA.presto = function () { this.dentro(); if (VR.attiva) return this.disegna(); if (!this.chiesto) this.chiesto = requestAnimationFrame(() => { this.chiesto = 0; if ($('cm')) this.disegna(); }); };
 MAPPA.disegna = function () {
   const g = $('cm').getContext('2d'), k = this.s, X = x => (x - this.x) * k + this.w / 2, Z = z => (z - this.z) * k + this.h / 2, segno = Math.max(0.75, Math.min(1.25, k / 7)); g.setTransform(this.d, 0, 0, this.d, 0, 0);
-  const col = r => (r.id === 'giardino' || r.id === 'gN' || r.id === 'gS' ? '#2f6b45' : r.fuori ? '#8c8266' : r.segreta ? '#7a2f63' : ['scuderia', 'cucina', 'forno', 'dispensa', 'servitu', 'lavanderia', 'mulino', 'locanda', 'prigione', 'chiesa'].includes(r.id) ? '#8a5a34' : r.ospiti ? '#2f6f8f' : '#33509f');
-  g.fillStyle = '#0d1840'; g.fillRect(0, 0, this.w, this.h); g.strokeStyle = '#5f5b50'; g.lineWidth = 8 * k; for (const q of PIAZZA.RAMI) { const a = PIAZZA.punto(q, -6, 0), b = PIAZZA.punto(q, PIAZZA.LUNGO, 0); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); } // i due viali obliqui: si vedono, non ci si cammina
-  for (const id of Object.keys(STANZE).sort((a, b) => !!STANZE[b].fuori - !!STANZE[a].fuori)) { const r = STANZE[id]; if (r.segreta && !st.segreti.includes(id)) continue; const q = [X(r.x0), Z(r.z0), (r.x1 - r.x0) * k, (r.z1 - r.z0) * k]; g.fillStyle = col(r); g.fillRect(...q); if (!r.fuori) { g.strokeStyle = '#fdfbf4'; g.lineWidth = Math.min(2, k * 0.3); g.strokeRect(...q); } }
-  for (const p of PORTE) { if (p.aperto || (p.seg && !st.segreti.includes(p.seg))) continue; g.fillStyle = p.seg ? '#ff9ad8' : '#f0c65c'; const w = p.w * k, t = Math.max(2, Math.min(8, k * 0.85)); p.asse === 'x' ? g.fillRect(X(p.x) - t / 2, Z(p.z) - w / 2, t, w) : g.fillRect(X(p.x) - w / 2, Z(p.z) - t / 2, w, t); }
-  g.fillStyle = '#6fc0dc'; for (const [x, r] of [[-60, 8], [-117, 9]]) { g.beginPath(); g.arc(X(x), Z(0), r * k, 0, 7); g.fill(); }
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const id in STANZE) { const r = STANZE[id]; if (r.segreta || r.balcone || id === 'piazza') continue; /* il nome sta nella parte larga, 'armi' */ const larg = (r.x1 - r.x0) * k, alta = (r.z1 - r.z0) * k, nome = r.nome.split(',')[0], cx = X((r.x0 + r.x1) / 2), cy = Z(id === 'giardino' ? 30 : (r.z0 + r.z1) / 2), px = Math.max(12, Math.min(18, k * (r.fuori ? 2.4 : 1.9))); g.font = `800 ${px}px Alegreya, sans-serif`;
-    const righe = ['']; for (const w of nome.split(' ')) { const q = righe[righe.length - 1]; if (g.measureText(q + ' ' + w).width > larg - 6 && q) righe.push(w); else righe[righe.length - 1] = (q + ' ' + w).trim(); }
-    if (righe.length * px * 1.12 > alta - 2 || righe.some(t => g.measureText(t).width > larg)) continue; righe.forEach((t, i) => g.fillText(t, cx, cy + (i - (righe.length - 1) / 2) * px * 1.12)); } // il nome compare quando ci sta: ingrandendo si leggono tutti
-  const off = st.compito ? {} : offerte(); for (const id in off) { const p = PERSONE[id]; g.fillStyle = '#f0c65c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 11 * segno, 0, 7); g.fill(); g.fillStyle = '#22180a'; g.font = `800 ${17 * segno}px Alegreya, sans-serif`; g.fillText('!', X(p.x), Z(p.z) + 1); }
-  if (this.meta) { const m = this.meta, r = this.via; g.strokeStyle = '#ff5562'; g.lineWidth = 5 * segno; if (r) { g.beginPath(); g.moveTo(X(G.x), Z(G.z)); for (const q of r.punti) g.lineTo(X(q.x), Z(q.z)); g.stroke(); } g.fillStyle = '#ff5562'; g.beginPath(); g.arc(X(m.x), Z(m.z), 9 * segno, 0, 7); g.fill(); }
-  for (const [o, c] of [...ronda.map(q => [q, '#6fa8ff']), ...(ladroInFuga() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
+  PERGAMENA.dipingi(g, this); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const off = st.compito ? {} : offerte(); for (const id in off) { const p = PERSONE[id]; g.fillStyle = '#f0c65c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 11 * segno, 0, 7); g.fill(); g.strokeStyle = '#4a2812'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#22180a'; g.font = `800 ${17 * segno}px Alegreya, sans-serif`; g.fillText('!', X(p.x), Z(p.z) + 1); }
+  if (this.meta) { const m = this.meta, r = this.via; g.strokeStyle = '#b3202c'; g.lineWidth = 3.4 * segno; g.setLineDash([9 * segno, 7 * segno]); if (r) { g.beginPath(); g.moveTo(X(G.x), Z(G.z)); for (const q of r.punti) g.lineTo(X(q.x), Z(q.z)); g.stroke(); } g.setLineDash([]); g.lineWidth = 4.5 * segno; g.beginPath(); const e = 8 * segno; g.moveTo(X(m.x) - e, Z(m.z) - e); g.lineTo(X(m.x) + e, Z(m.z) + e); g.moveTo(X(m.x) + e, Z(m.z) - e); g.lineTo(X(m.x) - e, Z(m.z) + e); g.stroke(); } // una croce rossa, come sulle mappe
+  for (const [o, c] of [...ronda.map(q => [q, '#2f62b8']), ...(ladroInFuga() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
   PALI.segni(g, X, Z, segno);
-  g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.scale(segno, segno); g.fillStyle = '#fff'; g.strokeStyle = '#14235a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.scale(segno, segno); g.fillStyle = '#b3202c'; g.strokeStyle = '#fff4d6'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
 };
 MAPPA.comandi = function () { // un dito sposta, due dita ingrandiscono e rimpiccioliscono
   const c = $('cm'), D = this.dita, qui = e => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.x, y: e.clientY - b.y }; }; D.clear();
@@ -381,8 +374,8 @@ MAPPA.comandi = function () { // un dito sposta, due dita ingrandiscono e rimpic
   c.addEventListener('wheel', e => { e.preventDefault(); const p = qui(e); this.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), p.x, p.y); }, { passive: false });
 };
 function apriMappa() {
-  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina per spostarti, allarga con due dita per ingrandire. '}Punti azzurri: guardie.</p><div id="mappa"><canvas id="cm"></canvas><div id="mTasti"><button data-z="1" aria-label="Ingrandisci">+</button><button data-z="-1" aria-label="Rimpicciolisci">−</button></div></div>${CHIUDI}`, b => { if (!b.dataset.z) return; if (VR.attiva) { MAPPA.x = G.x; MAPPA.z = G.z; } MAPPA.zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5); });
-  MAPPA.misura(); if (!MAPPA.s) MAPPA.s = VR.attiva ? MAPPA.min : 7; MAPPA.x = G.x; MAPPA.z = G.z; MAPPA.meta = meta(); MAPPA.via = MAPPA.meta && percorso(G.x, G.z, MAPPA.meta.x, MAPPA.meta.z, new Set(st.segreti)); MAPPA.dentro(); MAPPA.disegna(); if (!VR.attiva) MAPPA.comandi();
+  pannello(`<h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina, oppure allarga con due dita. '}In blu le guardie.</p><div id="mappa"><canvas id="cm"></canvas><div id="mTasti"><button data-z="1" aria-label="Ingrandisci">+</button><button data-z="-1" aria-label="Rimpicciolisci">−</button></div></div>${CHIUDI}`, b => { if (!b.dataset.z) return; if (VR.attiva) { MAPPA.x = G.x; MAPPA.z = G.z; } MAPPA.zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5); });
+  ANTICO.prepara(); MAPPA.misura(); if (!MAPPA.s) MAPPA.s = VR.attiva ? MAPPA.min : 7; MAPPA.x = G.x; MAPPA.z = G.z; MAPPA.meta = meta(); MAPPA.via = MAPPA.meta && percorso(G.x, G.z, MAPPA.meta.x, MAPPA.meta.z, new Set(st.segreti)); MAPPA.dentro(); MAPPA.disegna(); if (!VR.attiva) MAPPA.comandi();
 }
 
 // ---------------- Movimento e collisioni ----------------
@@ -463,10 +456,32 @@ function meta() {
   if ((p.t === 'domanda' && p.chi.startsWith('ospite')) || p.t === 'accogli') return ospite;
   return posPasso(p);
 }
+// GUADAGNI: punti e monete appena presi o spesi compaiono per un attimo sotto il punteggio ("+40", "+20" con la moneta), poi si sommano al totale.
+// Guarda solo i totali: qualsiasi cosa li cambi si vede da se'. Se c'e' una finestra aperta aspetta che si chiuda.
+const MONETA = '<svg class="moneta" viewBox="0 0 24 24" role="img" aria-label="monete"><path fill="#f0c65c" stroke="#8a6414" stroke-width="1.6" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/><path fill="none" stroke="#8a6414" stroke-width="1.8" stroke-linecap="round" d="M17.5 12a5.500 5.500 0 1 1-11 0 5.500 5.500 0 0 1 11 0zM12 9.500v5"/></svg>';
+const GUADAGNI = {
+  s: null, v: { punti: 0, soldi: 0 }, vivi: {},
+  passo(dt) {
+    if (this.s !== st) { this.s = st; this.v = { punti: st.punti, soldi: st.soldi }; for (const k in this.vivi) this.vivi[k].e.remove(); this.vivi = {}; contiHud(); }
+    if (modo !== 'gioco' || !$('velo').hidden) return;
+    for (const k in this.v) {
+      let c = this.vivi[k]; const d = st[k] - this.v[k]; if (!d && !c) continue;
+      if (!c) { c = this.vivi[k] = { e: document.createElement('div'), t: 0, d: 0, da: 0 }; $('piu').append(c.e); }
+      if (c.t < 1.5 ? c.d !== d : st[k] !== c.a) { c.d = d; c.a = st[k]; c.t = Math.min(c.t, 0.4); c.e.className = d < 0 ? 'meno' : ''; c.e.innerHTML = (k === 'soldi' ? MONETA : '') + `${d < 0 ? '−' : '+'}${Math.abs(d)}${k === 'punti' ? (Math.abs(d) === 1 ? ' punto' : ' punti') : ''}`; }
+      if (c.t < 1.5) { c.t += dt; c.da = this.v[k]; continue; }
+      c.t += dt; c.e.classList.add('sale'); const q = Math.min(1, (c.t - 1.5) / 0.6); this.v[k] = q < 1 ? Math.round(c.da + (c.a - c.da) * q) : c.a; contiHud(); if (q === 1) { c.e.remove(); delete this.vivi[k]; }
+    }
+    $('alto').classList.toggle('piu', $('piu').children.length > 0);
+  },
+  righe() { return Object.entries(this.vivi).map(([k, c]) => [`${c.d < 0 ? '−' : '+'}${Math.abs(c.d)} ${k === 'punti' ? 'punti' : 'monete'}`, c.d < 0 ? 'male' : 'bene']); } // nel visore
+};
+function contiHud() { // il riquadro in alto: grado, punti, monete
+  const g = gradoDi(st.punti), su = GRADI[Math.min(8, g + 1)][1], giu = GRADI[g][1], n = GUADAGNI.s === st ? GUADAGNI.v.punti : st.punti, m = GUADAGNI.s === st ? GUADAGNI.v.soldi : st.soldi, abN = SARTO.prossimo(), abC = SARTO.PREZZI[abN], miei = Math.max(0, SARTO.miei() - (st.soldi - m)), manca = quotaCorona() - compitiFatti();
+  $('gNome').textContent = GRADI[g][0]; $('gPunti').textContent = abN || st.re || prontoRe() || (st.punti >= GRADI[8][1] && manca < 1) ? `${n} punti` : st.punti >= GRADI[8][1] ? `${n}, ${manca === 1 ? 'manca 1 compito' : `mancano ${manca} compiti`}` : `${n} di ${su}`;
+  $('gSoldi').textContent = abN ? `${Math.min(abC, miei)} di ${abC} per l'abito` : m; $('gBarra').style.width = (abN ? Math.min(100, miei / abC * 100) : st.re ? 100 : Math.min(100, Math.max(0, (n - giu) / (su - giu)) * 100)) + '%';
+}
 function hud() {
-  const g = gradoDi(st.punti), su = GRADI[Math.min(8, g + 1)][1], giu = GRADI[g][1];
-  $('gNome').textContent = GRADI[g][0]; const pronto = prontoRe(), manca = quotaCorona() - compitiFatti(); $('gPunti').textContent = st.re || pronto ? `${st.punti} punti` : st.punti >= GRADI[8][1] && manca < 1 ? `${st.punti} punti` : st.punti >= GRADI[8][1] ? `${st.punti}, ${manca === 1 ? 'manca 1 compito' : `mancano ${manca} compiti`}` : `${st.punti} di ${su}`; $('gBarra').style.width = (st.re ? 100 : Math.min(100, Math.max(0, (st.punti - giu) / (su - giu)) * 100)) + '%';
-  const abN = SARTO.prossimo(), abC = SARTO.PREZZI[abN]; if (abN) { $('gPunti').textContent = `Abito nuovo: ${Math.min(abC, SARTO.miei())} di ${soldi(abC)}`; $('gBarra').style.width = Math.min(100, SARTO.miei() / abC * 100) + '%'; }
+  contiHud(); const pronto = prontoRe();
   const p = passoOra(), off = offerte(), k = Object.keys(off);
   if (p) { const n = p.t === 'usa' && p.punti.length > 1 ? ` (${st.compito.usati.length} di ${p.punti.length})` : p.t === 'spesa' ? testoSpesa(p) : ''; $('mTesto').textContent = (p.testoBreve ? p.testoBreve : p.luogo && p.t === 'domanda' ? 'Resta alla fontana di Latona' : p.testo && p.t !== 'domanda' && p.t !== 'scelta' ? p.testo : p.t === 'segui' ? `Segui ${chiParla(p.chi)} senza farti vedere` : p.chi === 'nessuno' ? 'Decidi che cosa fare' : p.chi && PERSONE[p.chi] ? `Parla con ${PERSONE[p.chi].nome.split(',')[0]}` : p.t === 'domanda' ? "Accogli l'ospite al cancello d'onore" : '') + n; }
   else if (SARTO.pronto()) $('mTesto').textContent = `Fabrice, il sarto, ha il tuo abito da ${GRADI[SARTO.prossimo()][0]}`;
@@ -474,7 +489,7 @@ function hud() {
   else $('mTesto').textContent = k.length === 1 ? `${PERSONE[k[0]].nome.split(',')[0]} ti sta cercando` : `${k.length} persone ti stanno cercando`;
   if ($('mTesto').textContent !== testoVisto) { testoVisto = $('mTesto').textContent; allarga(); }
   $('tempo').hidden = !p || trovaCompito(st.compito.id).speciale;
-  for (const id in GENTE) GENTE[id].punto.visible = !p && (id === 'sarto' ? SARTO.pronto() : !!off[id]);
+  for (const id in GENTE) GENTE[id].punto.visible = (!p && (id === 'sarto' ? SARTO.pronto() : !!off[id])) || !!IMPREVISTI.di(id);
 }
 // 0 = c'e' tempo; sale fino a 1 quando sta per scadere. La musica segue questo valore.
 const affanno = () => { const c = st.compito; if (!c || trovaCompito(c.id).speciale) return 0; const s = Math.max(30, c.totale * 0.25); return c.tempo < s ? Math.min(1, 1 - c.tempo / s + 0.01) : 0; };
@@ -521,7 +536,7 @@ function muoviGente(dt) {
   for (const p of passanti) { if (QUIETE.ferma(p.x, p.z)) continue;
     if (ballo && stanzaIn(p.x, p.z) === STANZE.galleria) { p.g.visible = false; continue; }
     if (p.g.visible && dista(p) > 62 || (p.qr && !gruppoVisibile(p.qr))) { if (p.con) PASSEGGIO.lascia(p); posa(p, dt, false); continue; } // lontano o in una stanza chiusa: aspetta li'
-    posa(p, dt, PASSEGGIO.passo(p, dt));
+    posa(p, dt, PASSEGGIO.passo(p, dt)); SEDUTI.corpo(p);
   }
 }
 const CON_VISTA = new Set(Object.keys(FINESTRE));
@@ -630,7 +645,7 @@ function fotogramma(dt) {
   tempoTot += dt;
   if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt);
   if (modo === 'titolo') { const t = tempoTot * 0.05; stanzaOra = STANZE.galleria; G.x = -21; G.z = 22 - (Math.sin(t - 1.57) * 0.5 + 0.5) * 34; G.yaw = Math.sin(t * 1.7) * 0.35; G.pitch = 0.06; }
-  seguiDialogo(dt); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); PRIGIONE.tetra(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
+  seguiDialogo(dt); GUADAGNI.passo(dt); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); PRIGIONE.tetra(dt); muoviGente(dt); acque(dt); SELLA.passo(dt); CARROZZA.mostra(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12);
   const av = EVO.avanti || 0; camera.position.set(G.x - Math.sin(G.yaw) * av, G.y + ALTEZZA_OCCHI + MONTA.alza + MONTA.onda() - (ballo ? ballo.giu || 0 : musica ? musica.seduto || 0 : PASTO.giu + EVO.giu) + Math.sin(G.passo || 0) * 0.028 * (G.ampiezza || 0), G.z - Math.cos(G.yaw) * av); camera.rotation.set(G.pitch, G.yaw, 0); cielo.position.copy(camera.position);
   if (mano) mano.position.z = camera.aspect < 1 ? -0.95 : -0.72, mano.position.y = (camera.aspect < 1 ? -0.6 : -0.36) + Math.sin((G.passo || 0) * 0.5) * 0.012 * (G.ampiezza || 0);
@@ -688,7 +703,7 @@ addEventListener('appinstalled', () => { installa = null; $('bInstalla').hidden 
 async function chiediInstalla() { if (!installa) return; installa.prompt(); await installa.userChoice; installa = null; $('bInstalla').hidden = true; }
 function inizia(nuova) {
   impostaCuore(st.cuore); STRIGLIA.via(); SELLA.azzera(); CARROZZA.azzera(); if (ballo) chiudiBallo(); if (musica) chiudiMusica(); togliLadro(); togliAttore(); if (ospite) congedaOspite(true); if (!stanzaIn(st.pos.x, st.pos.z)) st.pos = nuovoStato(st.nome).pos; /* salvata dove adesso c'e' un muro: si riparte dall'inizio della strada */ Object.assign(G, st.pos, { y: undefined }); stanzaOra = stanzaIn(G.x, G.z); if (!st.stanze.includes(stanzaOra.id)) st.stanze.push(stanzaOra.id); banner(stanzaOra.nome); $('titolo').hidden = true; $('hud').hidden = false; modo = 'gioco'; chiudi(); ferma();
-  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); VOLUME.applica(); VOCI.prepara(); hud(); if (nuova) { apreCapitolo(1); if (VR.attiva) aiuto(); else { const s = st; setTimeout(() => { if (st === s && modo === 'gioco' && !st.compito) aiuto(); }, 4700); } } else tDaSola = 0; salva();
+  preparaOspite(); aggiornaMano(); aggiornaStelle(); SUONI.avvia(); VOLUME.applica(); VOCI.prepara(); hud(); document.fonts.load('italic 18px Corsivo').catch(() => {}); if (nuova) { apreCapitolo(1); if (VR.attiva) aiuto(); else { const s = st; setTimeout(() => { if (st === s && modo === 'gioco' && !st.compito) aiuto(); }, 4700); } } else tDaSola = 0; salva();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 // Tre viste: chi continua, il nome del nuovo giocatore, l'elenco dei giocatori.
