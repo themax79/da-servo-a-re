@@ -75,7 +75,7 @@ function punti(n, motivo, zitto) { // il numero compare in alto, sotto il punteg
   else SUONI.effetto(n > 0 ? 'bene' : 'male');
   hud(); salva();
 }
-function avviso(t, tipo = '') { const d = document.createElement('div'); d.textContent = t; d.className = tipo; $('avvisi').append(d); while ($('avvisi').children.length > 3) $('avvisi').firstChild.remove(); setTimeout(() => d.remove(), 3600); }
+function avviso(t, tipo = '', resta = false) { const d = document.createElement('div'); d.textContent = t; d.className = tipo; $('avvisi').append(d); while ($('avvisi').children.length > 3) $('avvisi').firstChild.remove(); if (!resta) setTimeout(() => d.remove(), 3600); }
 let tBanner; function banner(t) { $('luogo').textContent = t; $('luogo').style.opacity = 1; clearTimeout(tBanner); tBanner = setTimeout(() => ($('luogo').style.opacity = 0), 2300); }
 
 // ---------------- Compiti ----------------
@@ -214,7 +214,11 @@ let azioneP = null, bloccato = false, apertoA = 0, fattaA = 0;
 function pannello(html, su, blocca) { lasciaDialogo(); libro = null; SUONI.silenzio(false); $('pannello').className = ''; $('pannello').onkeydown = null; $('pannello').removeAttribute('aria-label'); $('pannello').innerHTML = html; azioneP = su; bloccato = !!blocca; apertoA = performance.now(); $('velo').hidden = false; $('pannello').scrollTop = 0; if (modo === 'gioco') modo = 'pausa'; ferma(); $('pannello').focus({ preventScroll: true }); }
 function chiudi() { lasciaDialogo(); libro = null; SUONI.silenzio(false); const f = $('pannello').querySelector('iframe'); if (f) f.remove(); $('velo').hidden = true; azioneP = null; bloccato = false; if (modo === 'pausa') modo = 'gioco'; }
 const CHIUDI = '<button class="chiudi" data-chiudi="1">Chiudi</button>';
-function parola(nome, t, chi) { const scrivi = () => avviso(`${nome}: ${t}`, 'detto'), muta = SOTTOTITOLI.muta(chi, t); if (!muta) scrivi(); if (chi) VOCI.di(chi, t).then(ok => ok || !muta || scrivi()); }
+function parola(nome, t, chi) { // chi parla mentre cammini: anche qui una riga alla volta, al passo della voce
+  let d = null, turno = 0; const basso = innerWidth > innerHeight && innerHeight <= 520, corpo = basso ? 15 : 16, largo = VR.attiva ? 420 : Math.min(480, innerWidth - (basso ? 260 : 32)) - 26, R = SOTTOTITOLI.frasi(`${nome}: ${t}`).flatMap(f => SOTTOTITOLI.righe(f, largo, corpo)), tot = R.reduce((a, r) => a + r.length, 0);
+  const scrivi = durata => { const mio = ++turno; if (!d) { avviso(R[0].trim(), 'detto', true); d = $('avvisi').lastChild; } let i = 0; const riga = () => { if (mio !== turno) return; if (i >= R.length) return void d.remove(); const r = R[i++]; d.textContent = r.trim(); setTimeout(riga, 1000 * (durata ? durata * r.length / tot : Math.max(1.3, r.length / 15)) + (i === R.length ? 1200 : 0)); }; riga(); };
+  const muta = SOTTOTITOLI.muta(chi, t); if (!muta) scrivi(); if (chi) VOCI.di(chi, t).then(ok => { if (!ok) { if (muta) scrivi(); } else if (!muta && VOCI.suona && VOCI.suona.a) scrivi(VOCI.suona.a.duration); });
+}
 function parla(id) {
   if (id === 'sarto') return SARTO.apri();
   const p = PERSONE[id], passo = passoOra(); if (IMPREVISTI.apri(id)) return; if (BANCHI[id]) return apriBanco(id);
@@ -247,7 +251,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.9';
+const VERSIONE_GIOCO = '1.10.10';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -429,7 +433,7 @@ function ferma() { leva.id = null; leva.x = leva.y = 0; $('leva').firstElementCh
 function azioni() {
   if (CARROZZA.dentro) return CARROZZA.azioniDentro(); if (SELLA.su) return SELLA.azioniSu();
   const out = [], p = passoOra(), sx = -Math.sin(G.yaw), sz = -Math.cos(G.yaw);
-  const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, o, v: d - dir * 1.5 - peso }); };
+  const agg = (o, max, testo, f, peso = 0) => { const d = dista(o); if (d > max || (eGente(o) && !guardo(o))) return; const dir = d < 0.6 ? 1 : ((o.x - G.x) * sx + (o.z - G.z) * sz) / d; if (dir < 0.1) return; out.push({ testo, f, o, v: d - dir * 1.5 - peso }); };
   if (p) {
     if (p.t === 'prendi') { const f = FONTI[p.fonte]; agg(f, 3, 'Prendi', () => prendi(p.fonte), 3); }
     if (p.t === 'usa') for (const q of p.punti) if (!st.compito.usati.includes(q)) agg(PUNTI[q], 2.9, p.azione || (p.cosa ? `Usa ${PUNTI[q].nome}` : 'Sali al trono'), () => usa(q, p), 3);
@@ -441,6 +445,14 @@ function azioni() {
   for (const q of PORTE) if (q.seg && !st.segreti.includes(q.seg) && (STANZE[q.a] === stanzaOra || STANZE[q.b] === stanzaOra)) agg(q, 2.4, q.specchio ? 'Esamina lo specchio' : 'Esamina la parete', () => scopri(q.seg), 0.4);
   for (const d of DETTAGLI) if (stessoSpazio(d)) agg(d, d.r || 5.5, 'Osserva: ' + d.nome + (d.video ? VIDEO : ''), () => apriDettaglio(d), (st.dettagli.includes(d.id) ? -3 : 0) + (d.r ? d.r - 5.5 : 0));
   azioniSpesa(out, p, agg); azioniCorte(out, p, agg); FALCONIERE.azioni(out); PASTO.azioni(out); SELLA.azioni(out); CARROZZA.azioni(out); EVO.azioni(out); return out.sort((a, b) => a.v - b.v);
+}
+// per parlare con qualcuno bisogna guardarlo: dev'essere quasi al centro dello sguardo, non solo vicino
+const eGente = o => !!(o.g && o.g.userData && o.g.userData.fig) || Object.values(PERSONE).includes(o);
+function guardo(o) {
+  if (!o.g) for (const id in PERSONE) if (PERSONE[id] === o && GENTE[id]) { o = GENTE[id]; break; }
+  const dx = o.x - G.x, dz = o.z - G.z, sx = -Math.sin(G.yaw), sz = -Math.cos(G.yaw), av = dx * sx + dz * sz, lato = Math.abs(dx * sz - dz * sx); if (av <= 0) return false;
+  if (lato > Math.max(0.35, av * (VR.attiva ? 0.36 : Math.min(0.36, 0.7 * Math.tan(camera.fov * S / 360) * camera.aspect)))) return false; if (VR.attiva || !o.g) return true;
+  const y = o.g.position.y - (G.y === undefined ? altezza(stanzaOra, G.x, G.z) : G.y) - ALTEZZA_OCCHI, k = (o.g.userData.fig && o.g.userData.fig.o.scala) || 1; return G.pitch > Math.atan2(y + 0.6 * k, av) - 0.15 && G.pitch < Math.atan2(y + 1.8 * k, av) + (k < 0.85 ? 0.42 : 0.25); // ne' il cielo ne' i piedi
 }
 function stessoSpazio(o) { const r = stanzaIn(o.x, o.z); return r && stanzaOra && (r === stanzaOra || (r.fuori && chiaveGruppo(r.id) === chiaveGruppo(stanzaOra.id))); }
 function scopri(id) { if (st.segreti.includes(id)) return; st.segreti.push(id); SUONI.effetto('segreto'); banner(SEGRETI[id][0]); punti(30, 'Passaggio segreto scoperto'); }
@@ -518,8 +530,10 @@ function orologio(dt) {
 function posa(o, dt, cammina) {
   if (o.x !== o.qx || o.z !== o.qz) { o.qx = o.x; o.qz = o.z; o.qr = stanzaIn(o.x, o.z); o.qy = o.qr ? altezza(o.qr, o.x, o.z) : 0; } const r = o.qr; o.t = // chi sta fermo resta nella sua stanza: si ricalcola solo se si muove
     (o.t || Math.random() * 6) + dt * (cammina ? 9 : 1.6);
-  o.g.position.set(o.x, o.qy, o.z);
-  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5); o.g.visible = !r || gruppoVisibile(r); o.g.userData.fig.siede = !!o.siede; animaFigura(o.g, dt, o.chino || 0); void cammina;
+  // il corpo segue la sua strada con dolcezza: parte, rallenta, si ferma e si volta senza strappi (se salta altrove, ci va subito)
+  const M = o.passoMorbido || (o.passoMorbido = { x: o.x, z: o.z, r: 0, v: {} }), lon = Math.hypot(o.x - M.x, o.z - M.z); if (lon > 1.2 || !o.g.visible) { M.x = o.x; M.z = o.z; M.v = {}; } else { const w = 9 + 6 * Math.hypot(M.v.x || 0, M.v.z || 0); molla(M, M.v, 'x', o.x, w, dt); molla(M, M.v, 'z', o.z, w, dt); }
+  o.g.position.set(M.x, o.qy, M.z);
+  let d = o.ry - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); M.r = o.g.rotation.y; molla(M, M.v, 'r', M.r + d, 6.5, dt); o.g.rotation.y = M.r; o.g.visible = !r || gruppoVisibile(r); o.g.userData.fig.siede = !!o.siede; animaFigura(o.g, dt, o.chino || 0); void cammina;
 }
 const gruppoVisibile = r => { const g = GRUPPI[chiaveGruppo(r.id)]; return g && g.visible; };
 // QUIETE: durante un'animazione da vicino (carezza, pasto, strumento) il gioco lavora solo per quella. Si fermano i lavori preparati in anticipo e tutto cio' che non e' nello sguardo;
@@ -676,13 +690,13 @@ function comandi() {
   });
   const su = e => { if (e.pointerId === leva.id) { leva.id = null; leva.x = leva.y = 0; pomo.style.transform = ''; hudEl.className = ''; } else if (sguardo && e.pointerId === sguardo.id) { const q = sguardo; sguardo = null; if (e.type === 'pointerup' && !q.mosso && performance.now() - q.t < 500) tocco(e.clientX, e.clientY); } };
   c.addEventListener('pointerup', su); c.addEventListener('pointercancel', su);
-  addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Escape' && !$('velo').hidden && !bloccato) return esci(); if (modo !== 'gioco') return; tasti[e.code] = true; if ((e.code === 'KeyE' || e.code === 'Enter') && azioneOra && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); azioneOra.f(); } if (e.code === 'KeyM') apriMappa(); });
+  addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Escape' && !$('velo').hidden && !bloccato) return esci(); if (SOTTOTITOLI.attende() && !e.repeat && performance.now() - apertoA > 400 && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); return SOTTOTITOLI.subito(); } if (modo !== 'gioco') return; tasti[e.code] = true; if ((e.code === 'KeyE' || e.code === 'Enter') && azioneOra && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); azioneOra.f(); } if (e.code === 'KeyM') apriMappa(); });
   addEventListener('keyup', e => (tasti[e.code] = false)); addEventListener('blur', ferma); addEventListener('resize', () => { adatta(); if (libro && !libro.chiude) { impagina(libro.i); libro.volume.classList.add('aperto'); } });
   // touchstart: cosi' i pulsanti rispondono anche mentre l'altro pollice tiene la levetta
   const tasto = (id, f) => { const v = e => { if (e.type === 'touchstart') e.preventDefault(); if (modo === 'gioco') f(); }; $(id).addEventListener('touchstart', v, { passive: false }); $(id).addEventListener('click', v); };
   tasto('azione', () => { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }); tasto('bMappa', apriMappa); tasto('bEvo', () => { if (performance.now() - fattaA < 400) return; fattaA = performance.now(); EVO.pulsante(); }); tasto('bDiario', () => apriDiario()); tasto('grado', () => apriDiario()); tasto('bMenu', apriMenu);
   $('velo').addEventListener('click', e => { if (e.isTrusted && e.timeStamp - apertoA < 400) { e.preventDefault(); return; } // il tocco che ha aperto la finestra non deve anche premerla
-    if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
+    if (SOTTOTITOLI.attende()) return SOTTOTITOLI.subito(); if (e.target === $('velo') && !bloccato) return esci(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.chiudi) return esci(); if (libro && libro.chiude) return; if (azioneP) azioneP(b); });
   // uscire dal gioco (per esempio per un video) salva e ferma il tempo
   document.addEventListener('visibilitychange', () => { if (VR.attiva) return; if (document.hidden) { salva(); ferma(); if (SUONI.ctx) SUONI.ctx.suspend(); } else { controllaAltrove(); if (SUONI.ctx && (st.opz.musica || st.opz.suoni || VOCI.accese()) && modo !== 'titolo') SUONI.ctx.resume(); } }); addEventListener('pagehide', salva);
   // il tasto Indietro di Android chiude la finestra aperta, non il gioco

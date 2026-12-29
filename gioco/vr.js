@@ -133,14 +133,14 @@ function miraVR(mano, gente, schermi) {
   mano.raggio.scale.z = lung; mano.raggio.material.opacity = acceso ? 0.95 : 0.4;
 }
 function grillettoVR(mano) {
-  const u = mano.ui; if (musica) return; if (!$('velo').hidden || ballo) { if (!u) return; vibraVR(mano); if (u.b) return u.b.e.isConnected && u.b.e.click(); if (u.lato !== undefined) giraA(libro.i + (u.lato ? libro.per : -libro.per)); return; }
+  const u = mano.ui; if (musica) return; if (!$('velo').hidden || ballo) { if (SOTTOTITOLI.attende() && performance.now() - apertoA > 350) return SOTTOTITOLI.subito(); if (!u) return; vibraVR(mano); if (u.b) return u.b.e.isConnected && u.b.e.click(); if (u.lato !== undefined) giraA(libro.i + (u.lato ? libro.per : -libro.per)); return; }
   if (EVO.grillettoVR(mano)) return; if (modo !== 'gioco') return; vibraVR(mano); const t = mano.mira; if (t && !t.folla && dista(t.o) < t.entro) return t.f(); if (t && t.folla && dista(t.o) < 5 && !(azioneOra && /ladro|guardia/.test(azioneOra.testo))) return chiacchieraVR(t);
   if (azioneOra && !(t && !t.folla)) faiVR();
 }
 function faiVR() { if (!azioneOra || performance.now() - fattaA < 400) return; fattaA = performance.now(); azioneOra.f(); }
 function tastoAVR() {
   if (musica) { musica.posa = true; return; } // A rimette tastiera e note davanti a te
-  if ($('velo').hidden) { if (modo === 'gioco') faiVR(); return; } if (libro || performance.now() - apertoA < 350) return;
+  if ($('velo').hidden) { if (modo === 'gioco') faiVR(); return; } if (libro || performance.now() - apertoA < 350) return; if (SOTTOTITOLI.attende()) return SOTTOTITOLI.subito();
   const v = [...$('pannello').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), f = v.filter(b => b.classList.contains('forte')); if (f.length === 1) f[0].click(); else if (v.length === 1) v[0].click();
 }
 function tastoBVR() { if (ballo) return void chiudiBallo(); if (musica) return void chiudiMusica(); if (STRIGLIA.attiva) return void STRIGLIA.smetti(); if ($('velo').hidden) { if (modo === 'gioco') menuVR(); } else if (libro || !bloccato) esci(); }
@@ -185,7 +185,7 @@ function cicloVR(t, frame) {
   } else { a.corsa = 0; if (ballo) gestiVR(p); else posaMusicaVR(p, locale); }
   q.bordo.material.opacity = a.corsa; q.bordo.visible = a.corsa > 0.02; a.g = [G.x, G.z];
   if (modo === 'gioco') passoGioco(dt); else if (modo === 'ballo') passoBallo(dt); else if (modo === 'musica') passoMusica(dt); else if (modo === 'striglia') STRIGLIA.passo(dt); if (!VR.attiva) return;
-  if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
+  if (VR.con && (a.tCon -= dt) <= 0) VR.con = null; SOTTOTITOLI.passo(); LIVELLI.passo(dt); porteEVista(dt); luci(dt); notte(dt); muoviGente(dt); acque(dt); vita(dt);
   const y = altezza(stanzaOra, G.x, G.z); G.y = G.y === undefined || Math.abs(G.y - y) > 1.2 ? y : G.y + (y - G.y) * Math.min(1, dt * 12); carro.position.y = G.y - (musica ? musica.seduto || 0 : 0); SELLA.passo(dt); CARROZZA.mostra(dt); if (MONTA.si()) [hx, hz] = MONTA.vr(p, locale); carro.updateMatrixWorld(true);
   a.testa.set(carro.position.x + hx, carro.position.y + p.y, carro.position.z + hz); cielo.position.copy(a.testa); if (mano) mano.position.set(0, -0.56 + Math.sin((G.passo || 0) * 0.5) * 0.01 * (G.ampiezza || 0), -0.5);
   schermiVR(dt, p, locale); clima(); SUONI.aggiorna(); passoIo(dt); ANIMALI.passo(dt); ioTocca(); SARTO.passo(dt); STRIGLIA.dopo(dt); SELLA.dopo(dt); disegnaScena();
@@ -209,7 +209,7 @@ function schermiVR(dt, p, locale) {
   // il corpo segue lo sguardo con calma: cosi' le strisce non ballano davanti agli occhi
   if (a.corpoYaw === undefined) a.corpoYaw = locale; { const d = vrAngolo(locale - a.corpoYaw); if (Math.abs(d) > 0.45) a.gira = true; if (Math.abs(d) < 0.04) a.gira = false; if (a.gira) a.corpoYaw += d * Math.min(1, dt * 5); } q.corpo.position.set(p.x, p.y, p.z); q.corpo.rotation.y = a.corpoYaw;
   // finestra
-  const f = q.finestra, R = q.risposte, el = aperta && dialogo ? $('pannello').querySelector('.frase') : aperta && !libro ? $('pannello') : ballo ? $('bCarta') : null; if (el !== a.el) { a.el = el; if (el) { a.posa = true; a.fresca = true; } } f.visible = !!el && !(dialogo && $('pannello').classList.contains('muto') && $('pannello').classList.contains('vuoto')); R.visible = !!(el && dialogo); a.locale = locale; VOCI.passo();
+  const f = q.finestra, R = q.risposte, el = aperta && dialogo ? $('pannello').querySelector('.frase') : aperta && !libro ? $('pannello') : ballo ? $('bCarta') : null; if (el !== a.el) { a.el = el; if (el) { a.posa = true; a.fresca = true; } } f.visible = !!el && !(dialogo && $('pannello').classList.contains('muto') && $('pannello').classList.contains('vuoto')); R.visible = !!(el && dialogo) && !SOTTOTITOLI.attende(); a.locale = locale; VOCI.passo();
   if (el && dialogo) dialogoVR(f, R, el, nuovo, yaw); else if (el) {
     const pag = f.userData.pag; if (nuovo || a.fresca) { a.fresca = false; dipingiVR(pag, el, fondoBlu); a.misura = true; }
     if (!ballo && a.anc && (Math.abs(vrAngolo(yaw - a.anc.yaw)) > 1.2 || Math.hypot(testa.x - a.anc.x, testa.z - a.anc.z) > 2.2)) a.posa = true;
@@ -242,6 +242,6 @@ function strisceVR(yaw) {
   const lu = $('luogo'); q.luogo.visible = lu.style.opacity === '1' && !ballo && $('velo').hidden && !q.mani.some(k => k.mira); if (q.luogo.visible && cambia('luogo', lu.textContent)) scriviVR(q.luogo, [[lu.textContent, 54, '#f0c65c']]);
   const m = q.mani.map(k => k.mira).find(Boolean), az = libero && azioneOra && !(m && !m.folla) ? azioneOra.testo : ''; q.azione.visible = !!az; if (az && cambia('azione', az)) scriviVR(q.azione, [['A  ' + az, 44, '#22180a']], { fondo: '#f0c65c', bordo: '#fdfbf4' });
   q.nome.visible = !!m && libero; if (!q.nome.visible) return; const o = m.o, d = dista(o), vicino = d < (m.entro || 5), nome = m.nome || VR_FOLLA[m.folla][0];
-  if (cambia('nome', nome + vicino)) scriviVR(q.nome, [[nome, 54, '#f0c65c'], [vicino ? (m.d ? 'Grilletto: osserva' : 'Grilletto: parla') : 'Avvicinati per parlare', 38, '#fff']]);
-  const k = Math.max(0.7, Math.min(4, d * 0.42)); q.nome.position.set(o.x, m.d ? m.d.y + 0.25 * k : o.g.position.y + 2.3 + (o.punto && o.punto.visible ? 0.35 : 0), o.z); q.nome.scale.setScalar(k); q.nome.lookAt(a.testa);
+  if (cambia('nome', nome + vicino)) scriviVR(q.nome, vicino && !m.d ? [['Grilletto: parla', 54, '#fff']] : [[nome, 54, '#f0c65c'], [vicino ? 'Grilletto: osserva' : 'Avvicinati per parlare', 38, '#fff']]); // il nome delle persone sta gia' nel cartiglio
+  const k = Math.max(0.7, Math.min(4, d * 0.42)); q.nome.position.set(o.x, m.d ? m.d.y + 0.25 * k : Math.max(o.g.position.y + 2.3 + (o.punto && o.punto.visible ? 0.35 : 0), LIVELLI.cima(o) + 0.3 + 0.1 * k), o.z); q.nome.scale.setScalar(k); q.nome.lookAt(a.testa);
 }

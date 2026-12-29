@@ -66,9 +66,9 @@ const testoSpesa = p => `${p.lista.length > 1 ? ` (${st.compito.usati.length} di
 const inSpesa = () => { const p = passoOra(); return p && p.t === 'spesa' ? p : null; };
 function azioniSpesa(out, p, agg) {
   const cerca = inSpesa() ? mancaSpesa(p) : [];
-  for (const k in BANCHI) { // davanti al banco si compra anche senza guardare dritto il mercante
+  for (const k in BANCHI) { // davanti al banco si compra stando vicini, ma guardando il mercante
     if (stanzaIn(PERSONE[k].x, PERSONE[k].z) !== stanzaOra) continue; const testo = `Compra da ${PERSONE[k].nome}`, f = () => IMPREVISTI.apri(k) || apriBanco(k), serve = cerca.some(m => BANCHI[k].merci[m]), d = dista(BANCHI[k].qui);
-    if (d < 1.5) out.push({ testo, f, o: PERSONE[k], v: d - (serve ? 4.5 : 0.8) }); else agg(PERSONE[k], 4.6, testo, f, serve ? 3 : 0.6);
+    if (d < 1.5 && guardo(PERSONE[k])) out.push({ testo, f, o: PERSONE[k], v: d - (serve ? 4.5 : 0.8) }); else agg(PERSONE[k], 4.6, testo, f, serve ? 3 : 0.6);
   }
 }
 

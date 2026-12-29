@@ -130,7 +130,7 @@ const SERVITU = {
   // ---- persone ----
   POSTI: { toinette: [77.45, 32.44, 0], guardia: [78.21, 32.44, 0], margot: [78.97, 32.44, 0], etienne: [79.73, 32.44, 0], basile: [80.49, 32.44, 0], gaspard: [81.42, 33.4, -Math.PI / 2] }, SGABELLO: { x: 82, z: 37.4, ry: -Math.PI / 2 },
   posto(id, n) { const p = this.POSTI[id]; if (p && n.x === p[0] && n.z === p[1]) return { ry: p[2], tavola: true }; if (id === 'basile' && n.x === this.SGABELLO.x && n.z === this.SGABELLO.z) return this.SGABELLO; return null; },
-  braccio(B, s, x, y, z, g, gy, polso = 0) { const i = s > 0 ? OS.spallaS : OS.spallaD; B[i].rotation.set(x, y, z); B[i + 1].rotation.set(g, 0, gy); B[i + 2].rotation.set(polso, 0, 0); },
+  braccio(B, s, x, y, z, g, gy, polso = 0) { const i = s > 0 ? OS.spallaS : OS.spallaD; B[i].rotation.set(x, y, z); B[i + 1].rotation.set(g, 0, gy); B[i + 2].rotation.set(polso, 0, 0); POLSO_IN(B, s); },
   anima(id, n) {
     if (!n.g.visible) return; const f = n.g.userData.fig, B = f && f.ossa; if (!B) return; const t = tempoTot, o = f.o, arma = B[OS.arnese];
     if (n.sedeva && !n.siede) arma.scale.setScalar(1); n.sedeva = !!n.siede;

@@ -25,7 +25,7 @@ function vestiIo(subito) {
 }
 // sullo schermo, quando guardi in giu', il busto sta un po' indietro: cosi' la giacca non copre le gambe ne' il cane che ci gioca
 function ioChino(g) {
-  const n = g.clone(), p = n.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, B = new Set([OS.spallaS, OS.gomitoS, OS.manoS, OS.spallaD, OS.gomitoD, OS.manoD]), l = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const n = g.clone(), p = n.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, B = new Set([OS.spallaS, OS.gomitoS, OS.manoS, OS.spallaD, OS.gomitoD, OS.manoD, OS.mezzaS, OS.piegaS, OS.mezzaD, OS.piegaD]), l = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   for (let i = 0; i < p.count; i++) { let b = 0; for (let e = 0; e < 4; e++) if (B.has(S.getComponent(i, e))) b += W.getComponent(i, e); const z = p.getZ(i), busto = (-z * 0.5 - 0.13) * l(0.55, 0.95, p.getY(i)); p.setZ(i, z + busto + (-0.13 - busto) * Math.min(1, b)); } // il braccio va indietro tutto intero, dalla spalla alle dita: mai un pezzo si' e uno no, o la mano si stira
   p.needsUpdate = true; return n;
 }
@@ -39,9 +39,9 @@ function ioOsso(osso, dir, avanti, correggi) { // gira un osso verso dir, con il
 }
 function ioBraccio(s, m, k) { // il braccio raggiunge il controller; il gomito resta basso e un po' in fuori
   const O = IO.g.userData.fig.ossa, i = s > 0 ? OS.spallaS : OS.spallaD, spalla = O[i], gomito = O[i + 1], palmo = O[i + 2], R = RIPOSO[s > 0 ? 0 : 1], yaw = IO.g.rotation.y;
-  let a = R.su * k, b = R.giu * k; spalla.scale.setScalar(1); spalla.position.copy(spalla.userData.riposo); palmo.position.copy(palmo.userData.riposo); spalla.updateWorldMatrix(true, false); const T = m.localToWorld(V(0, -0.012, 0.1)), A = spalla.getWorldPosition(V(0, 0, 0)), via = T.clone().sub(A); let d = via.length();
-  // il tuo braccio e' piu' lungo di quello della divisa? La manica si allunga con te; poi segue un poco la spalla
-  const lungo = (a + b) * 0.97; let e = Math.max(1, Math.min(1.2, d / lungo)); if (d > lungo * e) { const p = Math.min(0.05 * k, d - lungo * e); A.addScaledVector(via, p / d); spalla.position.copy(spalla.parent.worldToLocal(A.clone())); via.copy(T).sub(A); d = via.length(); e = Math.min(1.4, d / lungo); }
+  let a = R.su * k, b = R.giu * k; spalla.libera = true; spalla.scale.setScalar(1); spalla.position.copy(spalla.userData.riposo); palmo.position.copy(palmo.userData.riposo); spalla.updateWorldMatrix(true, false); const T = m.localToWorld(V(0, -0.012, 0.1)), A = spalla.getWorldPosition(V(0, 0, 0)), via = T.clone().sub(A); let d = via.length();
+  // il tuo braccio e' piu' lungo di quello della divisa? Prima viene avanti la spalla, a poco a poco; poi la manica si allunga con te
+  const lungo = (a + b) * 0.97; let e = 1; const p = 0.075 * k * Math.max(0, Math.min(1, (d / lungo - 0.72) / 0.45)); if (p > 0) { A.addScaledVector(via, p / d); spalla.position.copy(spalla.parent.worldToLocal(A.clone())); via.copy(T).sub(A); d = via.length(); e = Math.max(1, Math.min(1.5, d / lungo)); }
   a *= e; b *= e; spalla.scale.setScalar(e); palmo.scale.setScalar(1 / e); spalla.updateMatrixWorld(true);
   const n = via.clone().divideScalar(d || 1), D = Math.max(Math.abs(a - b) + 0.03, Math.min((a + b) * 0.998, d)), c = (a * a + D * D - b * b) / (2 * a * D), sn = Math.sqrt(Math.max(0, 1 - c * c));
   const fuori = V(Math.cos(yaw) * s * 0.5 - Math.sin(yaw) * 0.35, -0.85, -Math.sin(yaw) * s * 0.5 - Math.cos(yaw) * 0.35); fuori.addScaledVector(n, -fuori.dot(n)).normalize(); const su = n.clone().multiplyScalar(c).addScaledVector(fuori, sn), E = A.clone().addScaledVector(su, a), giu = A.clone().addScaledVector(n, D).sub(E).normalize(), avanti = fuori.clone().negate(); T.copy(A).addScaledVector(n, D); // la mano sta sempre in fondo alla manica
@@ -93,7 +93,7 @@ function passoIo(dt) { // prima di ogni immagine
   for (const n of ['lontano', 'medio', 'vicino']) if (f[n]) f[n].visible = false; g.children[1].visible = !!vr || !!IO.gambe; if (IO.corpo) { IO.corpo.visible = !!vr || !!IO.gambe; IO.corpo.material = GRAFICA.bella ? MAT.figuraB : MAT.figuraL; }
   // la testa del riflesso guarda dove guardi tu
   O[OS.testa].rotation.set(0, 0, 0); g.updateMatrixWorld(true); if (vr) { O[OS.busto].getWorldQuaternion(ioR); O[OS.testa].quaternion.copy(ioR.invert().multiply(ioQ).multiply(ioGira)); } else O[OS.testa].rotation.x = -G.pitch;
-  for (const i of [OS.spallaS, OS.spallaD]) { O[i].scale.setScalar(1); O[i + 2].scale.setScalar(1); O[i].position.copy(O[i].userData.riposo); O[i + 2].position.copy(O[i + 2].userData.riposo); }
+  for (const i of [OS.spallaS, OS.spallaD]) { O[i].libera = false; O[i].scale.setScalar(1); O[i + 2].scale.setScalar(1); O[i].position.copy(O[i].userData.riposo); O[i + 2].position.copy(O[i + 2].userData.riposo); }
   IO.k = k; let porta = null; if (vr) for (const m of VR.corredo.mani) { const s = m.src && m.src.handedness === 'left' ? 1 : -1; if (m.src && m.src.hand && manoNuda(m)) { m.nuda.position.set(0, 0, 0); const T = ioBraccio(s, ioPolso(m), k); O[s > 0 ? OS.manoS : OS.manoD].scale.setScalar(0.001); if (s > 0) porta = T; continue; } if (m.nuda) m.nuda.visible = false; if (!m.src || !m.m.visible) continue; const T = ioBraccio(s, m.m, k); if (s > 0) porta = T; }
   else if (mano) for (const [i, s] of [[OS.spallaS, 1], [OS.spallaD, -1]]) { O[i].rotation.set(-0.55, 0, s * 0.08); O[i + 1].rotation.set(-0.95, -s * 0.25, 0); }
   if (mano && vr) { const c = VR.corredo.corpo; if (porta) { ioA.set(0, 0, -0.1).applyQuaternion(VR.corredo.mani.find(m => m.src && m.src.handedness === 'left').m.getWorldQuaternion(ioQ)); c.updateMatrixWorld(true); mano.position.copy(c.worldToLocal(porta.add(ioA).add(ioB.set(0, 0.075, 0)))); } else mano.position.set(0, -0.56, -0.5); }
