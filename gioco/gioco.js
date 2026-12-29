@@ -251,7 +251,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.10';
+const VERSIONE_GIOCO = '1.10.11';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -383,7 +383,7 @@ function apriMappa() {
 }
 
 // ---------------- Movimento e collisioni ----------------
-function puoStare(x, z, r = 0.34, noti = st.segreti) {
+function puoStare(x, z, r = 0.34, noti = st.segreti, tranne = null) { // tranne: la persona a cui ci si puo' avvicinare (Evo che fa festa)
   let ok = false;
   for (const id in STANZE) { const q = STANZE[id], m = r + 0.15; if (x > q.x0 + m && x < q.x1 - m && z > q.z0 + m && z < q.z1 - m) { ok = true; break; } }
   if (!ok) for (const p of PORTE) {
@@ -393,7 +393,7 @@ function puoStare(x, z, r = 0.34, noti = st.segreti) {
   }
   if (!ok) return false;
   for (const o of OST) if (x > o.x0 - r && x < o.x1 + r && z > o.z0 - r && z < o.z1 + r) return false;
-  for (const id in PERSONE) { const p = PERSONE[id]; if (Math.abs(x - p.x) < 0.6 && Math.abs(z - p.z) < 0.6) return false; }
+  for (const id in PERSONE) { const p = PERSONE[id]; if (id !== tranne && Math.abs(x - p.x) < 0.6 && Math.abs(z - p.z) < 0.6) return false; }
   return true;
 }
 const dista = o => Math.hypot(o.x - G.x, o.z - G.z);
