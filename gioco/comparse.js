@@ -24,7 +24,7 @@ const COMPARSE = {
   },
   crea(e) {
     const g = persona(e.asp), P = this.POSE[e.posa] || {}, n = { g, x: e.x, z: e.z, ry: e.ry, e, o: (P.o || []).map(k => this.forma(k)), t: caso2(e.x * 7, e.z * 3) * 9 }; g.rotation.y = e.ry; scena.add(g); if (e.posa === 'violone') n.o[0].scale.setScalar(3.1); for (const o of n.o) g.add(o);
-    if (P.siede && !e.asp.donna) { const s = this.forma(P.siede); s.position.z = -0.06; g.add(s); } n.siede = !!P.siede; return n;
+    if (P.siede && !e.asp.donna) { const s = this.forma(P.siede); s.position.z = -0.06; g.add(s); } n.siede = !!P.siede; if (n.o.length) g.userData.fig.dita = 0.25; /* chi ha qualcosa in mano non apre le dita */ return n;
   },
   togli(e) { const n = this.vive.get(e); if (!n) return; smonta(n.g); this.vive.delete(e); },
   // l'oggetto o va da a (origine) verso b, con la faccia verso su

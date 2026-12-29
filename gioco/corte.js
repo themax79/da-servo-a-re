@@ -137,9 +137,9 @@ const PASSEGGIO = {
   },
   volta: (o, q) => { o.ry = Math.atan2(q.x - o.x, q.z - o.z); },
   passo(o, dt) {
-    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.occhi = tu < 3.3 || parli ? null : o.occhi; o.chino = 0; if (o.sedia) return SEDUTI.passo(o, dt);
+    const tu = dista(o), f = o.g.userData.fig, parli = VR.con === o || (dialogo && dialogo.o === o); f.impegno = !!o.con || o.fa === 'va'; f.occhi = f.invita || parli ? null : o.occhi; o.chino = 0; if (o.sedia) return SEDUTI.passo(o, dt);
     if (o.saluta > 0) { o.saluta = Math.max(0, o.saluta - dt); o.chino = 0.24 * Math.sin(Math.PI * (1 - o.saluta / 1.5)); }
-    if (parli || (tu < 2.2 && !o.con)) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
+    if (parli || f.invita) { this.volta(o, G); o.lena = 0; f.discorre = 0; return false; }
     if (o.fa === 'parla') { const c = o.disc, q = o.con; if (!q || q.con !== o || c.fine < tempoTot) { this.lascia(o); return false; } this.volta(o, q); if (c.turno < tempoTot) { c.turno = tempoTot + this.fra(2.2, 6.5); c.chi = c.chi === o ? q : o; } f.discorre = c.chi === o && c.turno - tempoTot > 0.7 ? 1 : 0; f.annuisce = c.chi === o ? 0 : 1; return false; }
     if (o.fa === 'aspetta') { if (!o.con || o.con.con !== o) { this.ferma(o, 1); return false; } if (Math.hypot(o.con.x - o.x, o.con.z - o.z) < 5) this.volta(o, o.con); return false; }
     if (o.fa === 'incontro') {
@@ -168,7 +168,7 @@ function muoviGuardie(dt) {
     if (o.caccia) {
       o.solido = true; if (!ladro || ladro.stato === 'preso') { o.caccia = o.solido = false; o.tappe = []; o.via = []; o.pausa = 2; }
       else { o.ricalcola = (o.ricalcola || 0) - dt; if (o.ricalcola <= 0) { o.ricalcola = 0.8; mandaA(o, ladro.x, ladro.z); } va = passoVerso(o, 5.4, dt); if (Math.hypot(o.x - ladro.x, o.z - ladro.z) < 1.5) prendiLadro(false); }
-    } else if (d < (VR.con === o ? 6 : 1.7)) o.ry = Math.atan2(G.x - o.x, G.z - o.z);
+    } else if (o.g.userData.fig.invita) o.ry = Math.atan2(G.x - o.x, G.z - o.z);
     else if (o.pausa <= 0) { // la ronda va piano, e ogni tanto si ferma a guardare
       if ((o.tratto = (o.tratto === undefined ? PASSEGGIO.fra(6, 20) : o.tratto) - dt) < 0 && ANIMALI.portaLibera(o.x, o.z)) { o.tratto = PASSEGGIO.fra(14, 30); o.pausa = PASSEGGIO.fra(4, 9); o.lena = 0; }
       else { va = passoVerso(o, PASSEGGIO.andatura(o, dt, 0.8), dt); if (!va) { o.verso = 1 - o.verso; mandaA(o, ...o.giro[o.verso]); o.pausa = PASSEGGIO.fra(5, 12); o.lena = 0; } } }

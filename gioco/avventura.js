@@ -86,7 +86,7 @@ function esamina(p, i) {
 
 // ---------------- Personaggi in movimento ----------------
 let attore = null;
-function togliAttore() { corsaPane = null; if (attore) smonta(attore.g); attore = null; }
+function togliAttore() { corsaPane = null; if (attore && !attore.suo) smonta(attore.g); else if (attore) { const n = GENTE[attore.p.chi]; Object.assign(n, { x: attore.x, z: attore.z, passoMorbido: attore.passoMorbido }); } /* resta dov'e' arrivato, senza sparire nemmeno per un'immagine */ attore = null; }
 function modelloGazza() {
   const g = new THREE.Group(), L = new Lotto(), n = 0x15161c, b = 0xf6f4ee;
   L.add('tinta', 'sfera', n, [0, 0.16, 0], [0.09, 0.09, 0.17]); L.add('tinta', 'sfera', b, [0, 0.13, 0.05], [0.085, 0.075, 0.11]); L.add('tinta', 'palla', n, [0, 0.27, 0.16], [0.065, 0.065, 0.07]); L.add('tinta', 'cono', 0x2a2622, [0, 0.265, 0.26], [0.022, 0.09, 0.022], [1.57, 0, 0]); L.add('tinta', 'box', 0x1f3a5c, [0, 0.17, -0.28], [0.07, 0.02, 0.3]);
@@ -94,7 +94,7 @@ function modelloGazza() {
   g.add(L.gruppo()); g.ali = [-1, 1].map(k => { const A = new Lotto(), w = new THREE.Group(); A.add('tinta', 'box', n, [k * 0.14, 0, 0], [0.26, 0.015, 0.16]); A.add('tinta', 'box', b, [k * 0.2, 0.004, 0.02], [0.12, 0.015, 0.07]); w.add(A.gruppo()); w.position.y = 0.2; g.add(w); return w; }); g.scale.setScalar(1.6); return g;
 }
 function iniziaSegui(p) {
-  togliAttore(); const q = PERSONE[p.chi], c = q.casa || [q.x, q.z], g = persona(q.asp); scena.add(g); attore = { p, g, x: c[0], z: c[1], ry: q.ry, tappe: [], via: [], eta: 0, voltato: 0, vista: 0, prossima: 7 };
+  togliAttore(); const q = PERSONE[p.chi], c = q.casa || [q.x, q.z], n = GENTE[p.chi], suo = !!n, g = suo ? n.g : persona(q.asp); /* cammina lui, non una copia: se no alla partenza e all'arrivo lo si vedrebbe sdoppiato */ if (!suo) scena.add(g); attore = { p, g, suo, x: c[0], z: c[1], ry: q.ry, tappe: [], via: [], eta: 0, voltato: 0, vista: 0, prossima: 7 };
   q.x = q.z = 9999; if (GENTE[p.chi]) GENTE[p.chi].x = GENTE[p.chi].z = 9999; mandaA(attore, ...p.fine); avviso(`${chiParla(p.chi)} si muove: seguilo da lontano`);
 }
 function perso(t) { togliAttore(); sbaglio(t, 8); if (st.compito) st.compito.tempo += 40; attesaAttore = 3; hud(); }

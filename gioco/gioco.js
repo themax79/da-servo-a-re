@@ -251,7 +251,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.11';
+const VERSIONE_GIOCO = '1.10.12';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -454,6 +454,14 @@ function guardo(o) {
   if (lato > Math.max(0.35, av * (VR.attiva ? 0.36 : Math.min(0.36, 0.7 * Math.tan(camera.fov * S / 360) * camera.aspect)))) return false; if (VR.attiva || !o.g) return true;
   const y = o.g.position.y - (G.y === undefined ? altezza(stanzaOra, G.x, G.z) : G.y) - ALTEZZA_OCCHI, k = (o.g.userData.fig && o.g.userData.fig.o.scala) || 1; return G.pitch > Math.atan2(y + 0.6 * k, av) - 0.15 && G.pitch < Math.atan2(y + 1.8 * k, av) + (k < 0.85 ? 0.42 : 0.25); // ne' il cielo ne' i piedi
 }
+// INVITO: nessuno si volta solo perche' passi. Si gira verso di te chi vuoi fermare: gli stai vicino e lo guardi per un momento, oppure ci stai gia' parlando.
+// Chi cammina o chiacchiera con un altro (f.impegno) bada a te solo se gli arrivi proprio accanto. Se ti allontani o guardi altrove torna alle sue cose.
+const INVITO = { libero: 2.4, preso: 1.5, lascia: 0.7, dopo: 0.35, chi: { x: 0, z: 0, g: null },
+  passo(g, f, d, dt) {
+    if ((dialogo && dialogo.o && dialogo.o.g === g) || (VR.con && VR.con.g === g) || (parlante && parlante.g === g && tempoTot < parlante.fine)) { f.voglia = 1; return (f.invita = d < 7); }
+    const max = (f.impegno || f.amp > 0.3 ? this.preso : this.libero) + (f.invita ? this.lascia : 0); if (d > max) { f.voglia = 0; return (f.invita = false); }
+    const c = this.chi; c.x = g.position.x; c.z = g.position.z; c.g = g; f.voglia = Math.max(0, Math.min(1, (f.voglia || 0) + (guardo(c) ? dt : -dt * 0.5))); return (f.invita = f.invita ? f.voglia > 0 : f.voglia > this.dopo);
+  } };
 function stessoSpazio(o) { const r = stanzaIn(o.x, o.z); return r && stanzaOra && (r === stanzaOra || (r.fuori && chiaveGruppo(r.id) === chiaveGruppo(stanzaOra.id))); }
 function scopri(id) { if (st.segreti.includes(id)) return; st.segreti.push(id); SUONI.effetto('segreto'); banner(SEGRETI[id][0]); punti(30, 'Passaggio segreto scoperto'); }
 let azioneOra = null;
@@ -546,7 +554,7 @@ const QUIETE = {
 function muoviGente(dt) {
   QUIETE.passo();
   figureNuove = 0; passoBella(); COMPARSE.passo(dt); if (PRIGIONE.chiusa() && !(G.z > 65.6 && G.x > 211.5 && G.x < 226.5)) [G.x, G.z] = PRIGIONE.dentro; // chi riapre la partita da un altro posto
-  for (const id in GENTE) { const n = GENTE[id], d = dista(n); if (QUIETE.ferma(n.x, n.z)) continue; n.siede = SERVITU.posto(id, n); n.ry = n.siede ? n.siede.ry : d < 4.5 ? Math.atan2(G.x - n.x, G.z - n.z) : n.dati.ry; posa(n, dt, false); SERVITU.anima(id, n); if (n.punto.visible) n.punto.position.y = 2.35 + Math.sin(tempoTot * 3) * 0.06; }
+  for (const id in GENTE) { const n = GENTE[id], d = dista(n); if (attore && attore.suo && attore.g === n.g || QUIETE.ferma(n.x, n.z)) continue; n.siede = SERVITU.posto(id, n); n.ry = n.siede ? n.siede.ry : n.g.userData.fig.invita ? Math.atan2(G.x - n.x, G.z - n.z) : n.dati.ry; posa(n, dt, false); SERVITU.anima(id, n); if (n.punto.visible) n.punto.position.y = 2.35 + Math.sin(tempoTot * 3) * 0.06; }
   for (const p of passanti) { if (QUIETE.ferma(p.x, p.z)) continue;
     if (ballo && stanzaIn(p.x, p.z) === STANZE.galleria) { p.g.visible = false; continue; }
     if (p.g.visible && dista(p) > 62 || (p.qr && !gruppoVisibile(p.qr))) { if (p.con) PASSEGGIO.lascia(p); posa(p, dt, false); continue; } // lontano o in una stanza chiusa: aspetta li'
