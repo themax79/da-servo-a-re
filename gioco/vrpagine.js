@@ -46,6 +46,16 @@ function dipingiVR(pag, el, fondo, k = 1.7) {
   pag.w = w; pag.h = h; pag.pulsanti = []; pag.barra = null; vrElemento(g, el, r.left, r.top, pag, true); pag.t.needsUpdate = true; return pag;
 }
 const fondoBlu = (g, w, h) => { vrTondo(g, 1.5, 1.5, w - 3, h - 3, 18); g.fillStyle = 'rgba(12,14,24,.72)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(240,198,92,.55)'; g.stroke(); };
+// la mappa nel visore: lo stesso foglio di pergamena steso del telefono. L'orlo si calcola una volta per misura
+function orloFoglio(g, w, h, m) { const n = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return (v - Math.floor(v)) * 9 + m; }, A = 58; g.beginPath(); for (let i = 0; i <= 26; i++) g.lineTo(m + (w - m * 2) * i / 26, n(i)); for (let i = 1; i < 14; i++) g.lineTo(w - n(i + 50), (h - A) * i / 14); g.lineTo(w - m - 2, h - A); g.lineTo(w - A, h - m - 2); for (let i = 24; i >= 0; i--) g.lineTo(m + (w - A - m) * i / 25, h - n(i + 90)); for (let i = 14; i > 0; i--) g.lineTo(n(i + 130), h * i / 15); g.closePath(); }
+const fondoFoglio = (g, w, h) => {
+  orloFoglio(g, w, h, 1); g.fillStyle = '#5a3214'; g.fill(); g.save(); orloFoglio(g, w, h, 3.5); g.clip(); g.drawImage(ANTICO.carta, 0, 0, w, h); g.restore();
+  const A = 58, q = g.createLinearGradient(w - A, h - A, w - A / 2, h - A / 2); q.addColorStop(0, '#b9935a'); q.addColorStop(0.9, '#e6cd94'); q.addColorStop(1, '#cfae70'); g.beginPath(); g.moveTo(w - 4, h - A); g.quadraticCurveTo(w - A * 0.55, h - A * 0.9, w - A * 0.95, h - A * 0.95); g.quadraticCurveTo(w - A * 0.9, h - A * 0.5, w - A, h - 4); g.closePath(); g.fillStyle = q; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#5a3214'; g.stroke();
+};
+function pieghePagina(pag) { // le pieghe della carta passano sopra il disegno
+  const g = pag.c.getContext('2d'), k = pag.c.width / pag.w, { w, h } = pag; g.save(); g.setTransform(k, 0, 0, k, 0, 0); const riga = (x, y, a, b) => { const q = a > b ? g.createLinearGradient(0, y, 0, y + b) : g.createLinearGradient(x, 0, x + a, 0); q.addColorStop(0, 'rgba(90,50,20,0)'); q.addColorStop(0.45, 'rgba(90,50,20,.22)'); q.addColorStop(0.55, 'rgba(255,248,222,.42)'); q.addColorStop(1, 'rgba(255,248,222,0)'); g.fillStyle = q; g.fillRect(x, y, a, b); };
+  for (const t of [1 / 3, 2 / 3]) riga(w * t - 6, 12, 12, h - 24); riga(12, h / 2 - 6, w - 24, 12); g.restore(); pag.t.needsUpdate = true;
+}
 const fondoFrase = (g, w, h) => { vrTondo(g, 0, 0, w, h, 16); g.fillStyle = 'rgba(12,14,24,.5)'; g.fill(); };
 const fondoCarta = destra => (g, w, h) => { g.drawImage(ANTICO.carta, 0, 0, w, h); const q = g.createLinearGradient(destra ? 0 : w, 0, destra ? w : 0, 0); q.addColorStop(0, 'rgba(80,45,15,.45)'); q.addColorStop(0.06, 'rgba(80,45,15,.1)'); q.addColorStop(0.16, 'rgba(80,45,15,0)'); q.addColorStop(0.92, 'rgba(120,80,30,0)'); q.addColorStop(1, 'rgba(120,80,30,.14)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
 

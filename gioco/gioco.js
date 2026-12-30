@@ -251,7 +251,7 @@ function apriVideo(d, pagina) {
 const tempoTesto = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, '0')}`;
 // ---------------- Versione ----------------
 // Tre numeri: storia completa (1), capitoli pubblicati, piccoli aggiornamenti dopo l'ultimo capitolo. Lo stesso di VERSIONE in sw.js.
-const VERSIONE_GIOCO = '1.10.17';
+const VERSIONE_GIOCO = '1.10.18';
 // Aggiornamenti: si controlla quando si entra. Gioco installato: si chiede. Gioco nel browser: si aggiorna da solo. Mai a partita in corso: li' resta il pulsante nel menu.
 const AGG = {
   installato: matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true, // letto all'avvio, prima che lo schermo intero del browser possa confondere
@@ -366,6 +366,7 @@ MAPPA.disegna = function () {
   for (const [o, c] of [...ronda.map(q => [q, '#2f62b8']), ...(ladroInFuga() ? [[ladro, '#000']] : [])]) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * segno; g.beginPath(); g.arc(X(o.x), Z(o.z), 7 * segno, 0, 7); g.fill(); g.stroke(); }
   PALI.segni(g, X, Z, segno);
   g.save(); g.translate(X(G.x), Z(G.z)); g.rotate(-G.yaw); g.scale(segno, segno); g.fillStyle = '#b3202c'; g.strokeStyle = '#fff4d6'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
+  if (VR.attiva) { g.save(); g.globalCompositeOperation = 'destination-out'; const b = 20, W = this.w, H = this.h; for (const [x0, y0, x1, y1] of [[0, 0, b, 0], [W, 0, W - b, 0], [0, 0, 0, b], [0, H, 0, H - b]]) { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); } g.restore(); } // nel visore il disegno sfuma nella pergamena; sul telefono ci pensa la pagina
 };
 MAPPA.comandi = function () { // un dito sposta, due dita ingrandiscono e rimpiccioliscono
   const c = $('cm'), D = this.dita, qui = e => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.x, y: e.clientY - b.y }; }; D.clear();
@@ -378,7 +379,7 @@ MAPPA.comandi = function () { // un dito sposta, due dita ingrandiscono e rimpic
   c.addEventListener('wheel', e => { e.preventDefault(); const p = qui(e); this.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), p.x, p.y); }, { passive: false });
 };
 function apriMappa() {
-  pannello(`<div ${VR.attiva ? 'style="display:grid;gap:12px"' : 'class="foglioMappa"'}><h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina, oppure allarga con due dita. '}In blu le guardie.</p><div id="mappa"><canvas id="cm"></canvas><div id="mTasti"><button data-z="1" aria-label="Ingrandisci">+</button><button data-z="-1" aria-label="Rimpicciolisci">−</button></div></div>${VR.attiva ? '' : '<i class="pieghe"></i><i class="angolo"></i>'}</div>${CHIUDI}`, b => { if (!b.dataset.z) return; if (VR.attiva) { MAPPA.x = G.x; MAPPA.z = G.z; } MAPPA.zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5); });
+  pannello(`<div ${VR.attiva ? 'class="foglioVR"' : 'class="foglioMappa"'}><h2>Mappa della reggia</h2><p class="sotto">${esc(stanzaOra ? stanzaOra.nome : '')}. ${VR.attiva ? '' : 'Trascina, oppure allarga con due dita. '}In blu le guardie.</p><div id="mappa"><canvas id="cm"></canvas><div id="mTasti"><button data-z="1" aria-label="Ingrandisci">+</button><button data-z="-1" aria-label="Rimpicciolisci">−</button></div></div>${VR.attiva ? '' : '<i class="pieghe"></i><i class="angolo"></i>'}</div>${CHIUDI}`, b => { if (!b.dataset.z) return; if (VR.attiva) { MAPPA.x = G.x; MAPPA.z = G.z; } MAPPA.zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5); });
   ANTICO.prepara(); MAPPA.misura(); if (!MAPPA.s) MAPPA.s = VR.attiva ? MAPPA.min : 7; MAPPA.x = G.x; MAPPA.z = G.z; MAPPA.meta = meta(); MAPPA.via = MAPPA.meta && percorso(G.x, G.z, MAPPA.meta.x, MAPPA.meta.z, new Set(st.segreti)); MAPPA.dentro(); MAPPA.disegna(); if (!VR.attiva) MAPPA.comandi();
 }
 

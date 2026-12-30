@@ -211,7 +211,7 @@ function schermiVR(dt, p, locale) {
   // finestra
   const f = q.finestra, R = q.risposte, el = aperta && dialogo ? $('pannello').querySelector('.frase') : aperta && !libro ? $('pannello') : ballo ? $('bCarta') : null; if (el !== a.el) { a.el = el; if (el) { a.posa = true; a.fresca = true; } } f.visible = !!el && !(dialogo && $('pannello').classList.contains('muto') && $('pannello').classList.contains('vuoto')); R.visible = !!(el && dialogo) && !SOTTOTITOLI.attende(); a.locale = locale; VOCI.passo();
   if (el && dialogo) dialogoVR(f, R, el, nuovo, yaw); else if (el) {
-    const pag = f.userData.pag; if (nuovo || a.fresca) { a.fresca = false; dipingiVR(pag, el, fondoBlu); a.misura = true; }
+    const pag = f.userData.pag; if (nuovo || a.fresca) { a.fresca = false; const carta = !!el.querySelector('.foglioVR'); dipingiVR(pag, el, carta ? fondoFoglio : fondoBlu); if (carta) pieghePagina(pag); a.misura = true; }
     if (!ballo && a.anc && (Math.abs(vrAngolo(yaw - a.anc.yaw)) > 1.2 || Math.hypot(testa.x - a.anc.x, testa.z - a.anc.z) > 2.2)) a.posa = true;
     if (a.posa) { a.posa = false; a.misura = true; const d = ballo ? 1.9 : 1.35, w = ballo ? Math.PI : yaw; a.anc = { yaw: w, x: testa.x - Math.sin(w) * d, z: testa.z - Math.cos(w) * d, alto: testa.y }; }
     if (a.misura) { a.misura = false; const k = ballo ? 0.0026 : Math.min(0.0018, 1.3 / pag.h, 1.9 / pag.w), H = pag.h * k; f.scale.set(pag.w * k, H, 1); f.position.set(a.anc.x, ballo ? a.anc.alto + 0.32 + H / 2 : a.anc.alto + (H > 0.7 ? Math.min(0.25, (H - 0.7) * 0.45) : 0) - 0.08 - H / 2, a.anc.z); f.lookAt(testa); }
