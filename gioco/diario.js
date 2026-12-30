@@ -98,7 +98,7 @@ const ALTO = 46;
 function impagina(pagina) {
   const L = $('libro'); if (!libro || !L || libro.chiude) return;
   clearTimeout(libro.timer); libro.foglio = null; const due = L.clientWidth > 560 && L.clientWidth > L.clientHeight; libro.per = due ? 2 : 1; L.className = due ? 'doppio' : '';
-  L.innerHTML = `<div class="volume">${due ? '<div class="piatto sin"></div>' : ''}<div class="piatto des"></div><div class="blocchi">${due ? '<i class="taglio sin"></i><i class="base sin"></i>' : ''}<i class="taglio des"></i><i class="base des"></i></div><div class="strato"></div><i class="nastro"></i>
+  L.innerHTML = `<div class="volume"><div class="piatto sin"></div><div class="piatto des"></div><div class="blocchi"><i class="taglio sin"></i><i class="base sin"></i><i class="taglio des"></i><i class="base des"></i></div><div class="strato"></div><i class="nastro"></i>
   <div class="copertina"><div class="fronte"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><b>Diario</b><span>${esc(st.nome)}</span></div><div class="risguardo">${faccia(null, 'sinistra')}</div></div></div>`;
   libro.volume = L.firstChild; libro.strato = L.querySelector('.strato');
   const prova = document.createElement('div'); prova.className = 'pagina destra'; prova.style.visibility = 'hidden'; prova.innerHTML = '<div class="corpo"></div>'; libro.strato.append(prova);
@@ -117,13 +117,14 @@ function impagina(pagina) {
 const posto = p => { const q = Math.max(0, Math.min(libro.pagine.length - 1, p)); return q - q % libro.per; };
 const faccia = (n, lato) => `<div class="pagina ${lato}">${n !== null && libro.pagine[n] !== undefined ? `<div class="corpo">${libro.pagine[n]}</div><span class="num">${n + 1}</span>` : ''}</div>`;
 // le pagine gia' lette passano dal mucchio di destra a quello di sinistra
+const mucchi = i => { const lette = i / Math.max(1, libro.pagine.length - 1); const h = libro.per === 2 ? 8 + ALTO / 2 : 8 + (1 - lette) * ALTO; return [h, h]; }; // i due mucchi sono alti uguali, se no sul dorso le pagine sembrano staccate
 function spessore(i) {
-  const lette = i / Math.max(1, libro.pagine.length - 1), v = libro.volume.style, hd = 8 + (1 - lette) * ALTO, hs = 8 + lette * ALTO;
-  v.setProperty('--hd', hd + 'px'); v.setProperty('--hs', hs + 'px'); v.setProperty('--hm', Math.max(hd, libro.per === 2 ? hs : 0) + 3 + 'px');
+  const v = libro.volume.style, [hd, hs] = mucchi(i);
+  v.setProperty('--hd', hd + 'px'); v.setProperty('--hs', hs + 'px'); v.setProperty('--hm', Math.max(hd, hs) + 3 + 'px');
 }
 
 function disegna() {
-  const { i, per } = libro; libro.strato.innerHTML = per === 2 ? faccia(i, 'sinistra') + faccia(i + 1, 'destra') : faccia(i, 'destra'); spessore(i);
+  const { i, per } = libro; libro.strato.innerHTML = per === 2 ? faccia(i, 'sinistra') + faccia(i + 1, 'destra') : faccia(null, 'sinistra') + faccia(i, 'destra'); spessore(i);
   $('libro').setAttribute('aria-label', `Pagina ${i + 1} di ${libro.pagine.length}`);
   const [prima, dopo] = document.querySelectorAll('.gira'); prima.disabled = i === 0; dopo.disabled = i + per >= libro.pagine.length;
   const capOra = Object.keys(libro.inizio).filter(k => libro.inizio[k] < i + per).pop();
@@ -148,14 +149,15 @@ const esci = () => (libro ? chiudiDiario() : chiudi());
 // Un foglio che gira: davanti e dietro hanno le pagine giuste, sotto si vedono gia' quelle di arrivo.
 function alza(j) {
   const { i, per } = libro, avanti = j > i, due = per === 2;
-  libro.strato.innerHTML = (due ? faccia(avanti ? i : j, 'sinistra') + faccia(avanti ? j + 1 : i + 1, 'destra') : faccia(avanti ? j : i, 'destra'))
+  libro.strato.innerHTML = (due ? faccia(avanti ? i : j, 'sinistra') + faccia(avanti ? j + 1 : i + 1, 'destra') : faccia(null, 'sinistra') + faccia(avanti ? j : i, 'destra'))
     + `<div class="foglio">${faccia(due ? (avanti ? i + 1 : j + 1) : avanti ? i : j, 'destra')}${faccia(due ? (avanti ? j : i) : null, 'sinistra')}</div>`;
-  libro.foglio = { el: libro.strato.lastChild, j, avanti }; piega(0);
+  libro.foglio = { el: libro.strato.lastChild, j, avanti, des: Math.max(mucchi(i)[0], mucchi(j)[0]) + 3, sin: Math.max(mucchi(i)[1], mucchi(j)[1]) + 3 }; piega(0);
 }
-function piega(p) { const f = libro.foglio, q = f.avanti ? p : 1 - p; f.p = p; f.el.style.transform = `translateZ(calc(var(--hd) * ${1 - q} + var(--hs) * ${q} + 3px)) rotateY(${-180 * q}deg)`; } // parte dal mucchio di destra e si posa su quello di sinistra
+function piega(p) { const f = libro.foglio, q = f.avanti ? p : 1 - p; f.p = p; f.el.style.transform = `translateZ(${f.des * (1 - q) + f.sin * q}px) rotateY(${-180 * q}deg)`; } // parte dal mucchio di destra e si posa su quello di sinistra. Altezze in numeri: con --hd e --hs, che cambiano intanto, il movimento ripartiva a ogni immagine e poi scattava
+const GIRO = 1100; // quanto dura una pagina che gira: abbastanza da vedere il foglio alzarsi, voltarsi e posarsi. Lasciata a meta' col dito fa solo la strada che manca
 function posaFoglio(gira) {
-  const f = libro.foglio, L = libro; f.el.getBoundingClientRect(); f.el.classList.add('scorre'); piega(gira ? 1 : 0); f.chiude = true; f.gira = gira;
-  f.fine = () => { clearTimeout(L.timer); if (libro !== L || L.foglio !== f) return; if (gira) L.i = f.j; L.foglio = null; disegna(); }; L.timer = setTimeout(f.fine, 430);
+  const f = libro.foglio, L = libro, dura = Math.round(Math.max(260, GIRO * (gira ? 1 - f.p : f.p))); f.el.style.setProperty('--gira', dura + 'ms'); f.el.getBoundingClientRect(); f.el.classList.add('scorre'); piega(gira ? 1 : 0); f.chiude = true; f.gira = gira;
+  f.fine = () => { clearTimeout(L.timer); if (libro !== L || L.foglio !== f) return; if (gira) L.i = f.j; L.foglio = null; disegna(); }; L.timer = setTimeout(f.fine, dura + 20);
   if (gira) { SUONI.effetto('pagina'); spessore(f.j); }
 }
 // chi sfoglia in fretta non aspetta: la pagina che sta ancora girando arriva subito a posto

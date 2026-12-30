@@ -89,7 +89,7 @@ function diarioVR(dt, nuovo) { // nuovo: il contenuto HTML e' cambiato
       metteVR(b.fronte, b.pag[avanti ? d : nd]); metteVR(b.retro, b.pag[avanti ? ns : s]); if (avanti) metteVR(b.destra, b.pag[nd]); else metteVR(b.sinistra, b.pag[ns]);
     } linguetteVR(b);
   }
-  if (b.volta) { const v = b.volta; v.t = Math.min(1, v.t + dt / 0.55); const e = v.t * v.t * (3 - 2 * v.t); spessoriVR(b); piegaVR(b, v.avanti ? e : 1 - e); if (v.t >= 1) { metteVR(b.sinistra, b.pag[v.ns]); metteVR(b.destra, b.pag[v.nd]); b.i = v.j; b.volta = null; } } else spessoriVR(b);
+  if (b.volta) { const v = b.volta; v.t = Math.min(1, v.t + dt / 1.15); const e = v.t * v.t * (3 - 2 * v.t); spessoriVR(b); piegaVR(b, v.avanti ? e : 1 - e); if (v.t >= 1) { metteVR(b.sinistra, b.pag[v.ns]); metteVR(b.destra, b.pag[v.nd]); b.i = v.j; b.volta = null; } } else spessoriVR(b);
   if (b.stato === 'apre') { b.apre = Math.min(1, b.apre + dt / 0.8); if (b.apre >= 1) b.stato = 'aperto'; } if (b.stato === 'chiude') { b.apre = Math.max(0, b.apre - dt / 0.7); if (b.apre <= 0) { b.stato = 'chiuso'; b.fermo = 0.35; SUONI.effetto('porta'); } } if (b.stato === 'chiuso' && b.fermo > 0) { b.fermo -= dt; if (b.fermo <= 0) b.g.visible = false; }
   const e = b.apre * b.apre * (3 - 2 * b.apre), aperto = b.apre >= 0.98; b.cop.rotation.z = e * Math.PI; b.cop.position.y = (b.hd + 0.008) * (1 - e) - 0.005 * e; b.sinistra.visible = b.bloccoS.visible = aperto; b.fronte.visible = b.retro.visible = !!b.volta; b.barraL.visible = aperto && qui; b.g.children.forEach(m => (m.renderOrder = 0));
 }
