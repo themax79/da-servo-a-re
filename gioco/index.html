@@ -131,16 +131,16 @@ svg{display:block}
 .doppio .strato>.destra,.doppio .foglio{left:50%}.doppio .strato>.sinistra{right:50%}
 .foglio{position:absolute;inset:0;transform-origin:0 50%;will-change:transform}.foglio.scorre{transition:transform .42s ease-in-out}
 .foglio .pagina,.copertina>*{backface-visibility:hidden;-webkit-backface-visibility:hidden}.foglio .sinistra,.risguardo{transform:rotateY(180deg)}
-.copertina{position:absolute;inset:-7px -30px -9px 0;transform-origin:0 50%;transform:translateZ(calc(var(--hm) + 4px)) rotateY(-180deg);display:none}.doppio .copertina{left:50%}
+.copertina{position:absolute;inset:-7px -30px -9px 0;transform-origin:0 50%;transform:translateZ(calc(var(--hs) + 1px)) rotateY(-180deg);display:none;pointer-events:none}.doppio .copertina{left:50%}
 .copertina>*{position:absolute;inset:0}
 .fronte{border-radius:4px 12px 12px 4px;background:#4a2210 var(--piatto) center/100% 100%;color:#e0b356;text-shadow:1px 1px 1px rgba(20,6,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:inset 22px 0 18px -10px rgba(0,0,0,.5)}
 .fronte svg{width:min(30%,96px);fill:#dcae4e;filter:drop-shadow(1px 1px 0 rgba(20,6,0,.8))}.fronte b{font:400 clamp(34px,9vmin,52px)/1 Fell,Georgia,serif}.fronte span{font-size:20px}
-.risguardo{border-radius:12px 4px 4px 12px;background:#cdb27a var(--carta-antica) center/100% 100%}
-.volume.chiuso .copertina,.volume.apre .copertina,.volume.gira-copertina .copertina{display:block}
+.risguardo{border-radius:12px 4px 4px 12px;background:#4a2210 var(--cuoio) center/100% 100%}.risguardo>.pagina{inset:7px 0 9px 30px;transform:translateZ(1px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.volume.chiuso .copertina,.volume.apre .copertina,.volume.gira-copertina .copertina,#libro:not(.doppio) .volume.aperto .copertina{display:block}
 .volume.chiuso .copertina,.volume.chiude .copertina{transform:translateZ(calc(var(--hm) + 4px)) rotateY(0deg)}
 .volume.apre .copertina,.volume.chiude .copertina{transition:transform .7s ease-in-out}
 .doppio .volume.chiuso,.doppio .volume.chiude{transform:translateX(-24%) rotateX(20deg) rotateY(-9deg)}
-.volume.chiuso .sin,.volume.chiuso .strato>.sinistra,.volume.gira-copertina .sin,.volume.gira-copertina .strato>.sinistra{display:none}
+.volume.chiuso .sin,.volume.chiuso .strato>.sinistra,.volume.apre .sin,.volume.apre .strato>.sinistra,.volume.gira-copertina .sin,.volume.gira-copertina .strato>.sinistra{display:none}
 #pannello.saluta .segnalibri,#pannello.saluta .gira,#pannello.saluta .chiudi{opacity:0;transition:opacity .3s}
 .corpo{position:absolute;inset:18px 18px 38px 26px;overflow:auto;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;scrollbar-width:thin}.sinistra .corpo{inset:18px 26px 38px 18px}.corpo>*{flex:none}
 .num{position:absolute;bottom:12px;left:0;right:0;text-align:center;font:italic 400 17px/1 var(--mano);color:#6b4a2a}

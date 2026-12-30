@@ -99,7 +99,7 @@ function impagina(pagina) {
   const L = $('libro'); if (!libro || !L || libro.chiude) return;
   clearTimeout(libro.timer); libro.foglio = null; const due = L.clientWidth > 560 && L.clientWidth > L.clientHeight; libro.per = due ? 2 : 1; L.className = due ? 'doppio' : '';
   L.innerHTML = `<div class="volume">${due ? '<div class="piatto sin"></div>' : ''}<div class="piatto des"></div><div class="blocchi">${due ? '<i class="taglio sin"></i><i class="base sin"></i>' : ''}<i class="taglio des"></i><i class="base des"></i></div><div class="strato"></div><i class="nastro"></i>
-  <div class="copertina"><div class="fronte"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><b>Diario</b><span>${esc(st.nome)}</span></div><div class="risguardo"></div></div></div>`;
+  <div class="copertina"><div class="fronte"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 60 4 18l25 20L60 4l31 34 25-20-6 42zM10 62h100v6H10z"/></svg><b>Diario</b><span>${esc(st.nome)}</span></div><div class="risguardo">${faccia(null, 'sinistra')}</div></div></div>`;
   libro.volume = L.firstChild; libro.strato = L.querySelector('.strato');
   const prova = document.createElement('div'); prova.className = 'pagina destra'; prova.style.visibility = 'hidden'; prova.innerHTML = '<div class="corpo"></div>'; libro.strato.append(prova);
   const corpo = prova.firstChild, cap = capitoli(); libro.pagine = [];
@@ -112,7 +112,7 @@ function impagina(pagina) {
     }
     libro.pagine.push(tieni.join(''));
   }
-  libro.i = posto(pagina); disegna();
+  libro.i = posto(pagina); disegna(); if (due) L.querySelector('.risguardo').innerHTML = faccia(libro.i, 'sinistra'); /* la copertina, aprendosi, porta gia' la pagina di sinistra */
 }
 const posto = p => { const q = Math.max(0, Math.min(libro.pagine.length - 1, p)); return q - q % libro.per; };
 const faccia = (n, lato) => `<div class="pagina ${lato}">${n !== null && libro.pagine[n] !== undefined ? `<div class="corpo">${libro.pagine[n]}</div><span class="num">${n + 1}</span>` : ''}</div>`;
@@ -152,7 +152,7 @@ function alza(j) {
     + `<div class="foglio">${faccia(due ? (avanti ? i + 1 : j + 1) : avanti ? i : j, 'destra')}${faccia(due ? (avanti ? j : i) : null, 'sinistra')}</div>`;
   libro.foglio = { el: libro.strato.lastChild, j, avanti }; piega(0);
 }
-function piega(p) { const f = libro.foglio; f.p = p; f.el.style.transform = `translateZ(var(--hm)) rotateY(${-180 * (f.avanti ? p : 1 - p)}deg)`; }
+function piega(p) { const f = libro.foglio, q = f.avanti ? p : 1 - p; f.p = p; f.el.style.transform = `translateZ(calc(var(--hd) * ${1 - q} + var(--hs) * ${q} + 3px)) rotateY(${-180 * q}deg)`; } // parte dal mucchio di destra e si posa su quello di sinistra
 function posaFoglio(gira) {
   const f = libro.foglio, L = libro; f.el.getBoundingClientRect(); f.el.classList.add('scorre'); piega(gira ? 1 : 0); f.chiude = true; f.gira = gira;
   f.fine = () => { clearTimeout(L.timer); if (libro !== L || L.foglio !== f) return; if (gira) L.i = f.j; L.foglio = null; disegna(); }; L.timer = setTimeout(f.fine, 430);
